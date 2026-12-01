@@ -1,6 +1,175 @@
 {
   "entries": [
     {
+      "date": "2026-12-01",
+      "type": "preprint",
+      "title": "Systematic Study of the $Q$-Value-Dependent Surface Diffuseness and $α$-Decay Half-Lives of Superheavy Nuclei within the Coulomb and Proximity Potential Model",
+      "summary": "Zhengwei Duan et al. — The influence of a $Q$-value-dependent surface diffuseness is systematically investigated within the Coulomb and proximity potential model (CPPM) for 498 heavy and superheavy nuclei with $Z=61$-118. The results reveal an approximately linear dependence of…",
+      "url": "https://arxiv.org/abs/2611.39657v1",
+      "source": "arXiv — nuclear masses, Q-values & astrophysics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-29",
+      "arxiv": "2611.39657v1",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "news",
+      "title": "Flashing hologram demonstrates a new type of optical meta-atom",
+      "summary": "Researchers have demonstrated a new type of optical meta-atom for visible light that can be switched on and off electrically. The technology was demonstrated with a hologram of a flashing star. According to the Linköping University researchers behind the study, published in…",
+      "url": "https://phys.org/news/2026-11-hologram-optical-meta-atom.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "news",
+      "title": "Modeling raindrops of all sizes—a quantum computing approach",
+      "summary": "Kazumasa Ueno and Hiroaki Miura from the University of Tokyo have developed a quantum computing approach to modeling rain droplet formation that achieves the same level of accuracy as conventional classical methods with lower computational costs. This proof-of-concept study may…",
+      "url": "https://phys.org/news/2026-11-raindrops-sizes-quantum-approach.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "news",
+      "title": "A black hole's singularity may lie forever out of reach for certain quantum probes",
+      "summary": "At the center of a black hole lives an infinitely dense point, called a singularity, that contains all of the mass that black hole has \"consumed.\" However, physicists do not yet know whether that point is a real physical object or whether our current knowledge of physics is…",
+      "url": "https://phys.org/news/2026-11-black-hole-singularity-quantum-probes.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "news",
+      "title": "'Electron Tesla valve' shows how electrons can flow like a fluid",
+      "summary": "Inspired by a groundbreaking fluid valve designed by Nikola Tesla over a century ago, physicists in Russia have found compelling evidence that electrons can flow collectively, just like a viscous fluid.",
+      "url": "https://phys.org/news/2026-11-electron-tesla-valve-electrons-fluid.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "news",
+      "title": "Why ice is so slippery—just a millimeter of sliding can make it slicker",
+      "summary": "Walking on ice is notoriously difficult, as our feet tend to slip and this increases the risk of accidents. Many scientists have tried to understand why ice is so slippery, often proposing different theory-based explanations.",
+      "url": "https://phys.org/news/2026-11-ice-slippery-millimeter-slicker.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "paper",
+      "title": "Experimental Demonstration of the Timelike Unruh Effect with a Trapped-Ion System",
+      "summary": "Author(s): Zhenghao Luo, Yi Li, Xingyu Zhao, Zihan Xie, Zehua Tian, and Yiheng Lin A phenomenon thought for decades to require an unattainable acceleration has been reproduced by modulating the internal clock of a trapped ion. [Phys. Rev. Lett. 137, 230201] Published Mon Nov…",
+      "url": "http://link.aps.org/doi/10.1103/fckc-3kbv",
+      "source": "Physical Review Letters — traps, masses & astrophysics",
+      "tags": [
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "paper",
+      "title": "Solid-State Nuclear Clock Based on VUV Absorption Spectroscopy of $^{229}\\mathrm{Th}$",
+      "summary": "Author(s): Pengfei Wang, Xu-Fei Yin, Hanlin Wang, Jinming Liu, Qichen Qin, Zhouzhi Tan, Chengrun Leng, Mingxuan Zhang, Zixuan Li, Wenxin Bu, Xuan Fan, Yihang Liu, Kjeld Beeks, Luca Toscani De Col, Benedikt Gerstenecker, Sebastian Lahs, Meng Wang, Tung-Hsun Chung, Yong-Heng Huo,…",
+      "url": "http://link.aps.org/doi/10.1103/kpbs-7d6l",
+      "source": "Physical Review Letters — traps, masses & astrophysics",
+      "tags": [
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "paper",
+      "title": "Evolution of chiral geometry along the odd-odd $^{74–84}\\mathrm{Rb}$ isotopic chain: A triaxial projected shell model analysis",
+      "summary": "Author(s): Meena Sharma, Aneeqa Basheer, Manvi Rajput, Suram Singh, Naresh Sharma, G. H. Bhat, S. Jehangir, Arun Bharti, and J. A. Sheikh The positive-parity rotational bands in odd-odd $^{74–84}\\mathrm{Rb}$ isotopes are investigated within the framework of the triaxial…",
+      "url": "http://link.aps.org/doi/10.1103/wcsg-lzkz",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "paper",
+      "title": "Tilted geometry of the pion emission source in $\\mathrm{Au}+\\mathrm{Au}$ collisions in the beam energy scan at the BNL Relativistic Heavy Ion Collider",
+      "summary": "Author(s): B. E. Aboona et al. (STAR Collaboration) We present the first systematic measurement of the tilt of the pion emission source in relativistic $\\mathrm{Au}+\\mathrm{Au}$ collisions at center-of-mass energies per nucleon pair, $\\sqrt{{s}_{\\mathrm{NN}}}=7.7$, 14.5, 17.3,…",
+      "url": "http://link.aps.org/doi/10.1103/zzcf-hysy",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-01",
+      "type": "paper",
+      "title": "$^{3}\\mathrm{He}(α,γ)^{7}\\mathrm{Be} γ$-ray angular distribution: Measured, and calculated by effective field theory",
+      "summary": "Author(s): S. Turkat et al. The $^{3}\\mathrm{He}(α,γ)^{7}\\mathrm{Be}$ reaction takes place in several distinct astrophysical scenarios. First, in solar hydrogen burning, $^{3}\\mathrm{He}(α,γ)^{7}\\mathrm{Be}$ controls the competition between the $\\mathit{pp}$-I chain, on the one…",
+      "url": "http://link.aps.org/doi/10.1103/f2lz-s7l7",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-11-30",
+      "collected_at": "2026-12-01",
+      "verification_status": "feed-collected"
+    },
+    {
       "date": "2026-11-30",
       "type": "preprint",
       "title": "Kilonova Signatures of Nuclear Mass Model and Composition Variations",
@@ -11527,7 +11696,7 @@
     }
   ],
   "health": {
-    "checked_at": "2026-11-30T22:54:16+00:00",
+    "checked_at": "2026-12-01T06:05:45+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -11539,19 +11708,19 @@
         "source": "arXiv — nuclear masses, Q-values & astrophysics",
         "status": "PASS",
         "matched": 1,
-        "new": 0
+        "new": 1
       },
       {
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
         "matched": 5,
-        "new": 5
+        "new": 0
       },
       {
         "source": "APS Physics — news",
         "status": "PASS",
         "matched": 24,
-        "new": 1
+        "new": 0
       },
       {
         "source": "Phys.org — nuclear physics",
@@ -11568,20 +11737,20 @@
       {
         "source": "Physical Review Letters — traps, masses & astrophysics",
         "status": "PASS",
-        "matched": 0,
-        "new": 0
+        "matched": 2,
+        "new": 2
       },
       {
         "source": "Physical Review C",
         "status": "PASS",
-        "matched": 9,
-        "new": 0
+        "matched": 11,
+        "new": 3
       },
       {
         "source": "Nature Physics",
         "status": "PASS",
         "matched": 7,
-        "new": 1
+        "new": 0
       },
       {
         "source": "TRIUMF news",
