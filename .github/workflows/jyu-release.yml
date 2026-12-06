@@ -1,0 +1,73 @@
+name: Publish stable JYU download
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/jyu-release.yml'
+  workflow_run:
+    workflows: ["Build complete JYU website package"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: jyu-current-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'gezhuang0717/gezhuang0717.github.io' &&
+      (github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id || '47674596822' }}
+      REPO: ${{ github.repository }}
+      TAG: jyu-current
+    steps:
+      - name: Recover original validated artifact and check integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_json=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+          source=$(jq -er '.head_sha' <<<"$run_json")
+          jq -e --arg repo "$REPO" '.conclusion=="success" and .head_branch=="main" and .head_repository.full_name==$repo and .path==".github/workflows/jyu-package.yml"' <<<"$run_json" >/dev/null
+          # Never replace an already published newer release with the initial historical seed.
+          if [ "$GITHUB_EVENT_NAME" = push ] && gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' 2>/dev/null | grep -Fxq JYU-full-website.zip; then
+            echo "Stable asset already exists; seed skipped"
+            exit 0
+          fi
+          meta=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100" --jq '.artifacts | map(select(.name=="JYU-full-website" and .expired==false)) | if length==1 then .[0] else error("Expected one validated artifact") end')
+          id=$(jq -er .id <<<"$meta")
+          digest=$(jq -er .digest <<<"$meta")
+          size=$(jq -er .size_in_bytes <<<"$meta")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          cd "$RUNNER_TEMP"
+          gh api "repos/$REPO/actions/artifacts/$id/zip" > JYU-full-website.zip
+          test "$(stat -c %s JYU-full-website.zip)" = "$size"
+          printf '%s  JYU-full-website.zip\n' "${digest#sha256:}" | sha256sum -c -
+          python3 - "$source" <<'PY'
+          import hashlib, json, re, sys, zipfile, io
+          with zipfile.ZipFile("JYU-full-website.zip") as outer:
+              assert outer.testzip() is None
+              assert set(outer.namelist()) == {"site.zip", "jyu_sync.py", "JYU_Full_Website_Sync.sh", "JYU_DEPLOYMENT.md", "public-gate-report.json"}
+              report=json.loads(outer.read("public-gate-report.json"))
+              site=outer.read("site.zip")
+              with zipfile.ZipFile(io.BytesIO(site)) as inner:
+                  manifest=json.loads(inner.read("manifest.json"))
+                  assert manifest["source_commit"] == sys.argv[1]
+              print("Validated source",sys.argv[1],"inner SHA256",hashlib.sha256(site).hexdigest())
+          PY
+          printf '%s  JYU-full-website.zip\n' "${digest#sha256:}" > JYU-full-website.sha256
+          printf 'Source commit: %s\nValidated build: https://github.com/%s/actions/runs/%s\n\nDownload the ZIP, extract the outer archive only, and use the included deployment scripts. One current archive is maintained at this stable URL.\n' "$source" "$REPO" "$RUN_ID" > release-notes.txt
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --target "$source" --title "JYU full website — current validated package" --notes-file release-notes.txt --prerelease --latest=false
+          fi
+          gh release upload "$TAG" JYU-full-website.zip JYU-full-website.sha256 --repo "$REPO" --clobber
+          gh release edit "$TAG" --repo "$REPO" --notes-file release-notes.txt --prerelease --latest=false
+          gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | [.name,.size,.url] | @tsv'
+          echo "Stable URL: https://github.com/$REPO/releases/download/$TAG/JYU-full-website.zip"
