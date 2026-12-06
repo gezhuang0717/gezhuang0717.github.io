@@ -1,0 +1,67 @@
+name: Build complete JYU website package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/daily/**'
+      - 'static/data/daily.json'
+      - 'react/src/data/site.json'
+permissions:
+  contents: read
+concurrency:
+  group: jyu-package
+  cancel-in-progress: false
+env:
+  HUGO_VERSION: 0.166.0
+  SITE_BASE_URL: https://users.jyu.fi/~zgexy/
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - name: Install pinned Hugo Extended
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/hugo.deb" "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/hugo.deb"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: corepack pnpm --dir tools/react-toolchain install --frozen-lockfile
+      - name: Validate source and regenerate configuration
+        run: |
+          python tools/site.py check
+          python -m pytest tests -q
+          node --test tests/*.test.cjs
+          python tools/site.py config
+          python tools/site.py facilities-build
+          python tools/site.py export-react
+      - name: Build and publication gate using JYU base URL
+        run: python tools/publish.py check --base-url "$SITE_BASE_URL"
+      - name: Build React and recheck all internal links
+        run: |
+          python tools/build_react.py --node "$(command -v node)" --toolchain tools/react-toolchain --output builds/react
+          cp -R builds/react public/react
+          python tools/publish.py links --base-url "$SITE_BASE_URL"
+      - name: Verify AME2026 and all six languages; assemble deployment package
+        run: |
+          python tools/jyu_sync.py --self-test
+          python tools/jyu_sync.py --package public "$RUNNER_TEMP/jyu-release/site.zip"
+          cp tools/jyu_sync.py "$RUNNER_TEMP/jyu-release/"
+          cp tools/JYU_Full_Website_Sync.sh "$RUNNER_TEMP/jyu-release/"
+          cp tools/JYU_DEPLOYMENT.md "$RUNNER_TEMP/jyu-release/"
+          cp public-gate-report.json "$RUNNER_TEMP/jyu-release/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JYU-full-website
+          path: ${{ runner.temp }}/jyu-release
+          if-no-files-found: error
+          retention-days: 30
