@@ -28,7 +28,8 @@ DATA = ("ame2026.json", "nubase2026.json", "ame2026-reactions.json",
 CRITICAL = tuple(p + q for p in LANGS for q in
                  ("index.html", "lab/index.html", "daily/index.html")) + tuple(
                      "data/" + n for n in DATA) + (
-                     "js/daily.js", "js/nuclide-chart.js", "react/index.html")
+                     "js/daily.js", "js/nuclide-chart.js", "js/nobel-of-the-day.js",
+                     "data/nobel-laureates.json", "data/nobel-directory.json", "react/index.html")
 TEXT = {".html", ".js", ".css", ".json", ".xml", ".txt", ".svg", ".csv",
         ".tsv", ".geojson", ".webmanifest", ".mjs"}
 ALLOWED = TEXT | {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico",
@@ -67,6 +68,8 @@ def assert_site(read, names):
         home = read(prefix + "index.html")
         lab = read(prefix + "lab/index.html")
         daily = read(prefix + "daily/index.html")
+        if b"data-nobel-card" not in home or b"nobel-of-the-day.js" not in home:
+            raise ValueError("Nobel homepage feature missing: " + prefix)
         if b"354589" not in home:
             raise ValueError("Funding acknowledgement missing: " + prefix)
         if b"ame2026.json" not in lab or b"nubase2026.json" not in lab:
@@ -79,6 +82,11 @@ def assert_site(read, names):
         raise ValueError("Not built for JYU base URL")
     for n in DATA:
         json.loads(read("data/" + n))
+    profiles=json.loads(read("data/nobel-laureates.json"))["entries"]
+    if not profiles or any(not e["texts"].get("fr") for e in profiles):
+        raise ValueError("French Nobel profiles missing")
+    if not json.loads(read("data/nobel-directory.json"))["people"]:
+        raise ValueError("Nobel directory empty")
 
 def package(root, output):
     root, output = Path(root), Path(output)
