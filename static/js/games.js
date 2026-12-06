@@ -15,7 +15,7 @@
   // option and the data URLs retain their identities.
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
-  while ((node = walker.nextNode())) if (!node.parentElement?.closest("[data-games-edition]")) node.nodeValue = P.evaluationLabel(node.nodeValue, evaluation.edition);
+  while ((node = walker.nextNode())) if (!node.parentElement?.closest("[data-games-edition],[data-page-evaluation]")) node.nodeValue = P.evaluationLabel(node.nodeValue, evaluation.edition);
   const editionControl = $("[data-games-edition]");
   if (editionControl) {
     editionControl.value = evaluation.edition;
