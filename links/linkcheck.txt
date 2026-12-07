@@ -1,4 +1,4 @@
-432 links: {'OK': 271, 'CHECK': 137, 'BROKEN': 24}
+440 links: {'OK': 275, 'CHECK': 145, 'BROKEN': 20}
 BROKEN   0 http://radiology.hku.hk/en/Research-Services/Cyclotron  ← data/facilities/facilities.json ConnectTimeout: HTTPConnectionPool(host='radiology.hku.hk', port=80): Max retries exceeded with url: /en/Research-Services/Cyclotron (Caused by ConnectTimeoutError(<HTTPConnect
 BROKEN   0 http://vietsingclinic.com.vn/  ← data/facilities/facilities.json ConnectTimeout: HTTPConnectionPool(host='vietsingclinic.com.vn', port=80): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPConnection(host='vietsingclinic.
 BROKEN 404 http://www.beaconhospital.com.my/cyclotron  ← data/facilities/facilities.json 
@@ -7,28 +7,28 @@ BROKEN   0 http://www.parsisotope.com  ← data/facilities/facilities.json Conne
 BROKEN   0 http://www.sparklepet.it/en/index.htm  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.sparklepet.it', port=443): Max retries exceeded with url: /en/index.htm (Caused by SSLError(SSLCertVerificationError(1, "[SSL: CER
 BROKEN   0 http://www.stlukes.com.ph/health-specialties-and-services/institutes-departments-centers-and-services/positron-emission-tomography-service  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.stlukes.com.ph', port=443): Max retries exceeded with url: /health-specialties-and-services/institutes-departments-centers-and-ser
 BROKEN   0 http://www.tlabs.ac.za  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.tlabs.ac.za', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIF
-BROKEN   0 http://www.xcsyy.com.cn/  ← data/facilities/facilities.json ReadTimeout: HTTPConnectionPool(host='www.xcsyy.com.cn', port=80): Read timed out. (read timeout=20)
 BROKEN 404 https://arxiv.org/abs/  ← layouts/_partials/zg/paper.html 
-BROKEN   0 https://chetec-infra.eu/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/ja/group.md; content/zh/group.md; data/daily_link SSLError: HTTPSConnectionPool(host='chetec-infra.eu', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIF
+BROKEN   0 https://chetec-infra.eu/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou SSLError: HTTPSConnectionPool(host='chetec-infra.eu', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIF
 BROKEN 404 https://doi.org/10.1016/0029-5582  ← content/en/books/mass-light/standard-model.md 
 BROKEN 404 https://doi.org/10.1016/0370-2693  ← content/en/books/mass-light/cosmology.md; content/zh/books/mass-light/cosmology.md 
 BROKEN   0 https://flerovlab.jinr.ru/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='flerovlab.jinr.ru', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='flerovlab.jinr.r
-BROKEN   0 https://hospitals.aku.edu/Pages/contact-us.aspx  ← data/facilities/facilities.json ReadTimeout: HTTPSConnectionPool(host='hospitals.aku.edu', port=443): Read timed out. (read timeout=20)
-BROKEN   0 https://luna.lngs.infn.it/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/ja/group.md; content/zh/group.md; data/facilities ConnectTimeout: HTTPSConnectionPool(host='luna.lngs.infn.it', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='luna.lngs.infn.i
+BROKEN   0 https://luna.lngs.infn.it/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou ConnectTimeout: HTTPSConnectionPool(host='luna.lngs.infn.it', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='luna.lngs.infn.i
 BROKEN 404 https://physics.nist.gov/cuu/Units/mass.html  ← data/nuclides.yaml 
 BROKEN   0 https://tlabs.ac.za/  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='tlabs.ac.za', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FA
-BROKEN   0 https://voices.uchicago.edu/cyclotron/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='voices.uchicago.edu', port=443): Max retries exceeded with url: /cyclotron/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='voic
 BROKEN   0 https://www.hkdyfy.cn/en/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.hkdyfy.cn', port=443): Max retries exceeded with url: /en/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.hkdyfy.cn', p
 BROKEN   0 https://www.monrol.com.tr/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.monrol.com.tr', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.monrol.com.t
-BROKEN   0 https://www.ottawaheart.ca/researchers/resources-services/core-facilities-and-infrastructure/pet-research-radiochemistry  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.ottawaheart.ca', port=443): Max retries exceeded with url: /researchers/resources-services/core-facilities-and-infrastructure/pet-
 BROKEN   0 https://www.pesrmyy.com/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.pesrmyy.com', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.pesrmyy.com', 
 BROKEN   0 https://www.slhd.nsw.gov.au  ← data/facilities/facilities.json ReadTimeout: HTTPSConnectionPool(host='slhd.health.nsw.gov.au', port=443): Read timed out. (read timeout=20)
 CHECK  403 http://rad.pitt.edu/pet.html  ← data/facilities/facilities.json 
 CHECK  500 http://www.asst-spedalicivili.it  ← data/facilities/facilities.json 
-CHECK  400 http://www.ciae.ac.cn/  ← data/facilities/facilities.json 
+CHECK  405 http://www.ciae.ac.cn/  ← data/facilities/facilities.json 
 CHECK  403 http://www.feofaniya.org  ← data/facilities/facilities.json 
 CHECK  403 http://www.nkti.gov.ph/index.php/services/kidney-pancreas-transplant/pet-ct-center  ← data/facilities/facilities.json 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2020.163807  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2020.164713  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2024.169371  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2026.171513  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2016.02.006  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2019.05.029  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2023.05.007  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nuclphysa.2025.123041  ← data/publications.yaml 
@@ -112,6 +112,8 @@ CHECK  400 https://doi.org/%s  ← layouts/_partials/zg/paper.html
 CHECK  403 https://doi.org/10.1002/andp.19053220607  ← content/de/books/mass-light/photons.md; content/en/books/mass-light/light-levels.md; content/en/books/mass-light/photons 
 CHECK  403 https://doi.org/10.1002/andp.19053221004  ← content/en/books/mass-light/light-levels.md; content/en/books/mass-light/mass.md; content/en/books/mass-light/spacetime. 
 CHECK  403 https://doi.org/10.1051/0004-6361/201833910  ← content/de/books/mass-light/cosmology.md; content/en/books/mass-light/cosmology.md; content/fi/books/mass-light/cosmolog 
+CHECK  403 https://doi.org/10.1088/1126-6708/2000/06/006  ← content/en/books/mass-light/cosmology.md; content/zh/books/mass-light/cosmology.md 
+CHECK  403 https://doi.org/10.1088/1674-1137/43/4/044105  ← layouts/_shortcodes/nuclide-chart.html 
 CHECK  403 https://doi.org/10.1098/rspa.1927.0039  ← content/en/books/mass-light/photons.md; content/zh/books/mass-light/photons.md 
 CHECK  403 https://doi.org/10.1098/rstl.1802.0004  ← content/en/books/mass-light/light.md; content/zh/books/mass-light/light-levels.md; content/zh/books/mass-light/light.md 
 CHECK  403 https://doi.org/10.1098/rstl.1865.0008  ← content/en/books/mass-light/light-levels.md; content/en/books/mass-light/light.md; content/zh/books/mass-light/light-lev 
@@ -136,24 +138,26 @@ CHECK  403 https://doi.org/10.1103/PhysRevLett.94.092501  ← layouts/_shortcode
 CHECK  403 https://doi.org/10.1103/RevModPhys.29.454  ← content/en/books/mass-light/cosmology.md; content/zh/books/mass-light/cosmology.md 
 CHECK  403 https://doi.org/10.1103/bgj9-mzcq  ← data/daily/manual/2026-09.yaml 
 CHECK  403 https://doi.org/10.7566/JPSCP.35.011023  ← data/gallery.yaml 
-CHECK  503 https://euraxess.ec.europa.eu/jobs/search  ← data/daily_links.yaml 
+CHECK  403 https://iopscience.iop.org/journal/0004-637X  ← data/daily_links.yaml 
+CHECK  403 https://iopscience.iop.org/journal/0954-3899  ← data/daily_links.yaml 
+CHECK  403 https://iopscience.iop.org/journal/1674-1137  ← data/daily_links.yaml 
 CHECK  403 https://journals.aps.org/prc  ← data/daily_links.yaml 
 CHECK  403 https://journals.aps.org/prl  ← data/daily_links.yaml 
-CHECK  403 https://sciprofiles.com/profile/zhuang-ge  ← content/de/publications.md; content/en/publications.md; content/fi/publications.md; content/ja/publications.md; content/ 
+CHECK  403 https://journals.aps.org/prresearch/abstract/10.1103/sr8h-2n6v  ← data/publications.yaml 
+CHECK  403 https://sciprofiles.com/profile/zhuang-ge  ← content/de/publications.md; content/en/publications.md; content/fi/publications.md; content/fr/publications.md; content/ 
 CHECK  403 https://www-nds.iaea.org/amdc/  ← data/glossary.yaml 
-CHECK  403 https://www-nds.iaea.org/amdc/ame2020/  ← layouts/_shortcodes/nuclide-chart.html; layouts/_shortcodes/nuclide-of-the-day.html 
+CHECK  403 https://www-nds.iaea.org/amdc/ame2020/  ← layouts/_shortcodes/nuclide-chart.html 
 CHECK  403 https://www.anl.gov/atlas  ← data/daily_links.yaml; data/facilities/facilities.json 
 CHECK  403 https://www.austin.org.au/PET_for_health_professionals/#Section1  ← data/facilities/facilities.json 
 CHECK  403 https://www.cancer.gov.co/  ← data/facilities/facilities.json 
 CHECK  403 https://www.cardiff.ac.uk/wales-research-diagnostic-pet-imaging-centre  ← data/facilities/facilities.json 
 CHECK  403 https://www.ectstar.eu/  ← data/daily_links.yaml 
 CHECK  403 https://www.ectstar.eu/feed/  ← tools/feeds.yaml 
-CHECK  500 https://www.jinaweb.org/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/ja/group.md; content/zh/group.md; data/daily_link 
-CHECK  403 https://www.lens.org/lens/orcid/0000-0001-8586-6134  ← content/de/publications.md; content/en/publications.md; content/fi/publications.md; content/ja/publications.md; content/ 
-CHECK  999 https://www.linkedin.com/in/zhuang-ge-847898202  ← site.yaml 
+CHECK  500 https://www.jinaweb.org/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou 
+CHECK  429 https://www.linkedin.com/in/zhuang-ge-847898202  ← site.yaml 
 CHECK  403 https://www.mdpi.com/journal/atoms  ← data/daily_links.yaml 
 CHECK  403 https://www.mdpi.com/journal/sensors/special_issues/8I8CN6PDV1  ← content/de/cv.md; content/de/group.md; content/en/cv.md; content/en/group.md; content/fi/cv.md; content/fi/group.md; con 
-CHECK  403 https://www.researchgate.net/profile/Zhuang-Ge  ← content/de/cv.md; content/en/cv.md; content/fi/cv.md; content/ja/cv.md; content/zh/cv.md; site.yaml 
+CHECK  403 https://www.researchgate.net/profile/Zhuang-Ge  ← content/de/cv.md; content/en/cv.md; content/fi/cv.md; content/fr/cv.md; content/ja/cv.md; content/zh/cv.md; site.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/international-journal-of-mass-spectrometry  ← data/daily_links.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/nuclear-instruments-and-methods-in-physics-research-section-a-accelerators-spectrometers-detectors-and-associated-equipment  ← data/daily_links.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/nuclear-instruments-and-methods-in-physics-research-section-b-beam-interactions-with-materials-and-atoms  ← data/daily_links.yaml 
