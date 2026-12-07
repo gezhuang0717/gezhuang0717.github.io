@@ -99,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix="chart-acceptance-") as tmp:
             assert chart.get_attribute("data-chart-ready")=="true", (chart.get_attribute("data-chart-error"),errors)
             page.wait_for_function("()=>document.querySelector('[data-nc-reaction-status]')?.dataset.ready==='ready'",timeout=90000)
             assert chart.get_attribute("data-active-evaluation")=="2026"
+            assert chart.locator("[name=nc-search]").input_value()=="100Sn","Default search must be a real editable value"
+            assert chart.locator(".nc-card").is_hidden(),"Default text must not open the card automatically"
             colour=chart.locator("[name=nc-colour]")
             classes=chart.locator("[name=nc-classes]")
             edges=chart.locator("[name=nc-class-edges]")
