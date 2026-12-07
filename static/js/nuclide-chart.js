@@ -1013,6 +1013,61 @@
   }
 
 
+  // Reviewed, edition-locked overlay. The official ASCII catalogue stays unchanged.
+  let reviewedReferenceLoad=null;
+  function referencePanelLabels(lang) {
+    const labels={
+      en:["Published reference / mass-input evidence","Reviewed pilot; full coverage is not yet available.","No reviewed entry for this state yet.","Printed reference field","Blank in printed reference field","State-property references","Additional comment references","Mass-adjustment inputs and published influences","Equation","Input (keV)","Adjusted (keV)","AME degree / status","Influence (%)","Original reference","Primary","Low weight","Not reported","Influence belongs to the equation, not automatically to each paper. Only reviewed inputs are shown."],
+      zh:["出版文献与质量测量依据","已核验的试验数据；尚未覆盖全部核素。","该核态尚无已核验条目。","原始文献栏","出版表格文献栏为空","核态性质文献","备注中的其他文献","质量调整输入及公布的影响系数","方程","输入值 (keV)","调整值 (keV)","AME 级别／状态","影响系数 (%)","原始文献","一级","低权重","未公布","影响系数属于测量方程，不能直接归于每篇论文。仅显示已核验输入。"],
+      fi:["Julkaistut viitteet ja massamittausten perusteet","Tarkistettu pilottiaineisto; kattavuus on vielä osittainen.","Tälle tilalle ei vielä ole tarkistettua merkintää.","Painettu viitekenttä","Painettu viitekenttä on tyhjä","Ydintilan ominaisuuksien viitteet","Kommenttien lisäviitteet","Massasovituksen syötteet ja julkaistut vaikutukset","Yhtälö","Syöte (keV)","Sovitettu (keV)","AME-aste / tila","Vaikutus (%)","Alkuperäinen viite","Ensisijainen","Pieni paino","Ei ilmoitettu","Vaikutus koskee yhtälöä, ei automaattisesti jokaista julkaisua. Vain tarkistetut syötteet näytetään."],
+      de:["Veröffentlichte Referenzen und Massendaten","Geprüfter Pilotdatensatz; noch nicht vollständig.","Noch kein geprüfter Eintrag für diesen Zustand.","Gedrucktes Referenzfeld","Gedrucktes Referenzfeld leer","Referenzen zu Kerneigenschaften","Weitere Referenzen in Kommentaren","Massenausgleich und veröffentlichte Einflüsse","Gleichung","Eingabe (keV)","Angepasst (keV)","AME-Grad / Status","Einfluss (%)","Originalreferenz","Primär","Geringes Gewicht","Nicht angegeben","Der Einfluss gehört zur Gleichung, nicht automatisch zu jeder Publikation. Nur geprüfte Eingaben werden angezeigt."],
+      ja:["刊行文献と質量測定の根拠","検証済みの試験データです。全核種は未収録です。","この核状態の検証済み項目はまだありません。","刊行表の文献欄","刊行表の文献欄は空欄","核状態の物性に関する文献","注記の追加文献","質量調整の入力値と公表された影響度","方程式","入力値 (keV)","調整値 (keV)","AME次数／状態","影響度 (%)","原著論文","一次","低重み","未公表","影響度は方程式に属し、各論文に自動的に帰属しません。検証済みの入力のみ表示します。"],
+      fr:["Références publiées et données de masse","Jeu pilote vérifié ; couverture encore partielle.","Aucune entrée vérifiée pour cet état.","Champ de référence imprimé","Champ imprimé vide","Références des propriétés nucléaires","Références supplémentaires des commentaires","Entrées de l'ajustement et influences publiées","Équation","Entrée (keV)","Ajustée (keV)","Degré / statut AME","Influence (%)","Référence originale","Primaire","Faible poids","Non indiqué","L'influence appartient à l'équation, pas automatiquement à chaque article. Seules les entrées vérifiées sont affichées."]};
+    return labels[String(lang||'en').split('-')[0]]||labels.en;
+  }
+  function reviewedReferenceHTML(data,state,lang='en'){
+    if(evaluationYear!=='2026')return '';
+    const L=referencePanelLabels(lang);
+    const valid=data?.schema==='ame-nubase-reviewed-references-v1'&&data.edition==='2026';
+    const b=valid?data.bibliography||{}:{};
+    const s=valid?data.states?.[state.id]:null,m=valid?data.mass_inputs?.[state.id]:null;
+    const link=(url,caption)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(caption)+'</a>';
+    const page=(name,p,caption)=>{
+      const url=data?.sources?.[name]?.url;
+      return typeof url==='string'&&url.startsWith('https://amdc.impcas.ac.cn/masstables/Ame2026/')&&Number.isInteger(p)?
+        link(url+'#page='+p,caption+' · p. '+p):escape(caption);
+    };
+    const ref=key=>{
+      const bib=b[key],k=String(key||'').toUpperCase();
+      const nsr=/^(?:19|20)\d{2}[A-Z]{2}\d{2}$/.test(k)?
+        link('https://www.nndc.bnl.gov/nsr/nsrlink.jsp?'+k+',H',k):escape(k);
+      const doi=bib?.doi&&/^10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+$/.test(bib.doi)?
+        ' · '+link('https://doi.org/'+bib.doi,'DOI'):'';
+      return nsr+(bib?.citation?' · '+escape(bib.citation):'')+doi;
+    };
+    const refs=(xs,title)=>xs?.length?'<p><b>'+escape(title)+'</b></p><ul>'+xs.map(x=>'<li>'+escape(x.properties)+' · '+ref(x.key)+'</li>').join('')+'</ul>':'';
+    let html='<details class="nc-explanation nc-reviewed-evidence" open><summary>'+escape(L[0])+'</summary><p>'+escape(L[1])+'</p>';
+    if(!s&&!m)return html+'<p>'+escape(L[2])+'</p></details>';
+    if(s)html+='<p><b>'+escape(L[3])+':</b> '+escape(s.reference_field||L[4])+' · '+page('nubase',s.page,'NUBASE2026 Table I')+'</p>'+
+      refs(s.field_refs,L[5])+refs(s.comment_refs,L[6]);
+    if(m){
+      const fmt=(v,u)=>Number.isFinite(v)&&Number.isFinite(u)?String(v)+' ± '+String(u):'—';
+      html+='<h5>'+escape(L[7])+'</h5><p>'+escape(L[17])+' · '+page('ame2',m.table_ii_page,'AME2026 II Table II')+'</p><div style="overflow-x:auto"><table><thead><tr>'+[8,9,10,11,12,13].map(i=>'<th scope="col">'+escape(L[i])+'</th>').join('')+'</tr></thead><tbody>'+
+        m.measurements.map(x=>'<tr><td>'+escape(x.equation)+'</td><td>'+escape(fmt(x.input,x.input_u))+'</td><td>'+escape(fmt(x.adjusted,x.adjusted_u))+'</td><td>'+escape(x.degree)+' · '+escape(x.status==='primary'?L[14]:x.status==='low weight'?L[15]:x.status)+'</td><td>'+escape(Number.isFinite(x.influence_percent)?x.influence_percent.toFixed(1)+'%':L[16])+'</td><td>'+ref(x.reference)+' · '+page('ame1',x.ame1_page,'AME2026 I')+'</td></tr>').join('')+'</tbody></table></div>';
+    }
+    return html+'</details>';
+  }
+  function updateReviewedReferences(state,panel){
+    if(evaluationYear!=='2026'||typeof root==='undefined')return;
+    const node=panel.querySelector(".nc-state-data").querySelector?.(".nc-reviewed-references");
+    if(!node||!root.dataset.catalogue)return;
+    const lang=document.documentElement?.lang||'en';
+    if(!reviewedReferenceLoad){
+      const url=new URL('nuclear-references2026-reviewed.json',new URL(root.dataset.catalogue,location.href));
+      reviewedReferenceLoad=fetch(url).then(r=>{if(!r.ok)throw Error('Reference overlay unavailable');return r.json();}).catch(()=>null);
+    }
+    reviewedReferenceLoad.then(data=>{if(selectedState===state.id&&node.isConnected)node.innerHTML=reviewedReferenceHTML(data,state,lang);});
+  }
   function nuclearReferenceFields(state,edition){
     const raw=String(state?.ensdf_year||'').trim();
     const y=/^\d{2}$/.test(raw)?Number(raw):null;
@@ -1056,6 +1111,8 @@
       card.querySelector('.nc-ground-context').textContent=selectedStateContext(state,cardT);
       panel.querySelector(".nc-state-data").innerHTML=`<p><b>${state.A}${escape(state.element)} [${state.label}]</b> · ${escape(T.state_kinds[state.kind])}${state.existence==="withdrawn"?" — "+T.state_withdrawn:state.existence==="questioned"?" — "+T.state_questioned:""}</p><p>${cardT.stateME}: ${format(state.mass_excess)} keV<br>${cardT.excitation}: ${format(state.excitation)} keV<br>T½: ${format(life)} ${escape(life.unit)}<br>Jπ: ${escape(state.spin_parity)}</p><p>${state.ordering_uncertain?"* "+T.state_order_uncertain+". ":""}${state.ordering_inverted?"& "+T.state_order_inverted+". ":""}${escape(T.state_bases[state.classification_basis])}.</p><p>${T.state_model_note}</p>`;
       panel.querySelector(".nc-state-data").innerHTML+=nuclearReferenceHTML(state);
+      if(evaluationYear==="2026"){panel.querySelector(".nc-state-data").innerHTML+='<div class="nc-reviewed-references"></div>';updateReviewedReferences(state,panel);}
+
       const stateURL=new URL(location.href);stateURL.searchParams.set('nuclide',state.A+state.element);stateURL.searchParams.set('state',state.source_state_index);
       const a=document.createElement("a");a.href=stateURL.href;a.textContent=T.state_link;a.onclick=e=>{e.preventDefault();history.pushState(null,'',a.href);a.textContent=T.state_link_ready;};panel.querySelector(".nc-state-data").appendChild(a);
       if(window.parent!==window)window.parent.postMessage({type:'zg-panel-state',nuclide:state.A+state.element,state:state.source_state_index},location.origin);
