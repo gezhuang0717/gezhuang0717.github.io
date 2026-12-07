@@ -1,0 +1,30 @@
+name: Stage AME2026 publication references
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/ame2026-reference-provenance-20261207
+    paths:
+      - tools/collect_reference_sources.py
+      - .github/workflows/ame-reference-staging.yml
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/collect_reference_sources.py --self-test
+      - run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          python tools/collect_reference_sources.py --download
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AME2026-reference-staging-UNREVIEWED
+          path: reference-staging/
+          retention-days: 7
+          if-no-files-found: error
