@@ -21,54 +21,43 @@
     "1982DE03": {
       "citation": "P. De Gelder et al., Phys. Rev. C 25, 146 (1982)",
       "doi": "10.1103/PhysRevC.25.146",
-      "title": "Excited states of 102Tc: A study of the proton-neutron interaction",
-      "page": 106
+      "title": "Excited states of 102Tc: A study of the proton-neutron interaction"
     },
     "1969BL16": {
-      "citation": "J. Blachot, J.A. Pinston, R. Schussler, Nucl. Phys. A 139, 434 (1969)",
-      "page": 55
+      "citation": "J. Blachot, J.A. Pinston, R. Schussler, Nucl. Phys. A 139, 434 (1969)"
     },
     "1970HU02": {
-      "citation": "H.A.M. Hussein, Z. Phys. 230, 358 (1970)",
-      "page": 60
+      "citation": "H.A.M. Hussein, Z. Phys. 230, 358 (1970)"
     },
     "2019DO02": {
-      "citation": "A.C. Dombos et al., Phys. Rev. C 99, 015802 (2019)",
-      "page": 331
+      "citation": "A.C. Dombos et al., Phys. Rev. C 99, 015802 (2019)"
     },
     "2021GR06": {
-      "citation": "H. Grawe, for the RISING Collaboration, Phys. Lett. B 820, 136591 (2021)",
-      "page": 359
+      "citation": "H. Grawe, for the RISING Collaboration, Phys. Lett. B 820, 136591 (2021)"
     },
     "2021SU01": {
-      "citation": "T. Sumikama et al., Phys. Rev. C 103, 014614 (2021)",
-      "page": 363
+      "citation": "T. Sumikama et al., Phys. Rev. C 103, 014614 (2021)"
     },
     "2016WA16": {
-      "citation": "Z.M. Wang et al., Phys. Rev. C 93, 054301 (2016)",
-      "page": 304
+      "citation": "Z.M. Wang et al., Phys. Rev. C 93, 054301 (2016)"
     },
     "1998SH21": {
-      "citation": "M. Shibata et al., Appl. Radiat. Isot. 49, 1481 (1998)",
-      "page": 168
+      "citation": "M. Shibata et al., Appl. Radiat. Isot. 49, 1481 (1998)"
     },
     "1999GI14": {
-      "citation": "J. Gizon et al., Nucl. Phys. A 658, 97 (1999)",
-      "page": 170
+      "citation": "J. Gizon et al., Nucl. Phys. A 658, 97 (1999)"
     },
     "2016LE16": {
-      "citation": "B. Lehnert et al., J. Phys. G 43, 115201 (2016)",
-      "page": 300
+      "citation": "B. Lehnert et al., J. Phys. G 43, 115201 (2016)"
     },
     "1995SZ01": {
-      "citation": "J. Szerypo et al., Nucl. Phys. A 584, 221 (1995)",
-      "page": 155
+      "citation": "J. Szerypo et al., Nucl. Phys. A 584, 221 (1995)"
     }
   },
   "states": {
     "36-66-0": {
       "page": 77,
-      "reference_field": "21SU01 I",
+      "reference_field": "21Su01 I",
       "field_refs": [
         {
           "key": "2021SU01",
@@ -79,7 +68,7 @@
     },
     "37-65-0": {
       "page": 77,
-      "reference_field": "16WA16 JD",
+      "reference_field": "16Wa16 JD",
       "field_refs": [
         {
           "key": "2016WA16",
@@ -90,7 +79,7 @@
     },
     "40-62-0": {
       "page": 77,
-      "reference_field": "19DO02 T",
+      "reference_field": "19Do02 T",
       "field_refs": [
         {
           "key": "2019DO02",
@@ -101,7 +90,7 @@
     },
     "41-61-1": {
       "page": 77,
-      "reference_field": "19DO02 T",
+      "reference_field": "19Do02 T",
       "field_refs": [
         {
           "key": "2019DO02",
@@ -112,7 +101,7 @@
     },
     "45-57-0": {
       "page": 77,
-      "reference_field": "98SH21 T",
+      "reference_field": "98Sh21 T",
       "field_refs": [
         {
           "key": "1998SH21",
@@ -123,7 +112,7 @@
     },
     "45-57-1": {
       "page": 77,
-      "reference_field": "99GI14 J",
+      "reference_field": "99Gi14 J",
       "field_refs": [
         {
           "key": "1999GI14",
@@ -134,7 +123,7 @@
     },
     "46-56-0": {
       "page": 77,
-      "reference_field": "16LE16 T",
+      "reference_field": "16Le16 T",
       "field_refs": [
         {
           "key": "2016LE16",
@@ -145,7 +134,7 @@
     },
     "49-53-0": {
       "page": 77,
-      "reference_field": "95SZ01 J",
+      "reference_field": "95Sz01 J",
       "field_refs": [
         {
           "key": "1995SZ01",
@@ -156,7 +145,7 @@
     },
     "50-52-1": {
       "page": 77,
-      "reference_field": "21GR06 ET",
+      "reference_field": "21Gr06 ET",
       "field_refs": [
         {
           "key": "2021GR06",
