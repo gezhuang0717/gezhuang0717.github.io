@@ -1290,7 +1290,7 @@
   const plotGeom=(domain,w,h,sc=1)=>CP.geometry(domain,w,h,(plotPts.groups||[]).length>1,sc,legendHeight(w/sc),plotPadding(domain,(plotPts.groups||[]).length>1));
   const residualGeom=(domain,w,h)=>CP.geometry(domain,w,h,(plotPts.groups||[]).length>1,1,Math.max(0,chainStyle().titleSize-11)*1.5,plotPadding(domain,(plotPts.groups||[]).length>1));
   const figureStyleHost=root.querySelector('[data-chain-figure-style]');
-  chainFigureStyle=figureStyleHost?FS.controls(figureStyleHost,{lang:(document.documentElement.lang||'en').split('-')[0],prefix:'chain',baseline:chainStyleBase,onChange:()=>{resize();drawPlot();drawResidual();}}):{get:()=>({...chainStyleBase}),valid:()=>true};
+  chainFigureStyle=figureStyleHost?FS.controls(figureStyleHost,{lang:(document.documentElement.lang||'en').split('-')[0],prefix:'chain',baseline:chainStyleBase,saveJSON:false,onChange:()=>{resize();drawPlot();drawResidual();}}):{get:()=>({...chainStyleBase}),valid:()=>true};
   function humanInputs(p){
     if(p.typed_provenance){const r=p.typed_provenance;return r.inputValue+' ± '+(r.inputSigma??T.mine_unknown)+' '+r.inputUnit+' · '+r.quantity+(r.reference?' · '+r.reference:'');}
     return MM.provenance(p.dependencyValue||p.valueObj,inputTable).map(x=>{
@@ -2061,7 +2061,7 @@
     function apply(){
       try{
         let text=ta.value,settings=null;
-        if(/^\s*\{/.test(text)&&JSON.parse(text).schema==='traps.typed-data.v1'){
+        if(TD.isPortable(text)){
           settings=TD.restore(text);text=settings.text;
           TD.adapt(UD.parse(text,{symbolToZ:symbolMap()}),settings.options); // Reject invalid units/settings before touching the working controls.
         }
@@ -2081,9 +2081,11 @@
     for(const [button,method]of [[appendB,'append'],[replaceB,'replace']])button.onclick=()=>{
       try{if(!build())return;const table=measured[method](TD.massRows(USER.typed));status.textContent+=' · '+T.mine_adopted.replace('{n}',USER.typed.rows.length)+(table.errors.some(e=>e.code==='weighted_sigma')?' · '+T.mine_weighted_sigma:'');}catch(e){inputError(e);}
     };
-    root.querySelector('[data-nc=mine-save]').onclick=()=>{
-      try{if(!build())return;const checked={};for(const control of root.querySelectorAll('[data-series],[data-model-series]'))checked[control.dataset.series||'model:'+control.dataset.modelSeries]=control.checked;X.save(new Blob([JSON.stringify(TD.portable(ta.value,options(),checked),null,2)],{type:'application/json'}),'typed-chart-input-'+X.stamp()+'.json');}catch(e){inputError(e);}
-    };
+    function saveTyped(format){
+      try{if(!build())return;const checked={};for(const control of root.querySelectorAll('[data-series],[data-model-series]'))checked[control.dataset.series||'model:'+control.dataset.modelSeries]=control.checked;X.save(new Blob([TD.portableDelimited(ta.value,options(),checked,format)],{type:format==='csv'?'text/csv;charset=utf-8':'text/plain;charset=utf-8'}),'typed-chart-input-'+X.stamp()+'.'+format);}catch(e){inputError(e);}
+    }
+    root.querySelector('[data-nc=mine-save]').onclick=()=>saveTyped('csv');
+    const saveTXT=root.querySelector('[data-nc=mine-save-txt]');if(saveTXT)saveTXT.onclick=()=>saveTyped('txt');
     fileI.onchange = async () => { const f = fileI.files[0]; if (!f) return; try { if (f.size > 5000000) throw Error("file larger than 5 MB"); ta.value = await f.text(); apply(); } catch (e) { status.textContent = (T.error_prefix || "Check input: ") + e.message; } finally { fileI.value = ""; } };
   }
   root.querySelector('[name=nc-ame-foreground]')?.addEventListener('change',()=>{
