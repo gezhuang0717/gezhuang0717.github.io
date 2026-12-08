@@ -32,6 +32,7 @@ CRITICAL = tuple(p + q for p in LANGS for q in
                      "data/nobel-laureates.json", "data/nobel-directory.json", "react/index.html",
                      "constants/index.html", "constants/physical_constants.csv",
                      "constants/reference_masses.csv", "constants/calculation_conventions.txt",
+                      "constants/constants_by_edition.csv",
                      "js/lab-calculators.js") + tuple("fr/" + page + "/index.html" for page in
                      ("research", "publications", "talks", "facilities", "games", "projects", "group", "posts", "cv"))
 TEXT = {".html", ".js", ".css", ".json", ".xml", ".txt", ".svg", ".csv",
@@ -45,8 +46,23 @@ MAX_FILE = 55 * 1024**2
 def sha(b):
     return hashlib.sha256(b).hexdigest()
 
-def decoded(b):
-    return gzip.decompress(b) if b.startswith(b"\x1f\x8b") else b
+def http_payload(blob, encoding):
+    """Do not accept raw gzip bytes as ordinary HTML or other public files."""
+    encoding = (encoding or "").strip().lower()
+    if encoding == "gzip":
+        if not blob.startswith(b"\x1f\x8b"):
+            raise ValueError("Invalid gzip response")
+        # Bound decoded payload size, including for unexpected server responses.
+        with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
+            body = stream.read(MAX_FILE + 1)
+        if len(body) > MAX_FILE:
+            raise ValueError("Oversized decoded response")
+        return body
+    if encoding not in ("", "identity"):
+        raise ValueError("Unsupported Content-Encoding: " + encoding)
+    if blob.startswith(b"\x1f\x8b"):
+        raise ValueError("Gzip bytes served without Content-Encoding: gzip")
+    return blob
 
 def safe_name(rel):
     p = PurePosixPath(rel)
@@ -103,6 +119,10 @@ def package(root, output):
             safe_name(rel)
             if p.stat().st_size > MAX_FILE:
                 raise ValueError("Oversized file: " + rel)
+            if p.suffix.lower() in TEXT:
+                with p.open("rb") as stream:
+                    if stream.read(2) == b"\x1f\x8b":
+                        raise ValueError("Unexpected gzip public file: " + rel)
             files[rel] = p
     if sum(p.stat().st_size for p in files.values()) > MAX_TOTAL:
         raise ValueError("Oversized release")
@@ -137,7 +157,10 @@ def validate(z):
         raise ValueError("Manifest entries do not match ZIP")
     for rel, digest in files.items():
         safe_name(rel)
-        if sha(z.read("site/" + rel)) != digest:
+        payload = z.read("site/" + rel)
+        if PurePosixPath(rel).suffix.lower() in TEXT and payload.startswith(b"\x1f\x8b"):
+            raise ValueError("Unexpected gzip public file: " + rel)
+        if sha(payload) != digest:
             raise ValueError("Manifest hash mismatch: " + rel)
     assert_site(lambda rel: z.read("site/" + rel), files)
     return m
@@ -176,38 +199,22 @@ def target(root, rel):
 def stored(p):
     return p.read_bytes() if p.exists() else None
 
-def compression_policy(root, files):
-    # Only use examples from the corresponding public file type.
-    votes = {}
-    for rel in files:
-        p = target(root, rel)
-        ext = p.suffix.lower()
-        if p.exists() and ext in TEXT:
-            with p.open("rb") as f:
-                value = f.read(2) == b"\x1f\x8b"
-            votes.setdefault(ext, []).append(value)
-    return {ext: sum(v) > len(v)/2 for ext, v in votes.items()}
-
 def plan(root, z, manifest):
-    policy = compression_policy(root, manifest["files"])
+    # Publish exact artifact bytes. Never inherit legacy gzip storage policy.
     changes = []
     for rel, digest in sorted(manifest["files"].items()):
         p = target(root, rel)
         old = stored(p)
-        if old is not None and sha(decoded(old)) == digest:
+        if old is not None and sha(old) == digest:
             continue
         data = z.read("site/" + rel)
-        compressed = (old.startswith(b"\x1f\x8b") if old is not None
-                      else policy.get(p.suffix.lower(), False))
-        new = gzip.compress(data, compresslevel=6, mtime=0) if compressed else data
         changes.append({"path": rel, "old": sha(old) if old is not None else None,
-                        "new": sha(new), "decoded": digest, "gzip": compressed,
+                        "new": sha(data), "decoded": digest, "gzip": False,
                         "mode": stat.S_IMODE(p.stat().st_mode) if old is not None else 0o644})
     return changes
 
 def material(z, row):
-    data = z.read("site/" + row["path"])
-    return gzip.compress(data, compresslevel=6, mtime=0) if row["gzip"] else data
+    return z.read("site/" + row["path"])
 
 def atomic(root, rel, expected, data, mode):
     p = target(root, rel)
@@ -252,7 +259,8 @@ def verify_url(rel, digest, literal=False):
                 if not response.geturl().startswith(BASE):
                     raise ValueError("Unexpected redirect")
                 blob = response.read(MAX_FILE+1)
-                if len(blob)>MAX_FILE or sha(decoded(blob)) != digest:
+                body = http_payload(blob, response.headers.get("Content-Encoding"))
+                if len(blob)>MAX_FILE or sha(body) != digest:
                     raise ValueError("HTTPS content mismatch")
             return
         except Exception as exc:
@@ -264,7 +272,7 @@ def verify_all(root, manifest, check_http=True):
     files = manifest["files"]
     for rel, digest in files.items():
         b = stored(target(root, rel))
-        if b is None or sha(decoded(b)) != digest:
+        if b is None or sha(b) != digest:
             raise ValueError("Disk readback mismatch: " + rel)
     print("Disk verified:", len(files), "files", flush=True)
     if check_http:
@@ -275,7 +283,8 @@ def verify_all(root, manifest, check_http=True):
             list(pool.map(lambda p: verify_url(p, files[p]), critical))
         # The reported broken link uses the literal index.html URL, not only the directory.
         verify_url("constants/index.html", files["constants/index.html"], literal=True)
-        print("HTTPS verified:", len(critical)+1, "critical URLs", flush=True)
+        verify_url("fr/lab/index.html", files["fr/lab/index.html"], literal=True)
+        print("HTTPS verified:", len(critical)+2, "critical URLs", flush=True)
 
 def restore(root, backup, rows):
     errors = []
@@ -397,8 +406,13 @@ def self_test():
             else: raise AssertionError("Expected failure")
             assert p.read_bytes()==old and not (root/"lab/extra.html").exists()
             deploy(root,home,z,m,"--apply",lambda r,m:verify_all(r,m,False))
-            assert decoded(p.read_bytes())==b"new"
-            assert (root/"lab/extra.html").read_bytes().startswith(b"\x1f\x8b")
+            assert p.read_bytes()==b"new"
+            assert (root/"lab/extra.html").read_bytes()==b"extra"
+            # Even identical decoded content must be repaired when stored as gzip.
+            p.write_bytes(gzip.compress(b"new", mtime=0))
+            assert any(r["path"]=="lab/index.html" for r in plan(root,z,m))
+            deploy(root,home,z,m,"--apply",lambda r,m:verify_all(r,m,False))
+            assert p.read_bytes()==b"new"
             assert not plan(root,z,m)
             assert other.read_bytes()==b"keep"
             deploy(root,home,z,m,"--apply",lambda r,m:verify_all(r,m,False))
@@ -407,7 +421,14 @@ def self_test():
             try: safe_name(bad)
             except ValueError: pass
             else: raise AssertionError(bad)
-    print("SELF-TEST PASS: dry run, gzip, backup, rollback, repeatability, path safety")
+    assert http_payload(b"plain", None)==b"plain"
+    compressed=gzip.compress(b"plain")
+    assert http_payload(compressed,"gzip")==b"plain"
+    for blob, encoding in ((compressed,None),(compressed,"identity"),(b"plain","gzip"),(b"plain","br")):
+        try: http_payload(blob,encoding)
+        except ValueError: pass
+        else: raise AssertionError("Invalid transfer encoding accepted")
+    print("SELF-TEST PASS: plain-byte repair, declared transfer encoding, backup, rollback, repeatability, path safety")
 
 def main():
     a = sys.argv[1:]
