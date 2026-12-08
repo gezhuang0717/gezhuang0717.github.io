@@ -94,6 +94,73 @@
   /* theory masses: MOD[key] = {name, ref, url, map: Map(key → [ME keV, β2·1000])}; src = "ame" or a model key */
   let MOD = {}, PATHS = {}, src = "ame", extraRows = [], modelIndex = null, indexLoading = null, modelLoads = new Map(), modelErrors = new Set(), measured = null, inputTable = null;
   let evaluated=null,evaluatedData=null,evaluatedWarning=false,chartReady=false;
+
+  // Display-only switch: never change M, mass surfaces, covariance, or point coordinates.
+  const precisionAPI=window.ZGAMEPrecision;
+  let precisionTables=null, precisionRounded=false, precisionFailed=false;
+  const precisionLanguage=(document.documentElement.lang||'en').split('-')[0];
+  const precisionLabelsUI=({
+    en:['Show official rounded AME values','Full precision (default)','Official rounded values where tabulated','Rounded table unavailable for this evaluation','Loading official mass tables…','Only matching AME ground-state columns switch; other quantities retain their own source precision.'],
+    zh:['显示 AME 官方舍入数值','完整精度（默认）','官方舍入表（适用列）','本评价版本的舍入表不可用','正在载入官方质量表…','仅切换同核态的 AME 基态原表列；其他物理量保留自身来源精度。'],
+    fi:['Näytä AME:n viralliset pyöristetyt arvot','Täysi tarkkuus (oletus)','Viralliset pyöristetyt taulukkoarvot','Pyöristetty taulukko ei ole saatavilla','Ladataan massataulukoita…','Vain vastaavat perustilan AME-arvot vaihtuvat; muut suureet säilyttävät lähdetarkkuutensa.'],
+    de:['Offiziell gerundete AME-Werte anzeigen','Volle Genauigkeit (Standard)','Offiziell gerundete Tabellenwerte','Gerundete Tabelle nicht verfügbar','Massentabellen werden geladen…','Nur passende AME-Grundzustandswerte wechseln; andere Größen behalten ihre Quellengenauigkeit.'],
+    ja:['AME の公式丸め値を表示','完全精度（既定）','公式丸め表の値','この評価版の丸め表は利用不可','公式質量表を読み込み中…','対応する基底状態の AME 値のみ切り替えます。他の物理量は元の精度を保持します。'],
+    fr:['Afficher les valeurs AME officiellement arrondies','Précision complète (par défaut)','Valeurs arrondies officielles tabulées','Table arrondie indisponible','Chargement des tables de masses…','Seules les valeurs AME correspondantes changent ; les autres grandeurs gardent leur précision source.']
+  })[precisionLanguage]||['Show official rounded AME values','Full precision (default)','Official rounded values where tabulated','Rounded table unavailable for this evaluation','Loading official mass tables…','Only matching AME ground-state columns switch; other quantities retain their own source precision.'];
+  function precisionControlHTML(){
+    return '<label class="nc-precision-toggle"><input type="checkbox" data-nc-precision-toggle'+(precisionRounded?' checked':'')+(!precisionTables?' disabled':'')+'> <span data-nc-precision-label>'+escape(precisionLabelsUI[0])+'</span></label> <small class="zg-muted" data-nc-precision-status></small>';
+  }
+  function syncPrecisionControls(){
+    const available=!!precisionTables;
+    root.querySelectorAll('[data-nc-precision-toggle]').forEach(x=>{x.checked=precisionRounded;x.disabled=!available;});
+    root.querySelectorAll('[data-nc-precision-label]').forEach(x=>{x.textContent=precisionLabelsUI[0];});
+    const note=available?precisionLabelsUI[precisionRounded?2:1]+' · '+precisionLabelsUI[5]:
+      precisionLabelsUI[evaluationYear!=='2026'||precisionFailed?3:4];
+    root.querySelectorAll('[data-nc-precision-status]').forEach(x=>{x.textContent=note;});
+    root.dataset.massDisplayPrecision=precisionRounded?'official-rounded':'full';
+  }
+  function officialDisplayPair(r,q,exponent=0){
+    if(!precisionTables||!r||r.mo||massOrigins.get(key(r[0],r[1]))!==EDITION.ame)return null;
+    const id=r[0]+','+r[1], full=precisionTables.full.get(id);
+    if(!precisionAPI.matches(full,r))return null;
+    const rec=(precisionRounded?precisionTables.rounded:precisionTables.full).get(id);
+    // A printed B+ row describes the neutral-atomic EC Q value, never Q(beta-).
+    // If the requested channel is absent, do not manufacture a rounded result.
+    let pair=precisionAPI.pair(rec,q,exponent);
+    if(pair)return pair;
+    if(q==='qec'){
+      const prev=precisionTables.full.get((r[0]-1)+','+(r[1]+1));
+      const p=precisionAPI.pair(prev,'qbm',exponent);
+      if(p&&/^[+-]?\d/.test(p[0]))return [p[0].startsWith('-')?p[0].slice(1):'-'+p[0].replace(/^\+/,''),p[1]];
+    }
+    if(q==='qbm')return precisionAPI.pair(full,q,exponent);
+    return null;
+  }
+  function displayCardValue(r,q,fallback,exponent=0,unit=''){
+    const p=officialDisplayPair(r,q,exponent);
+    return p?escape(precisionAPI.format(p,unknown))+unit:fallback;
+  }
+  function displayPlotPoint(p){
+    const q=pq.value;
+    if(p.series==='ame'&&p.panel!=='residual'){
+      const v=officialDisplayPair(p.r,q,['me','bea','qbm','qec'].includes(q)?-3:0);
+      if(v)return {v:v[0],e:v.length===1?'':v[1]||unknown,official:true};
+    }
+    return {v:String(p.y)+(p.est?' #':''),e:p.e==null?'—':String(p.e)+(p.valueObj?.sigmaEst?' #':''),official:false};
+  }
+  function refreshPrecisionDisplays(){
+    syncPrecisionControls();
+    if(!chartReady)return;
+    draw();drawPlot();pointTable();
+    if(plotHover)pointDetail(plotHover);
+    if(pin)showCard(pin);
+  }
+  root.addEventListener?.('change',event=>{
+    if(!event.target.matches?.('[data-nc-precision-toggle]'))return;
+    precisionRounded=!!precisionTables&&event.target.checked;
+    refreshPrecisionDisplays();
+  });
+
   const reactionStatus=root.querySelector('[data-nc-reaction-status]');
   const zhReaction=document.documentElement.lang.startsWith('zh');
   function updateReactionStatus(state,detail=''){
@@ -561,7 +628,12 @@
       // Precision stays evaluated. Mass-excess text matches the selected color surface.
       const surfaceName=mode==='me'?chartMassSource(r):'ame';
       const ref=surfaceName==='ame'?get(r[0],r[1]):getM(surfaceName,r[0],r[1]);
+      const official=surfaceName==='ame'&&typeof officialDisplayPair==='function'?officialDisplayPair(r,'me'):null;
+      if(official)return precisionAPI.format(official,unknown)+' keV';
       return formatMassCell(ref,surfaceName==='ame'?(ref?.source?.startsWith('NUBASE')?EDITION.nubase:''):(MOD[surfaceName]?.name||surfaceName));
+    }
+    if(typeof officialDisplayPair==='function'&&src==='ame'&&['bea','qbm','qec'].includes(mode)){
+      const p=officialDisplayPair(r,mode,-3);if(p)return precisionAPI.format(p,unknown)+' '+m.u;
     }
     if(mode==='mine')return ''; // imported quantity units must not be guessed
     if(m.v)return formatCellValue(m.v(r),m.rng?rngUnit(m):m.u||'',!!m.rng);
@@ -964,7 +1036,9 @@
     if(!record)return '<p>'+escape(labels.notTabulated)+'</p>';
     const names={me:'ME',BEA:'B/A',BE:'B = A × (B/A)',qbm:'Q(β⁻)',sn:'Sₙ',s2n:'S₂ₙ',sp:'Sₚ',s2p:'S₂ₚ',qa:'Q(α)',...Object.fromEntries(Object.entries(reactionDefinitions).map(([k,q])=>[k,q.label]))};
     const body=(data.quantities||Object.keys(record.values)).map(key=>{
-      const cell=record.values[key],value=cell&&Number.isFinite(cell.value)?sourceQuantityText(cell,unknown):'—';
+      const cell=record.values[key],chartRow=typeof M!=='undefined'?M.get(Z*1000+N):null;
+      const display=typeof officialDisplayPair==='function'?officialDisplayPair(chartRow,key):null;
+      const value=display?precisionAPI.format(display,unknown):cell&&Number.isFinite(cell.value)?sourceQuantityText(cell,unknown):'—';
       const unit=data.metadata?.quantity_units?.[key]||(key==='BEA'?'keV/nucleon':'keV');
       return '<tr><th>'+escape(names[key]||key)+'</th><td>'+escape(value)+' '+escape(unit)+'</td></tr>';
     }).join('');
@@ -1022,11 +1096,13 @@
       <div class="nc-head"><span class="nc-sym">${sup(A)}${r[2]}</span><span>${el ? el[2] : ""}<br><small>${cardT.ground} · Z = ${r[0]} · N = ${r[1]} · A = ${A}</small></span></div>
       <p class="nc-ground-context zg-small zg-muted" aria-live="polite">${cardT.context}</p>
       ${evaluatedWarning?'<p class="zg-small" role="status">'+cardT.unavailable+'</p>':''}
+      ${typeof precisionControlHTML==='function'?precisionControlHTML():''}
       <table>${row(T.hl, r[7] === "stable" ? T.stable : r[7])}${row("Jπ", r[8] || "—")}${row(T.decay, decayText(r[10]))}
-      ${row(cardT.ame, escape(referenceMassText(d.me,unknown))+' keV')}
+      ${row(cardT.ame, typeof displayCardValue==='function'?displayCardValue(r,'me',escape(referenceMassText(d.me,unknown))+' keV',0,' keV'):escape(referenceMassText(d.me,unknown))+' keV')}
+      ${typeof officialDisplayPair==='function'&&officialDisplayPair(r,'atomic')?row('M (u)',displayCardValue(r,'atomic','—',0,' u')):''}
       <tr><th colspan="2">${cardT.derived}</th></tr>
-      ${row("B/A", fv(d.BEA, 4,1000," MeV/nucleon"))}${row("Sₙ", fv(d.sn))}${row("S₂ₙ", fv(d.s2n))}${row("Sₚ", fv(d.sp))}${row("S₂ₚ", fv(d.s2p))}
-      ${row("Q(β⁻)", fv(d.qbm))}${row("Q(EC)", fv(d.qec))}${row("Q(α)", fv(d.qa))}${row("δ₂ₙ", fv(d.d2n))}
+      ${row("B/A", typeof displayCardValue==='function'?displayCardValue(r,'bea',fv(d.BEA,4,1000," MeV/nucleon"),-3," MeV/nucleon"):fv(d.BEA,4,1000," MeV/nucleon"))}${row("Sₙ", fv(d.sn))}${row("S₂ₙ", fv(d.s2n))}${row("Sₚ", fv(d.sp))}${row("S₂ₚ", fv(d.s2p))}
+      ${row("Q(β⁻)", typeof displayCardValue==='function'?displayCardValue(r,'qbm',fv(d.qbm),-3," MeV"):fv(d.qbm))}${row("Q(EC)", typeof displayCardValue==='function'?displayCardValue(r,'qec',fv(d.qec),-3," MeV"):fv(d.qec))}${row("Q(α)", fv(d.qa))}${row("δ₂ₙ", fv(d.d2n))}
       ${row("Δₙ⁽³⁾ · Δₚ⁽³⁾", fv(d.d3n) + "<br>" + fv(d.d3p))}${row("δV<sub>pn</sub>", fv(d.vpn))}${row(T.wig, fv(d.wig))}
       ${dm ? `<tr class="nc-mrow"><th colspan="2">${MOD[src].name} · ${cardT.ground}</th></tr>${row(T.me, dm.me ? (dm.me.v / 1000).toFixed(3) + " MeV" : "—")}${row("ME(AME) − ME(" + T.model_short + ")", d.me && dm.me ? ((d.me.v - dm.me.v) / 1000).toFixed(3) + " MeV" : "—")}${row("Sₙ · S₂ₙ", fv(dm.sn, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2n, 3).replace(/ ± 0\.000/, ""))}${row("Sₚ · S₂ₚ", fv(dm.sp, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2p, 3).replace(/ ± 0\.000/, ""))}${row("β₂", dm.beta2 ? (dm.beta2.v / 1000).toFixed(3) : "—")}` : ""}
       <tr class="nc-chan-row"><th colspan="2">${T.ch_title}</th></tr><tr><td colspan="2"><ul class="nc-chan" aria-label="${escape(T.ch_title)}">${channelItems(d)}</ul><p class="zg-small zg-muted">${T.ch_help}</p></td></tr>
@@ -1040,6 +1116,7 @@
     card.insertAdjacentHTML("beforeend",measured?.annotation(r[0],r[1])||"");
     showStates(r);
     cardExpansion?.sync();
+    if(typeof syncPrecisionControls==='function')syncPrecisionControls();
     card.querySelector(".nc-close").onclick = () => { pin = null; showCard(null); draw(); };
     card.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { pchain.value = b.dataset.ch; plotChain(r); pc.scrollIntoView({ behavior: "smooth", block: "center" }); });
   }
@@ -1306,7 +1383,8 @@
     const box=root.querySelector('.nc-point-detail');
     if(!p){box.textContent='';return;}
     const inputs=humanInputs(p);
-    box.textContent=p.r[0]+p.r[1]+p.r[2]+' · '+p.source+' · '+p.y+' ± '+(p.e??'—')+' '+(p.unit||PQ[pq.value][2])+' · '+inputs+(p.referenceEstimated?' · '+T.model_reference_extrapolated:'');
+    const displayed=typeof displayPlotPoint==='function'?displayPlotPoint(p):{v:String(p.y),e:p.e??'—'};
+    box.textContent=p.r[0]+p.r[1]+p.r[2]+' · '+p.source+' · '+displayed.v+(displayed.e!==''?' ± '+displayed.e:'')+' '+(p.unit||PQ[pq.value][2])+' · '+inputs+(p.referenceEstimated?' · '+T.model_reference_extrapolated:'');
   }
   function pointTable(){
     const d=root.querySelector('.nc-point-table');if(!d.open||!plotDomain)return;
@@ -1314,7 +1392,7 @@
     const limitBox=d.querySelector('[name=nc-pt-limit]'),allBox=d.querySelector('[name=nc-pt-all]');
     const wanted=allBox.checked?every.length:Math.max(1,Math.floor(Number(limitBox.value))||300),ps=every.slice(0,wanted);
     limitBox.disabled=allBox.checked;d.querySelector('.nc-pt-count').textContent=T.pt_count.replace('{n}',ps.length).replace('{total}',every.length);
-    d.querySelector('.nc-table-scroll').innerHTML='<table><thead><tr><th>Z,N</th><th>x</th><th>'+escape(PQ[pq.value][0])+'</th><th>σ</th><th>'+escape(T.point_source_inputs)+'</th></tr></thead><tbody>'+ps.map(p=>'<tr><td>'+p.r[0]+','+p.r[1]+'</td><td>'+p.x+'</td><td>'+p.y+(p.est?' #':'')+'</td><td>'+(p.e??'—')+'</td><td>'+escape(p.source)+'<br>'+escape(humanInputs(p))+'</td></tr>').join('')+'</tbody></table>';
+    d.querySelector('.nc-table-scroll').innerHTML='<table><thead><tr><th>Z,N</th><th>x</th><th>'+escape(PQ[pq.value][0])+'</th><th>σ</th><th>'+escape(T.point_source_inputs)+'</th></tr></thead><tbody>'+ps.map(p=>{const d=typeof displayPlotPoint==='function'?displayPlotPoint(p):{v:String(p.y)+(p.est?' #':''),e:p.e??'—'};return '<tr><td>'+p.r[0]+','+p.r[1]+'</td><td>'+p.x+'</td><td>'+escape(d.v)+'</td><td>'+escape(d.e)+'</td><td>'+escape(p.source)+'<br>'+escape(humanInputs(p))+'</td></tr>';}).join('')+'</tbody></table>';
   }
   root.querySelector('.nc-point-table').addEventListener('toggle',pointTable);
   root.querySelectorAll('.nc-point-table [name=nc-pt-limit], .nc-point-table [name=nc-pt-all]').forEach(el=>el.addEventListener('input',pointTable));
@@ -1577,7 +1655,8 @@
     legendLines.forEach((line,i)=>{const y=(titleHeight(Wd/sc)+12+i*legendRow())*sc;if(line.first){c.fillStyle=legendColor(line.style);c.fillText(line.glyph||legendGlyph(line.style),L,y);}c.fillStyle=sc>1?'#222':ink;c.fillText(line.text,L+40*sc,y);});
     c.fillStyle=sc>1?'#222':ink;inputLegendLines(Wd/sc).forEach((text,i)=>c.fillText(text,L,(titleHeight(Wd/sc)+12+legendRow()*(legendLines.length+i))*sc));
     if (plotHover && sc === 1 && plotHover.r) {
-      const p = plotHover, value = p.e == null ? Number(p.y.toPrecision(7)).toString() : (([a,b])=>p.e>0?a+(p.est?'#':'')+' ± '+b:a)(fmtU(p.y,p.e));
+      const p=plotHover, shown=typeof displayPlotPoint==='function'?displayPlotPoint(p):null;
+      const value=shown?.official?shown.v+(shown.e!==''?' ± '+shown.e:''):p.e==null?Number(p.y.toPrecision(7)).toString():(([a,b])=>p.e>0?a+(p.est?'#':'')+' ± '+b:a)(fmtU(p.y,p.e));
       c.fillStyle=ink;c.textAlign='left';c.font=st.tickSize*12/11+'px system-ui';
       const width=Wd-L-R-8, text=`${sup(p.r[0]+p.r[1])}${p.r[2]}: ${value}${p.source?' ('+p.source+')':''}`, lines=[];
       let line='';for(const word of text.split(' ')){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>width){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
@@ -2177,6 +2256,13 @@
   new ResizeObserver(resize).observe(cv); new ResizeObserver(resize).observe(pc); addEventListener("resize", resize);
   new MutationObserver(()=>{updateInk();draw();drawPlot();drawResidual();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme']});
 
+  syncPrecisionControls();
+  if(evaluationYear==='2026'&&precisionAPI&&root.dataset.massFull&&root.dataset.massRounded){
+    const readPrecision=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Official mass table unavailable');return r.text();});
+    Promise.all([readPrecision(root.dataset.massFull),readPrecision(root.dataset.massRounded)]).then(([f,r])=>{
+      precisionTables=precisionAPI.paired(f,r);refreshPrecisionDisplays();
+    }).catch(error=>{precisionFailed=true;precisionRounded=false;syncPrecisionControls();console.warn('AME precision tables unavailable',error);});
+  }else if(evaluationYear==='2026'){precisionFailed=true;syncPrecisionControls();}
   // Fetch the published rct1/rct2 Q tables in parallel, but do NOT block
   // displaying the mass/state chart on a ~9.5 MB reaction-energy JSON payload.
   // A recorded evaluated Q uncertainty only becomes available after hydration.
