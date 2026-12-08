@@ -29,7 +29,11 @@ CRITICAL = tuple(p + q for p in LANGS for q in
                  ("index.html", "lab/index.html", "daily/index.html")) + tuple(
                      "data/" + n for n in DATA) + (
                      "js/daily.js", "js/nuclide-chart.js", "js/nobel-of-the-day.js",
-                     "data/nobel-laureates.json", "data/nobel-directory.json", "react/index.html")
+                     "data/nobel-laureates.json", "data/nobel-directory.json", "react/index.html",
+                     "constants/index.html", "constants/physical_constants.csv",
+                     "constants/reference_masses.csv", "constants/calculation_conventions.txt",
+                     "js/lab-calculators.js") + tuple("fr/" + page + "/index.html" for page in
+                     ("research", "publications", "talks", "facilities", "games", "projects", "group", "posts", "cv"))
 TEXT = {".html", ".js", ".css", ".json", ".xml", ".txt", ".svg", ".csv",
         ".tsv", ".geojson", ".webmanifest", ".mjs"}
 ALLOWED = TEXT | {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico",
@@ -237,8 +241,8 @@ def atomic(root, rel, expected, data, mode):
         if os.path.exists(tmp):
             os.unlink(tmp)
 
-def verify_url(rel, digest):
-    path = rel[:-len("index.html")] if rel.endswith("/index.html") or rel == "index.html" else rel
+def verify_url(rel, digest, literal=False):
+    path = rel if literal else (rel[:-len("index.html")] if rel.endswith("/index.html") or rel == "index.html" else rel)
     url = BASE + urllib.parse.quote(path, safe="/")
     for attempt in range(3):
         try:
@@ -264,12 +268,14 @@ def verify_all(root, manifest, check_http=True):
             raise ValueError("Disk readback mismatch: " + rel)
     print("Disk verified:", len(files), "files", flush=True)
     if check_http:
-        # Critical functional endpoints plus every generated file that changed.
+        # All manifest bytes are verified on disk; these functional endpoints are also verified via HTTPS.
         critical = [x for x in CRITICAL if x in files]
         critical += [x for x in ("zh/index.html","zh/lab/index.html","zh/daily/index.html") if x in files]
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
             list(pool.map(lambda p: verify_url(p, files[p]), critical))
-        print("HTTPS verified:", len(critical), "critical endpoints", flush=True)
+        # The reported broken link uses the literal index.html URL, not only the directory.
+        verify_url("constants/index.html", files["constants/index.html"], literal=True)
+        print("HTTPS verified:", len(critical)+1, "critical URLs", flush=True)
 
 def restore(root, backup, rows):
     errors = []
