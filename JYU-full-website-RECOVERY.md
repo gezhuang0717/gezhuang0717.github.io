@@ -36,21 +36,23 @@ Compare against the current published checksum and size. If either differs from 
 
 ## Older copies / 历史副本
 
-Two active ChatGPT Library ZIP entries were located by metadata:
-- /JYU-full-website.zip — 160093694 bytes
-- /personal websites/JYU-full-website.zip — 160093694 bytes
+Two ChatGPT Library ZIP entries were located and materialized for verification:
+- /JYU-full-website.zip — 160093694 bytes; moved to Trash on 2026-12-08.
+- /personal websites/JYU-full-website.zip — 160093694 bytes; retained as the historical recovery copy.
 
-Possible corresponding historical artifact:
+Both ZIPs were compared byte-for-byte (identical) and independently hashed. Both SHA-256 values matched the GitHub-reported digest of the historical Actions artifact below. A fresh complete remote binary readback was not performed. After moving the root-level duplicate to Trash, the size-sorted Library listing showed only the retained copy within the inspected large-ZIP range.
+
+Matching historical artifact:
 - https://github.com/gezhuang0717/gezhuang0717.github.io/actions/runs/47674596822/artifacts/15998980841
 - Build commit: 8c4eb894a4d7b2cc2bec67091908107af361b1c5
 - GitHub artifact size: 160093694 bytes
 - GitHub-reported SHA-256: 98a1cc208b71d8e21f95fc5cb0c541e552cedec1d2d7b471f4047e6219d52a57
 - Expiry: 2027-01-05 16:48:36 UTC
 
-These Library copies differ in size from the current release. Their individual bytes have not been compared against the historical artifact. The historical Actions artifact expires. Therefore the two older copies were retained, not moved to Trash. Do not treat size equality alone as proof of backup. Before deleting, establish a durable GitHub archive for their exact bytes and verify readback SHA-256. No storage reduction or deletion has been claimed.
+The historical ZIP differs from the current release. The historical Actions artifact expires, so the remaining Library copy is deliberately retained. The verified redundant root-level copy was moved to Trash (160093694 bytes); this is not permanent deletion or a verified quota reduction. Before removing the last historical copy, establish a durable GitHub release or other permanent archive of its exact bytes and verify remote readback SHA-256.
 
 ## Future retrieval policy / 后续查找规则
 
 Search for "JYU-full-website-RECOVERY.md", "JYU-full-website.zip", or "jyu-current". Keep the lightweight recovery record both in GitHub and ChatGPT Library. Prefer GitHub releases for large installation ZIP files; do not re-upload redundant big copies to ChatGPT. Retain distinct versions and unverified originals until a durable, byte-verified backup exists. Record the pinned commit, asset URL, date, exact size, checksum and cleanup status.
 
-中文摘要：JYU 网站安装包优先从 GitHub 的 jyu-current Release 下载。上述记录包含文件名、直达链接、大小、SHA-256、构建提交及 PowerShell 下载校验命令。当前发布包与 ChatGPT 中两份历史压缩包大小不同；历史 Actions 文件有过期时间，尚未逐字节验证且未建立永久备份，因此暂不删除。今后只在 GPT 空间保留小型恢复索引，已核验且持久备份的大型重复文件才可移入回收站。
+中文摘要：JYU 网站安装包优先从 GitHub 的 jyu-current Release 下载。上述记录包含文件名、直达链接、大小、SHA-256、构建提交及 PowerShell 下载校验命令。当前发布包与历史压缩包不同。已对两份历史压缩包逐字节比较并验证 SHA-256，与历史 Actions 文件的公布校验值一致；根目录重复副本已移入回收站，另一份暂保留，直到永久 GitHub 备份及远程读取校验完成。回收站操作不等于永久删除或已释放配额。今后只在 GPT 空间保留小型恢复索引，已核验且持久备份的大型重复文件才可移入回收站。
