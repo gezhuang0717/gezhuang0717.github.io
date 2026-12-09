@@ -412,7 +412,7 @@ def make_page(sources, lang="en"):
         '<link rel="canonical" href="'+mirror_url(lang)+'">',
         *styles,'<style>'+CSS+'</style>','<script>'+INIT.replace("'CoN-PT'",json.dumps(storage_scope()))+'</script>',*scripts,
         '</head><body><main class="conpt-shell">',
-        '<div class="conpt-top">'+selector+'<p class="conpt-author"><a href="'+JYU_BASE+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p></div>',
+        '<div class="conpt-top">'+selector+'<p class="conpt-author"><a href="'+html.escape(BASE,quote=True)+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p></div>',
         '<div id="conpt-tabs" role="tablist" aria-label="Scientific tools">',
         '<button type="button" id="conpt-tab-chart" role="tab" aria-controls="conpt-chart" aria-selected="true">'+html.escape(chart_title)+'</button>',
         '<button type="button" id="conpt-tab-periodic" role="tab" aria-controls="conpt-periodic" aria-selected="false" tabindex="-1">'+html.escape(pt_title)+'</button></div>',

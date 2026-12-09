@@ -14,10 +14,10 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright
 
-author="https://users.jyu.fi/~zgexy/"
+jyu_base="https://users.jyu.fi/~zgexy/"
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("candidate",nargs="?",type=Path)
-parser.add_argument("--base-url",default=author)
+parser.add_argument("--base-url",default=jyu_base)
 parser.add_argument("--built",type=Path,help="Exact complete site artifact")
 parser.add_argument("--live",action="store_true",help="Test deployed routes without interception")
 parser.add_argument("--evidence",type=Path,default=Path("conpt-evidence"))
@@ -26,7 +26,7 @@ base=args.base_url.rstrip("/")+"/"
 origin=urlsplit(base)
 prefix=origin.path
 expected_files={'index.html','zh.html','fi.html','de.html','ja.html','fr.html'}
-scope="CoN-PT" if base==author else "CoN-PT-"+(prefix.strip("/").replace(".","-") or "main")
+scope="CoN-PT" if base==jyu_base else "CoN-PT-"+(prefix.strip("/").replace(".","-") or "main")
 if sum((args.candidate is not None,args.built is not None,args.live))!=1:parser.error("Choose candidate, --built, or --live")
 if args.built:
     root=args.built.resolve(strict=True)
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
             tabs=page.locator("#conpt-tabs [role=tab]")
             assert tabs.count()==2
             assert tabs.all_text_contents()==["Chart of nuclides","Periodic table & origin of the elements"], tabs.all_text_contents()
-            assert page.locator(".conpt-author a").get_attribute("href")==author
+            assert page.locator(".conpt-author a").get_attribute("href")==base, ("Incorrect author homepage",base,page.locator(".conpt-author a").get_attribute("href"))
             chart=page.locator("#nuclide-chart")
             page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
             plot=chart.locator("canvas.nc-plot:not(.nc-residual)")
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
             assert labels["search"],labels
             if code!="en":
                 assert labels["search"]!="Search nuclide", ("not localized",code)
-            assert page.locator(".conpt-author a").get_attribute("href")==author
+            assert page.locator(".conpt-author a").get_attribute("href")==base, ("Incorrect author homepage",base,page.locator(".conpt-author a").get_attribute("href"))
             assert not page.locator("#g-ptable .pt-head > .pt-field").is_visible()
             assert not clean_dialogs,clean_dialogs
             print("LANG PASS",code,labels["search"],table_label,flush=True)
@@ -176,7 +176,9 @@ with sync_playwright() as pw:
     page.wait_for_url(lambda u:urlsplit(u).path==prefix+"CoN_PT/",wait_until="domcontentloaded",timeout=30000)
     assert page.locator("html").get_attribute("lang")=="en-US"
     assert not clean_dialogs,clean_dialogs
+    assert page.locator(".conpt-author a").get_attribute("href")==base
     print("LANG PASS return to English",flush=True)
+    print("AUTHOR PASS all six languages link to",base,flush=True)
     ctx.close()
     # Test the real guard: user-entered data must cause a confirmation; cancel
     # keeps the original page/input, and accepting permits the requested
