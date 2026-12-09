@@ -228,8 +228,17 @@ TABS = """
  lang.addEventListener('change',()=>{
    // A language change reloads the document. Preserve the active tab and
    // URL parameters; do not silently overwrite an imported measurement table.
-   const hasInput=[...document.querySelectorAll('#nuclide-chart textarea')].some(e=>e.value.trim()) ||
-     Number(document.querySelector('canvas.nc-plot:not(.nc-residual)')?.dataset.renderedLoadedCount||0)>0;
+   // Read-only example/JSON preview fields are automatically populated by
+   // the scientific tool; they are NOT user edits. Detect real import/paste
+   // values and actual measurement rows (including invalid/unplotted rows).
+   const mine=document.querySelector('[name=nc-mine-text]');
+   const paste=document.querySelector('[name=nc-mass-paste]');
+   const loaded=document.querySelector('canvas.nc-plot:not(.nc-residual)')?.dataset||{};
+   const hasInput=!!(mine?.value.trim()||paste?.value.trim()||
+     document.querySelector('#nuclide-chart .nc-measured [data-row][data-field]')||
+     Number(loaded.computedLoadedCount||0)>0||Number(loaded.computedIsomerCount||0)>0||
+     Number(loaded.renderedLoadedCount||0)>0||Number(loaded.renderedIsomerCount||0)>0||
+     document.querySelector('[data-independent-panels] iframe'));
    if(hasInput && !confirm(lang.dataset.confirm)){lang.value=lang.dataset.current;return;}
    const u=new URL(lang.value,location.href);
    u.search=location.search;

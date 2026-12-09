@@ -31,3 +31,9 @@ all 118 periodic-table elements, Origins, author link, both tabs, persistence,
 and three viewport sizes. Actual installation requires the user's JYU SSH.
 
 The French mirror also supplies translations for inherited English chart controls without modifying the original scientific pages. The original periodic-table language dropdown is hidden only in CoN_PT to avoid two conflicting language controls.
+
+Language guard regression: the existing measured-mass tool fills a read-only
+example preview even for a clean page. This is intentionally excluded from
+unsaved-data detection. Browser tests assert that clean language changes do
+not prompt and that genuinely entered data produces a confirmation with
+working Cancel (preserving input) and Continue behavior.

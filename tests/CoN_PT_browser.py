@@ -92,7 +92,18 @@ with sync_playwright() as pw:
     ctx=browser.new_context(viewport={"width":1200,"height":900},service_workers="block")
     ctx.route("**/*",intercept)
     page=ctx.new_page()
+    clean_dialogs=[]
+    def dismiss_unexpected(dialog):
+        clean_dialogs.append(dialog.message)
+        print("UNEXPECTED CLEAN DIALOG",dialog.message,flush=True)
+        dialog.dismiss()
+    page.on("dialog",dismiss_unexpected)
     page.goto(base+"CoN_PT/",wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+    # Reproduce the original bug: the read-only, populated scientific example
+    # must not trigger the unsaved-input warning.
+    assert page.locator('[name=nc-mass-example-text]').input_value().strip()
+    assert page.locator('[name=nc-mass-example-text]').get_attribute("readonly") is not None
     lang_errors=[]
     for code,locale,table_label,filename in languages:
         try:
@@ -102,7 +113,7 @@ with sync_playwright() as pw:
             target=base+"CoN_PT/"+("" if code=="en" else filename)
             if select.input_value()!=target:
                 select.select_option(target)
-                page.wait_for_url(target+"*")
+                page.wait_for_url(lambda u:urlsplit(u).path==urlsplit(target).path,wait_until="domcontentloaded",timeout=30000)
             assert page.locator("html").get_attribute("lang")==locale
             assert page.locator("#conpt-tab-periodic").get_attribute("aria-selected")=="true"
             pt=page.locator("#g-ptable")
@@ -116,13 +127,49 @@ with sync_playwright() as pw:
             if code!="en":
                 assert labels["search"]!="Search nuclide", ("not localized",code)
             assert page.locator(".conpt-author a").get_attribute("href")==base
+            assert not page.locator("#g-ptable .pt-head > .pt-field").is_visible()
+            assert not clean_dialogs,clean_dialogs
             print("LANG PASS",code,labels["search"],table_label,flush=True)
             page.screenshot(path=str(out/("lang-"+code+".png")))
         except Exception:
             lang_errors.append((code,traceback.format_exc()))
             print("LANG FAIL",code,lang_errors[-1][1],flush=True)
     ctx.close()
+    # Test the real guard: user-entered data must cause a confirmation; cancel
+    # keeps the original page/input, and accepting permits the requested
+    # language change. Test both outcomes rather than globally auto-accepting.
+    ctx=browser.new_context(viewport={"width":1200,"height":900},service_workers="block")
+    ctx.route("**/*",intercept)
+    page=ctx.new_page()
+    page.goto(base+"CoN_PT/",wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+    chart=page.locator("#nuclide-chart")
+    chart.locator(".nc-mine").evaluate("(e)=>e.open=true")
+    mine=chart.locator("[name=nc-mine-text]")
+    sample="Z,N,value,sigma\n50,66,8,1"
+    mine.fill(sample)
+    guard=[]
+    accept=[False]
+    def decide(dialog):
+        guard.append((dialog.type,dialog.message,accept[0]))
+        if accept[0]:dialog.accept()
+        else:dialog.dismiss()
+    page.on("dialog",decide)
+    target=base+"CoN_PT/zh.html"
+    page.locator("#conpt-language").select_option(target)
+    assert len(guard)==1 and guard[0][0]=="confirm",guard
+    assert urlsplit(page.url).path==urlsplit(base+"CoN_PT/").path
+    assert mine.input_value()==sample
+    assert page.locator("#conpt-language").input_value()==base+"CoN_PT/"
+    accept[0]=True
+    page.locator("#conpt-language").select_option(target)
+    page.wait_for_url(lambda u:urlsplit(u).path==urlsplit(target).path,wait_until="domcontentloaded",timeout=30000)
+    assert len(guard)==2 and guard[1][0]=="confirm",guard
+    assert page.locator("html").get_attribute("lang")=="zh-CN"
+    print("GUARD PASS: genuine input cancel preserves data, accept changes language",flush=True)
+    ctx.close()
     browser.close()
-(out/"results.json").write_text(json.dumps(results,indent=2))
+(out/"results.json").write_text(json.dumps({"science":results,"language_errors":lang_errors,"clean_dialogs":clean_dialogs,"guard":guard},indent=2))
 assert not lang_errors,lang_errors
+assert not clean_dialogs,clean_dialogs
 assert all(x["ok"] for x in results),results
