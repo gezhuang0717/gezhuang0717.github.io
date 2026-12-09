@@ -2409,6 +2409,18 @@
   search.addEventListener("input",()=>search.setCustomValidity(""));
   search.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();searchAndZoom();}});
   root.querySelector("[data-nc=search-zoom]")?.addEventListener("click",searchAndZoom);
+  // Workspace adapter: read only selected identity and navigate existing nuclei.
+  root.zgWorkspaceSnapshot=()=>{
+    const r=pin||chain;if(!r||!catalog)return {};
+    const name=(r[0]+r[1])+r[2], group=catalog.groups.get(r[2].toLowerCase()+(r[0]+r[1]));
+    const state=pin&&group?.find(s=>s.id===selectedState);
+    return {nuclide:name,state:state?.source_state_index??0};
+  };
+  root.zgWorkspaceStep=(dz,dn)=>{
+    if(!chartReady||!Number.isInteger(dz)||!Number.isInteger(dn)||Math.abs(dz)+Math.abs(dn)!==1)return false;
+    const r=pin||chain;if(!r)return false;const next=M.get(key(r[0]+dz,r[1]+dn));if(!next)return false;
+    selectedState=null;pin=next;zoomTo(next,Math.max(34,view.s),undefined,true);showCard(next);plotChain(next);return true;
+  };
   /* canvases follow the browser window: width of the card, height limited to ~78 % of the window */
   const resize = () => {
     const w = Math.round(cv.getBoundingClientRect().width), h = Math.round(Math.min(w * 0.62, innerHeight * 0.78, 1100));
