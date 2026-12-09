@@ -42,3 +42,27 @@ No SSH passwords are stored in GitHub or in this package.
 Live checks found gzip signatures in French HTML and constants responses even though HTTP status was 200. The installer no longer accepts equivalent decoded bytes as a successful disk check, and rejects gzip responses without a matching Content-Encoding. Verify both `/fr/lab/` and `/fr/lab/index.html`, plus `/constants/index.html`. A GitHub build is not evidence that JYU has been updated. Reapply using the corrected installer after the new release passes CI; no manual bulk decompression or .htaccess edit is required.
 
 中文：此前法语页面与常数页面返回 200，但响应体出现 gzip 压缩数据。新版部署工具写入未压缩的原始构建文件，校验磁盘精确字节与 HTTP 编码，保留备份与回滚。必须在 JYU 实际部署并验证后才能认定修复完成。
+
+## Web quota and incremental replacement (9 December 2026)
+
+A successful preview does not guarantee sufficient W-drive quota for apply.
+If apply reports Errno 122 / Disk quota exceeded, do not repeat it blindly.
+Run `ssh zgexy@jalava.cc.jyu.fi 'quota -s; du -sh /autowebhome/home/zgexy/public_html'`.
+The server's user quota is authoritative; shared-filesystem free space is not.
+JYU documents a standard 500 MB quota / 600 MB hard limit for users.jyu.fi:
+https://help.jyu.fi/jp?id=kb_article_view&sysparm_article=KB0014075
+
+The updated installer reports estimated permanent growth and peak extra allocation
+for one-file-at-a-time replacement, applies shrinking files first, retains exact
+private backups and validates the final manifest. The estimate excludes filesystem
+metadata, concurrent writes and server-specific allocation differences. No old
+public files outside the manifest are deleted. Do not remove unrelated files or
+disable rollback. If the full new site exceeds the actual quota, obtain a quota
+increase or separately inventory and back up confirmed obsolete generated files
+before removal. Downloading a smaller compressed ZIP alone does not solve the
+uncompressed web-directory limit.
+
+中文：网站W盘与私人U盘配额独立。Errno 122 是服务器配额不足。
+新版安装器先替换体积缩小的文件，报告永久增长与临时峰值空间估算，
+保留私有备份、原子替换和回滚，不自动删除旧文件。若完整站点超出配额，
+须申请扩容或核实、备份后清理已废弃的生成文件。

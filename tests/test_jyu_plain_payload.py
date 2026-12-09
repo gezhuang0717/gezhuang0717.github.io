@@ -48,3 +48,34 @@ class JYUPlainPayloadTests(unittest.TestCase):
 
     def test_transactional_self_test(self):
         SYNC.self_test()
+
+    def test_quota_estimate_and_shrinking_first(self):
+        def row(old, new, exists=True):
+            return {"old_bytes": old, "new_bytes": new, "old": "hash" if exists else None}
+        scenarios = [
+            ([row(10, 4), row(2, 8), row(0, 3, False)], 3, 4),
+            ([row(10, 10)], 0, 10),
+            ([row(0, 9, False), row(0, 7, False)], 16, 16),
+        ]
+        for rows, net, peak in scenarios:
+            with self.subTest(rows=rows):
+                report = SYNC.storage_requirements(rows)
+                self.assertEqual(report["net_allocated_estimate"], net)
+                self.assertEqual(report["peak_extra_estimate"], peak)
+        self.assertEqual(SYNC.storage_requirements([row(1, 2)], 4096)["peak_extra_estimate"], 4096)
+
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d).resolve()
+            (root/"a.txt").write_bytes(b"a")
+            (root/"z.txt").write_bytes(b"z"*100)
+            payload = {"a.txt": b"a"*20, "z.txt": b"z", "b.txt": b"b"*10}
+            manifest = {"files": {p: SYNC.sha(data) for p, data in payload.items()}}
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as archive:
+                for p, data in payload.items():
+                    archive.writestr("site/"+p, data)
+            with zipfile.ZipFile(buf) as archive:
+                rows = SYNC.plan(root, archive, manifest)
+            self.assertEqual([r["path"] for r in rows], ["z.txt", "a.txt", "b.txt"])
+            self.assertEqual((root/"z.txt").read_bytes(), b"z"*100)
+            self.assertFalse((root/"b.txt").exists())

@@ -210,8 +210,46 @@ def plan(root, z, manifest):
         data = z.read("site/" + rel)
         changes.append({"path": rel, "old": sha(old) if old is not None else None,
                         "new": sha(data), "decoded": digest, "gzip": False,
+                        "old_bytes": len(old) if old is not None else 0,
+                        "new_bytes": len(data),
                         "mode": stat.S_IMODE(p.stat().st_mode) if old is not None else 0o644})
+    # Reduce quota pressure without overwriting existing files in place.
+    # Perform shrinking replacements first; then other replacements and new files.
+    changes.sort(key=lambda r: (r["new_bytes"] >= r["old_bytes"],
+                               r["old"] is None,
+                               r["new_bytes"] - r["old_bytes"], r["path"]))
     return changes
+
+def storage_requirements(rows, block=1):
+    """Estimate extra payload allocation for sequential atomic replacement.
+
+    This is not a quota API: filesystem metadata, directory creation, NFS
+    allocation policy and other writers can require additional space.
+    """
+    if not isinstance(block, int) or block < 1:
+        raise ValueError("Invalid allocation block size")
+    rounded = lambda size: ((size + block - 1) // block) * block
+    net = peak = 0
+    for row in rows:
+        new, old = rounded(row["new_bytes"]), rounded(row["old_bytes"])
+        peak = max(peak, net + new)  # temporary file coexists with old file
+        net += new - old
+    return {"new_files": sum(r["old"] is None for r in rows),
+            "old_bytes": sum(r["old_bytes"] for r in rows),
+            "new_bytes": sum(r["new_bytes"] for r in rows),
+            "net_allocated_estimate": net, "peak_extra_estimate": peak,
+            "block": block}
+
+def report_quota():
+    """Report the server's own user quota; never assume df free is user headroom."""
+    try:
+        p = subprocess.run(["quota", "-s"], text=True, capture_output=True, timeout=20)
+        print("SERVER USER QUOTA (home and web filesystems):", flush=True)
+        print((p.stdout or p.stderr or "No quota output").strip(), flush=True)
+        if p.returncode:
+            print("Quota command exit:", p.returncode, flush=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("Quota unavailable:", str(exc), flush=True)
 
 def material(z, row):
     return z.read("site/" + row["path"])
@@ -311,9 +349,14 @@ def deploy(root, home, z, m, action, verify=verify_all):
     print("Source commit:", m["source_commit"], flush=True)
     print("Webroot:", root, flush=True)
     print("Manifest files:", len(m["files"]), "changed/new:", len(rows), flush=True)
-    for row in rows:
-        print(("NEW " if row["old"] is None else "UPDATE ") + row["path"], flush=True)
+    fs = os.statvfs(root)
+    req = storage_requirements(rows, int(fs.f_frsize or fs.f_bsize or 1))
+    print("WEB STORAGE ESTIMATE:", json.dumps(req, sort_keys=True), flush=True)
+    print("Web filesystem free bytes (not user quota):", shutil.disk_usage(root).free, flush=True)
+    print("The quota limit must accommodate net growth and temporary replacements; estimate excludes metadata and concurrent writes.", flush=True)
     if action == "--preview":
+        for row in rows:
+            print(("NEW " if row["old"] is None else "UPDATE ") + row["path"], flush=True)
         print("PREVIEW COMPLETE: no public files written.", flush=True)
         return
     if action == "--verify":
@@ -324,7 +367,7 @@ def deploy(root, home, z, m, action, verify=verify_all):
         verify(root, m)
         print("UP TO DATE AND VERIFIED:", m["source_commit"], flush=True)
         return
-    backup_bytes = sum(target(root, row['path']).stat().st_size for row in rows if row['old'] is not None)
+    backup_bytes = req["old_bytes"]
     print('APPLY PREFLIGHT: backup bytes required:', backup_bytes, 'filesystem free bytes:', shutil.disk_usage(home).free, flush=True)
     print('APPLY STAGE 1: create private backup (filesystem free space does not establish user quota)', flush=True)
     backup = Path(tempfile.mkdtemp(prefix="jyu-full-backup-", dir=home))
@@ -348,7 +391,9 @@ def deploy(root, home, z, m, action, verify=verify_all):
     stage = 'public file replacement'
     try:
         print('APPLY STAGE 2: replace public files', flush=True)
-        for row in rows:
+        for i, row in enumerate(rows, 1):
+            if i == 1 or i % 100 == 0 or i == len(rows):
+                print(f'APPLY PROGRESS: {i}/{len(rows)} {row["path"]}', flush=True)
             new = material(z, row)
             if sha(new) != row["new"]:
                 raise ValueError("Prepared bytes changed")
@@ -391,6 +436,7 @@ def remote(action, backup_name=None):
         restore(root, backup, m["rows"])
         print("ROLLED BACK:", backup, flush=True)
         return
+    report_quota()
     with tempfile.TemporaryFile(dir=home) as f:
         shutil.copyfileobj(sys.stdin.buffer, f, length=1024*1024)
         f.seek(0)
@@ -474,5 +520,7 @@ def main():
 
 if __name__=="__main__":
     try: main()
+    except subprocess.CalledProcessError as exc:
+        sys.exit("STOPPED: subprocess exit status " + str(exc.returncode) + "; see preceding server diagnostics")
     except Exception as exc:
         sys.exit("STOPPED: "+str(exc))
