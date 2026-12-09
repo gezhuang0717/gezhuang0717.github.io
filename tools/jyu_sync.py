@@ -261,7 +261,7 @@ def verify_url(rel, digest, literal=False):
                 blob = response.read(MAX_FILE+1)
                 body = http_payload(blob, response.headers.get("Content-Encoding"))
                 if len(blob)>MAX_FILE or sha(body) != digest:
-                    raise ValueError("HTTPS content mismatch")
+                    raise ValueError("HTTPS content mismatch: expected SHA-256 " + digest + ", received " + sha(body) + ", bytes=" + str(len(body)) + ", Content-Encoding=" + str(response.headers.get("Content-Encoding")))
             return
         except Exception as exc:
             if attempt == 2:
@@ -324,6 +324,9 @@ def deploy(root, home, z, m, action, verify=verify_all):
         verify(root, m)
         print("UP TO DATE AND VERIFIED:", m["source_commit"], flush=True)
         return
+    backup_bytes = sum(target(root, row['path']).stat().st_size for row in rows if row['old'] is not None)
+    print('APPLY PREFLIGHT: backup bytes required:', backup_bytes, 'filesystem free bytes:', shutil.disk_usage(home).free, flush=True)
+    print('APPLY STAGE 1: create private backup (filesystem free space does not establish user quota)', flush=True)
     backup = Path(tempfile.mkdtemp(prefix="jyu-full-backup-", dir=home))
     print("Private backup:", backup, flush=True)
     for row in rows:
@@ -333,22 +336,33 @@ def deploy(root, home, z, m, action, verify=verify_all):
                 raise ValueError("Changed during backup: " + row["path"])
             p = backup/"original"/row["path"]
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(b)
+            try:
+                p.write_bytes(b)
+            except OSError as exc:
+                raise RuntimeError('Backup write failed: ' + row['path'] + ': ' + str(exc)) from exc
             if sha(p.read_bytes()) != row["old"]:
                 raise ValueError("Backup readback failed")
     (backup/"manifest.json").write_text(json.dumps({"root": str(root), "rows": rows,
            "source_commit": m["source_commit"]}, indent=2))
     attempted = []
+    stage = 'public file replacement'
     try:
+        print('APPLY STAGE 2: replace public files', flush=True)
         for row in rows:
             new = material(z, row)
             if sha(new) != row["new"]:
                 raise ValueError("Prepared bytes changed")
             attempted.append(row)
-            atomic(root, row["path"], row["old"], new, row["mode"])
+            try:
+                atomic(root, row["path"], row["old"], new, row["mode"])
+            except Exception as exc:
+                raise RuntimeError('Public replacement failed: ' + row['path'] + ': ' + str(exc)) from exc
+        stage = 'disk and HTTPS verification'
+        print('APPLY STAGE 3: verify disk and HTTPS', flush=True)
         verify(root, m)
         (backup/"verified.txt").write_text("Verified disk and critical HTTPS endpoints\n")
-    except BaseException:
+    except BaseException as exc:
+        print('APPLY FAILED at ' + stage + ': ' + str(exc), file=sys.stderr, flush=True)
         restore(root, backup, attempted)
         print("ROLLED BACK changed files:", backup, flush=True)
         raise
