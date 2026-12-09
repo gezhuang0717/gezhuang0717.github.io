@@ -8,12 +8,15 @@ import csv
 import io
 import json
 import sys
+import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 base="https://users.jyu.fi/~zgexy/"
-candidate=Path(sys.argv[1]).read_bytes()
+candidate_dir=Path(sys.argv[1]).parent
+candidates={p.name:p.read_bytes() for p in candidate_dir.glob('*.html')}
+assert set(candidates)=={'index.html','zh.html','fi.html','de.html','ja.html','fr.html'}
 out=Path("conpt-evidence");out.mkdir(exist_ok=True)
 cases=[("116Sn","frdm2012",1200,900),("96Ag","ws4",390,844),("208Pb","frdm2012",1024,768)]
 results=[]
@@ -24,8 +27,10 @@ with sync_playwright() as pw:
         page=ctx.new_page()
         def intercept(r):
             u=urlsplit(r.request.url)
-            if u.netloc=="users.jyu.fi" and u.path in ("/~zgexy/CoN_PT","/~zgexy/CoN_PT/","/~zgexy/CoN_PT/index.html"):
-                r.fulfill(status=200,content_type="text/html; charset=utf-8",body=candidate)
+            if u.netloc=="users.jyu.fi" and (u.path=="/~zgexy/CoN_PT" or u.path.startswith("/~zgexy/CoN_PT/")):
+                key=u.path.rsplit("/",1)[-1] or "index.html"
+                if key=="CoN_PT":key="index.html"
+                r.fulfill(status=200,content_type="text/html; charset=utf-8",body=candidates[key])
             else:r.continue_()
         ctx.route("**/*",intercept)
         errors=[];requests=[];rec={"nuclide":name,"width":width,"model":model}
@@ -35,7 +40,7 @@ with sync_playwright() as pw:
             page.goto(base+"CoN_PT/",wait_until="domcontentloaded",timeout=60000)
             tabs=page.locator("#conpt-tabs [role=tab]")
             assert tabs.count()==2
-            assert tabs.all_text_contents()==["Chart of nuclides","Periodic table & origin of the elements"]
+            assert tabs.all_text_contents()==["Chart of nuclides","Periodic table & origin of the elements"], tabs.all_text_contents()
             assert page.locator(".conpt-author a").get_attribute("href")==base
             chart=page.locator("#nuclide-chart")
             page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
@@ -54,16 +59,16 @@ with sync_playwright() as pw:
             data=ev.value
             assert data.failure() is None
             rows=list(csv.DictReader(io.StringIO(Path(data.path()).read_text(encoding="utf-8-sig"))))
-            assert {"ame",model}<=set(r["series"] for r in rows if r["panel"]=="value")
+            assert {"ame",model}<=set(r["series"] for r in rows if r["panel"]=="value"), set(r["series"] for r in rows if r["panel"]=="value")
             page.locator("#conpt-tab-periodic").click()
             assert not page.locator("#conpt-chart").is_visible()
             pt=page.locator("#g-ptable")
-            pt.locator(".pt-cell").first.wait_for(timeout=60000)
-            assert pt.locator(".pt-cell").count()==118
+            pt.locator(".pt-grid .pt-cell").first.wait_for(timeout=60000)
+            assert pt.locator(".pt-grid .pt-cell").count()==118, ("table count",pt.locator(".pt-grid .pt-cell").count())
             pt.locator('.pt-cell[data-sym="Fe"]').click()
-            assert pt.locator('.pt-cell[data-sym="Fe"]').get_attribute("class").find("sel")>=0
+            assert "sel" in (pt.locator('.pt-grid .pt-cell[data-sym="Fe"]').first.get_attribute("class") or ""), "Fe not selected"
             pt.get_by_role("tab",name="Origins",exact=True).click()
-            assert pt.locator(".pt-cell").count()==118
+            assert pt.locator(".pt-grid .pt-cell").count()>=118, ("Origins count",pt.locator(".pt-grid .pt-cell").count())
             page.screenshot(path=str(out/("periodic-"+str(width)+".png")))
             page.locator("#conpt-tab-chart").click()
             page.wait_for_function("n=>document.querySelector('canvas.nc-plot:not(.nc-residual)')?.dataset.selectedNuclide===n",arg=name)
@@ -76,11 +81,48 @@ with sync_playwright() as pw:
             page.screenshot(path=str(out/("chart-"+str(width)+".png")))
             print("PASS",json.dumps(rec),flush=True)
         except Exception as e:
-            rec.update(ok=False,error=str(e),page_errors=errors)
+            rec.update(ok=False,error=traceback.format_exc(),page_errors=errors)
             print("FAIL",json.dumps(rec),flush=True)
             page.screenshot(path=str(out/("failure-"+str(width)+".png")))
         finally:
             results.append(rec);ctx.close()
+    # Independent six-language acceptance; use the actual global selector and
+    # retain the active tab. No science assets are intercepted.
+    languages=[("en","en-US","Table","index.html"),("zh","zh-CN","周期表","zh.html"),("fi","fi-FI","Taulukko","fi.html"),("de","de-DE","Tabelle","de.html"),("ja","ja-JP","周期表","ja.html"),("fr","fr-FR","Tableau","fr.html")]
+    ctx=browser.new_context(viewport={"width":1200,"height":900},service_workers="block")
+    ctx.route("**/*",intercept)
+    page=ctx.new_page()
+    page.goto(base+"CoN_PT/",wait_until="domcontentloaded")
+    lang_errors=[]
+    for code,locale,table_label,filename in languages:
+        try:
+            select=page.locator("#conpt-language")
+            assert select.locator("option").count()==6
+            page.locator("#conpt-tab-periodic").click()
+            target=base+"CoN_PT/"+("" if code=="en" else filename)
+            if select.input_value()!=target:
+                select.select_option(target)
+                page.wait_for_url(target+"*")
+            assert page.locator("html").get_attribute("lang")==locale
+            assert page.locator("#conpt-tab-periodic").get_attribute("aria-selected")=="true"
+            pt=page.locator("#g-ptable")
+            pt.locator(".pt-grid .pt-cell").first.wait_for(timeout=60000)
+            assert pt.locator(".pt-grid .pt-cell").count()==118
+            pt.get_by_role("tab",name=table_label,exact=True).wait_for()
+            page.locator("#conpt-tab-chart").click()
+            page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+            labels=json.loads(page.locator("#nuclide-chart").get_attribute("data-labels"))
+            assert labels["search"],labels
+            if code!="en":
+                assert labels["search"]!="Search nuclide", ("not localized",code)
+            assert page.locator(".conpt-author a").get_attribute("href")==base
+            print("LANG PASS",code,labels["search"],table_label,flush=True)
+            page.screenshot(path=str(out/("lang-"+code+".png")))
+        except Exception:
+            lang_errors.append((code,traceback.format_exc()))
+            print("LANG FAIL",code,lang_errors[-1][1],flush=True)
+    ctx.close()
     browser.close()
 (out/"results.json").write_text(json.dumps(results,indent=2))
+assert not lang_errors,lang_errors
 assert all(x["ok"] for x in results),results

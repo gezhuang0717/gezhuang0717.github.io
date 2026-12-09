@@ -8,7 +8,7 @@ All original scientific controls remain within the respective tab.
 The installer reads the three existing JYU HTML source pages, including legacy
 gzip storage, and reuses their exact chart and periodic markup, stylesheet and
 script references. It does not duplicate JS/CSS/data or alter the original
-website. Output is bounded to 512 KiB; the actual size is printed in preview.
+website. The English index plus five translated HTML siblings share one asset tree. Each file is bounded to 512 KiB and all six to 2 MiB; preview prints exact sizes. One global language selector controls both tools. Language changes reload the page; the active tab and URL selection are retained and unsaved data triggers a confirmation.
 The shared main chart data-save key is namespaced for the mirror.
 
 Run from Mac Terminal using the downloaded installer:
@@ -19,8 +19,7 @@ ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --apply' < ~/Downloads/CoN_PT_instal
 ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --verify' < ~/Downloads/CoN_PT_install.py
 ```
 
-The apply command only changes CoN_PT/index.html and performs two exact-byte
-public HTTPS checks, rolling back a failed write. No full ZIP is uploaded.
+The apply command only changes the six managed CoN_PT HTML files and verifies every public HTML response byte-for-byte, rolling back failed writes. No full ZIP is uploaded.
 Future changes to original tool HTML require rerunning this small mirror
 generator. Shared data and JavaScript URLs remain on JYU; no separate database
 is needed. No original HTML or configuration file is modified.

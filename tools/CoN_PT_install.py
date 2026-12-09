@@ -5,7 +5,7 @@ Preview: ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --preview' < CoN_PT_install
 Apply:   ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --apply'   < CoN_PT_install.py
 Verify:  ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --verify'  < CoN_PT_install.py
 
-Only CoN_PT/index.html is published. Existing website assets are read, never
+Only six small CoN_PT HTML files are published. Existing website assets are read, never
 copied or modified. Any previous page created by this utility is backed up
 privately; unrelated files or configurations are not overwritten.
 """
@@ -28,6 +28,26 @@ WEBROOT = Path("/autowebhome/home/zgexy/public_html")
 FOLDER = "CoN_PT"
 MARKER = "<!-- CoN_PT standalone mirror; managed by CoN_PT_install.py -->"
 SOURCE_PAGES = ("lab/index.html", "games/index.html", "lab-panel/index.html")
+# code: (existing JYU prefix, HTML language, native name, selector label, two tab labels)
+LANGS = {
+    "en": ("", "en-US", "English", "Language", "Chart of nuclides", "Periodic table & origin of the elements"),
+    "zh": ("zh-hans/", "zh-CN", "中文", "语言", "核素图", "元素周期表与元素的起源"),
+    "fi": ("fi/", "fi-FI", "Suomi", "Kieli", "Nuklidikartta", "Jaksollinen järjestelmä ja alkuaineiden alkuperä"),
+    "de": ("de/", "de-DE", "Deutsch", "Sprache", "Nuklidkarte", "Periodensystem & Herkunft der Elemente"),
+    "ja": ("ja/", "ja-JP", "日本語", "言語", "核図表", "周期表と元素の起源"),
+    "fr": ("fr/", "fr-FR", "Français", "Langue", "Carte des nucléides", "Tableau périodique et origine des éléments"),
+}
+def page_name(lang):
+    return "index.html" if lang == "en" else lang + ".html"
+
+def source_pages(lang):
+    return tuple(LANGS[lang][0]+p for p in SOURCE_PAGES)
+
+def mirror_url(lang):
+    return BASE+FOLDER+"/"+("" if lang == "en" else page_name(lang))
+
+ALL_SOURCES = tuple(p for lang in LANGS for p in source_pages(lang))
+MAX_TOTAL_OUTPUT = 2 * 1024 * 1024
 MAX_PAGE = 4 * 1024 * 1024
 MAX_OUTPUT = 512 * 1024
 CHART_JS = (
@@ -125,7 +145,7 @@ def shared_path(url):
 def asset_tag(tag,attrs):
     return "<"+tag+"".join(" "+k if v is None else ' '+k+'="'+html.escape(v,quote=True)+'"' for k,v in attrs)+">"
 
-def normalize(fragment, source, deps):
+def normalize(fragment, source, deps, lang):
     doc=Extract(fragment)
     changes=[]
     for start,end,tag,attrs in doc.tags:
@@ -134,13 +154,13 @@ def normalize(fragment, source, deps):
             if v and k in ({"href","src","poster"}|URL_DATA) and not v.startswith(("#","mailto:","tel:","data:","javascript:","blob:")):
                 resolved=attr_url(v,source)
                 if k=="data-lab" and tag=="section" and "data-independent-panels" in dict(attrs):
-                    resolved=BASE+FOLDER+"/"
+                    resolved=mirror_url(lang)
                 if k in URL_DATA or k in ("src","poster"):
                     rel=shared_path(resolved)
                     if rel and not rel.startswith(FOLDER+"/"):deps.add(rel)
                 # Retain exact original markup unless the URL is actually relative,
                 # or a panel's full-view link should remain in the standalone mirror.
-                if (not v.startswith(("/","https://","http://"))) or (k=="data-lab" and resolved==BASE+FOLDER+"/"):
+                if (not v.startswith(("/","https://","http://"))) or (k=="data-lab" and resolved==mirror_url(lang)):
                     v=resolved;changed=True
             new.append((k,v))
         if changed:changes.append((start,end,asset_tag(tag,new)))
@@ -155,7 +175,12 @@ button,input,select,textarea{font:inherit;max-width:100%}
 a{color:var(--zg-blue,#2457a5)}
 [hidden]{display:none!important}
 .conpt-shell{max-width:1500px;margin:auto;padding:0 clamp(8px,2.4vw,36px) 28px}
-.conpt-author{text-align:right;font-size:.88rem;margin:10px 0 8px}
+.conpt-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 8px}
+.conpt-author{text-align:right;font-size:.88rem;margin:0}
+.conpt-language{display:flex;align-items:center;gap:8px;font-size:.88rem}
+.conpt-language select{padding:5px 8px;border:1px solid var(--zg-line,#cbd5e1);border-radius:7px;background:var(--zg-card,#fff);color:var(--zg-ink,#172334)}
+/* One shared language control, not a second selector inside the periodic table. */
+#conpt-periodic .pt-head > .pt-field{display:none!important}
 .conpt-author a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 #conpt-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--zg-line,#cbd5e1);border-radius:11px;background:var(--zg-card,#fff);margin-bottom:14px}
 #conpt-tabs button{border:0;border-radius:8px;padding:12px 8px;cursor:pointer;background:transparent;color:inherit;font-weight:650;line-height:1.3}
@@ -198,27 +223,47 @@ TABS = """
   b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight'||e.key==='ArrowLeft')n=1-i;else if(e.key==='Home')n=0;else if(e.key==='End')n=1;
    if(n!==undefined){e.preventDefault();select(n,true);tabs[n].focus();}});
  });
+ const lang=document.getElementById('conpt-language');
+ lang.addEventListener('change',()=>{
+   // A language change reloads the document. Preserve the active tab and
+   // URL parameters; do not silently overwrite an imported measurement table.
+   const hasInput=[...document.querySelectorAll('#nuclide-chart textarea')].some(e=>e.value.trim()) ||
+     Number(document.querySelector('canvas.nc-plot:not(.nc-residual)')?.dataset.renderedLoadedCount||0)>0;
+   if(hasInput && !confirm(lang.dataset.confirm)){lang.value=lang.dataset.current;return;}
+   const u=new URL(lang.value,location.href);
+   u.search=location.search;
+   const name=document.querySelector('[name=nc-search]')?.value?.trim();
+   if(name && /^(?:\d{1,3}[a-zA-Z]{1,3}|[a-zA-Z]{1,3}-?\d{1,3})$/.test(name))u.searchParams.set('nuclide',name);
+   u.hash=tabs[1].getAttribute('aria-selected')==='true'?hashes[1]:hashes[0];
+   location.assign(u.href);
+ });
  window.addEventListener('hashchange',fromHash);
  fromHash();
 })();
 """
 
-def make_page(sources):
-    docs={r:Extract(sources[r].decode("utf-8-sig")) for r in SOURCE_PAGES}
-    lab,games,panel=(docs[r] for r in SOURCE_PAGES)
+def make_page(sources, lang="en"):
+    pages=source_pages(lang)
+    _, locale, _, label, chart_title, pt_title=LANGS[lang]
+    docs={r:Extract(sources[r].decode("utf-8-sig")) for r in pages}
+    lab,games,panel=(docs[r] for r in pages)
     if not {"nuclide-chart","independent"}<=lab.blocks.keys() or "g-ptable" not in games.blocks:
         raise ValueError("Existing site lacks one of the requested tools")
     deps=set()
-    chart=normalize(lab.blocks["independent"],SOURCE_PAGES[0],deps)+normalize(lab.blocks["nuclide-chart"],SOURCE_PAGES[0],deps)
-    periodic=normalize(games.blocks["g-ptable"],SOURCE_PAGES[1],deps)
+    chart=normalize(lab.blocks["independent"],pages[0],deps,lang)+normalize(lab.blocks["nuclide-chart"],pages[0],deps,lang)
+    periodic=normalize(games.blocks["g-ptable"],pages[1],deps,lang)
+    # The historic French partial sometimes falls back to English headings.
+    # Preserve the scientific implementation, but ensure the public heading
+    # follows the same language as the tab and the periodic-table JS.
+    periodic=re.sub(r"<h2\b[^>]*>.*?</h2>", "<h2>"+html.escape(pt_title)+"</h2>",periodic,count=1,flags=re.S)
     styles=[];seen=set()
     # The existing standalone chart page supplies the fingerprinted rainbow
     # stylesheet containing both chart and periodic-table styles.
-    for source,doc in ((SOURCE_PAGES[2],panel),(SOURCE_PAGES[0],lab),(SOURCE_PAGES[1],games)):
+    for source,doc in ((pages[2],panel),(pages[0],lab),(pages[1],games)):
         for a in doc.links:
             url=attr_url(a["href"],source);rel=shared_path(url)
             if not rel or rel in seen:continue
-            if source!=SOURCE_PAGES[2] and "/main.bundle." in rel:continue
+            if source!=pages[2] and "/main.bundle." in rel:continue
             seen.add(rel);deps.add(rel)
             attrs=[("rel","stylesheet"),("href",url)]
             if a.get("integrity"):attrs.append(("integrity",a["integrity"]))
@@ -226,7 +271,7 @@ def make_page(sources):
     if not any("zg-rainbow" in x for x in seen):raise ValueError("Shared standalone tool stylesheet missing")
     scripts=[]
     for name in CHART_JS+PT_JS:
-        source=SOURCE_PAGES[1] if name in PT_JS else SOURCE_PAGES[0]
+        source=pages[1] if name in PT_JS else pages[0]
         doc=docs[source];a=doc.scripts.get(name)
         if not a:
             if name=="glossary.js":continue
@@ -238,19 +283,29 @@ def make_page(sources):
         if a.get("integrity"):attrs.append(("integrity",a["integrity"]))
         scripts.append(asset_tag("script",attrs)+"</script>")
     metadata="".join(lab.blocks.get(k,"") for k in ("zg-gloss-data","zg-figure-notes","zg-tool-steps"))
+    warnings={
+        "en":"Changing language reloads the tools. Export unsaved imported data first. Continue?",
+        "zh":"切换语言将重新加载工具。请先导出未保存的导入数据。继续？",
+        "fi":"Kielen vaihtaminen lataa työkalut uudelleen. Vie tallentamattomat tiedot ensin. Jatketaanko?",
+        "de":"Beim Sprachwechsel werden die Werkzeuge neu geladen. Nicht gespeicherte Daten zuerst exportieren. Fortfahren?",
+        "ja":"言語を変更すると再読み込みします。未保存のデータを先にエクスポートしてください。続けますか？",
+        "fr":"Changer la langue recharge les outils. Exportez d’abord les données non enregistrées. Continuer ?",
+    }
+    options="".join('<option value="'+html.escape(mirror_url(k),quote=True)+'"'+(" selected" if k==lang else "")+'>'+html.escape(v[2])+'</option>' for k,v in LANGS.items())
+    selector='<label class="conpt-language" for="conpt-language">'+html.escape(label)+'<select id="conpt-language" data-current="'+mirror_url(lang)+'" data-confirm="'+html.escape(warnings[lang],quote=True)+'">'+options+'</select></label>'
     result=("\n".join((
-        "<!doctype html>",MARKER,'<html lang="en-US"><head><meta charset="utf-8">',
+        "<!doctype html>",MARKER,'<html lang="'+locale+'"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         '<meta name="author" content="Zhuang Ge">',
         '<meta name="description" content="Interactive chart of nuclides and periodic table, with nuclear data, element origins and scientific plots.">',
-        '<title>Chart of nuclides | Periodic table</title>',
-        '<link rel="canonical" href="'+BASE+FOLDER+'/">',
+        '<title>'+html.escape(chart_title+' | '+pt_title)+'</title>',
+        '<link rel="canonical" href="'+mirror_url(lang)+'">',
         *styles,'<style>'+CSS+'</style>','<script>'+INIT+'</script>',*scripts,
         '</head><body><main class="conpt-shell">',
-        '<p class="conpt-author"><a href="'+BASE+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p>',
+        '<div class="conpt-top">'+selector+'<p class="conpt-author"><a href="'+BASE+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p></div>',
         '<div id="conpt-tabs" role="tablist" aria-label="Scientific tools">',
-        '<button type="button" id="conpt-tab-chart" role="tab" aria-controls="conpt-chart" aria-selected="true">Chart of nuclides</button>',
-        '<button type="button" id="conpt-tab-periodic" role="tab" aria-controls="conpt-periodic" aria-selected="false" tabindex="-1">Periodic table &amp; origin of the elements</button></div>',
+        '<button type="button" id="conpt-tab-chart" role="tab" aria-controls="conpt-chart" aria-selected="true">'+html.escape(chart_title)+'</button>',
+        '<button type="button" id="conpt-tab-periodic" role="tab" aria-controls="conpt-periodic" aria-selected="false" tabindex="-1">'+html.escape(pt_title)+'</button></div>',
         '<div id="conpt-chart" class="conpt-view" role="tabpanel" aria-labelledby="conpt-tab-chart">'+chart+'</div>',
         '<div id="conpt-periodic" class="conpt-view" role="tabpanel" aria-labelledby="conpt-tab-periodic" hidden>'+periodic+'</div>',
         '<noscript>JavaScript is required for these interactive scientific tools.</noscript>',
@@ -275,7 +330,7 @@ def check_shared(root,deps):
 
 def disk_sources(root):
     sources={}
-    for rel in SOURCE_PAGES:
+    for rel in ALL_SOURCES:
         b=path_under(root,rel).read_bytes()
         if len(b)>MAX_PAGE:raise ValueError("Oversized source: "+rel)
         plain=decoded(b)
@@ -283,12 +338,23 @@ def disk_sources(root):
         sources[rel]=plain
     return sources
 
+def build_all(sources):
+    pages={};deps=set()
+    for lang in LANGS:
+        data,shared=make_page(sources,lang)
+        pages[page_name(lang)]=data;deps.update(shared)
+    if sum(map(len,pages.values()))>MAX_TOTAL_OUTPUT:
+        raise ValueError("Six-language mirror exceeds 2 MiB budget")
+    return pages,sorted(deps)
+
 def verify_public(expected):
-    for suffix in ("","index.html"):
-        url=BASE+FOLDER+"/"+suffix+"?conptcheck="+str(time.time_ns())
-        got=fetch(url)
-        if got!=expected:raise ValueError("Public byte mismatch: "+url)
-        print("PASS HTTPS",url.split("?")[0],sha(got),flush=True)
+    for name,data in expected.items():
+        suffixes=("","index.html") if name=="index.html" else (name,)
+        for suffix in suffixes:
+            url=BASE+FOLDER+"/"+suffix+"?conptcheck="+str(time.time_ns())
+            got=fetch(url)
+            if got!=data:raise ValueError("Public byte mismatch: "+url)
+            print("PASS HTTPS",url.split("?")[0],sha(got),flush=True)
 
 def atomic(path,data,mode=0o644):
     fd,tmp=tempfile.mkstemp(prefix=".conpt-",dir=path.parent)
@@ -304,66 +370,82 @@ def main():
     mode=parser.add_mutually_exclusive_group(required=True)
     for m in ("preview","apply","verify","public-build"):
         mode.add_argument("--"+m,action="store_true")
-    parser.add_argument("--output",type=Path,help="Local output file, only for --public-build")
+    parser.add_argument("--output",type=Path,help="Local English index.html for --public-build; siblings contain translations")
     a=parser.parse_args()
     if a.public_build:
         if not a.output:parser.error("--public-build requires --output")
-        sources={r:fetch(BASE+r) for r in SOURCE_PAGES}
-        data,deps=make_page(sources)
+        sources={r:fetch(BASE+r) for r in ALL_SOURCES}
+        pages,deps=build_all(sources)
         a.output.parent.mkdir(parents=True,exist_ok=True)
-        a.output.write_bytes(data)
-        print("CANDIDATE ONLY:",a.output,len(data),"bytes;",len(deps),"shared assets; SHA-256",sha(data))
+        for name,data in pages.items():
+            dest=a.output.parent/name
+            dest.write_bytes(data)
+            print("CANDIDATE ONLY:",dest,len(data),"bytes; SHA-256",sha(data))
+        print("TOTAL:",sum(map(len,pages.values())),"bytes;",len(deps),"shared assets")
         return
     if a.output:parser.error("--output is only for --public-build")
     root=WEBROOT.resolve(strict=True)
     if not (root/"lab/index.html").is_file():raise ValueError("Unexpected webroot")
-    # Python 3.8-compatible containment check is used by path_under below.
     folder=path_under(root,FOLDER)
     if folder.exists() and not folder.is_dir():raise ValueError("CoN_PT is not a directory")
-    dest=path_under(root,FOLDER+"/index.html")
+    destinations={page_name(k):path_under(root,FOLDER+"/"+page_name(k)) for k in LANGS}
+    old={name:p.read_bytes() if p.exists() else None for name,p in destinations.items()}
+    for name,data in old.items():
+        if data is not None and MARKER.encode() not in data:
+            raise ValueError("Existing unrelated file will not be overwritten: "+name)
     if a.verify:
-        data=dest.read_bytes()
-        if MARKER.encode() not in data:raise ValueError("Not a managed CoN_PT page")
-        verify_public(data);print("VERIFIED; no files written");return
+        if any(b is None for b in old.values()):raise ValueError("One or more language pages have not been installed")
+        verify_public(old);print("VERIFIED; no files written");return
     sources=disk_sources(root)
-    data,deps=make_page(sources)
+    pages,deps=build_all(sources)
     check_shared(root,deps)
-    old=dest.read_bytes() if dest.exists() else None
-    if old is not None and MARKER.encode() not in old:raise ValueError("Existing unrelated CoN_PT/index.html will not be overwritten")
-    print("Source files:",*(r+" "+sha(b) for r,b in sources.items()),sep="\n")
-    print("Output:",dest,"bytes:",len(data),"SHA-256:",sha(data))
+    for name,data in pages.items():
+        print("Output:",destinations[name],"bytes:",len(data),"SHA-256:",sha(data))
     print("Shared existing files/directories:",len(deps))
-    print("Additional logical bytes:",len(data)-(len(old) if old is not None else 0))
-    print("No duplicated JS, CSS or scientific data. Only CoN_PT/index.html can be written.")
+    print("Total HTML bytes:",sum(map(len,pages.values())))
+    print("Additional logical bytes:",sum(len(data)-len(old[name] or b"") for name,data in pages.items()))
+    print("No duplicated JS, CSS or scientific data. Only six managed CoN_PT HTML files can be written.")
     if a.preview:
         print("PREVIEW COMPLETE; no files written");return
-    # The only lock and backup writes are private; no parent .htaccess edit.
     import fcntl
     home=Path.home().resolve()
-    with (home/".conpt-mirror.lock").open("a+b") as lock:
+    # Use the same deployment lock as the full-site updater, plus the old mirror lock.
+    with (home/".jyu-full-sync.lock").open("a+b") as global_lock, (home/".conpt-mirror.lock").open("a+b") as lock:
+        fcntl.flock(global_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if disk_sources(root)!=sources:raise ValueError("Source changed during preview; retry")
-        if (dest.read_bytes() if dest.exists() else None)!=old:raise ValueError("Destination changed concurrently")
-        if old==data:
-            verify_public(data);print("UNCHANGED AND VERIFIED");return
-        if old is not None:
-            backup=Path(tempfile.mkdtemp(prefix="conpt-backup-",dir=home))/"index.html"
-            backup.write_bytes(old)
-            if backup.read_bytes()!=old:raise ValueError("Backup readback failed")
+        if any((p.read_bytes() if p.exists() else None)!=old[n] for n,p in destinations.items()):
+            raise ValueError("Destination changed concurrently")
+        changed=[name for name in pages if pages[name]!=old[name]]
+        if not changed:
+            verify_public(pages);print("UNCHANGED AND VERIFIED");return
+        if any(old[n] is not None for n in changed):
+            backup=Path(tempfile.mkdtemp(prefix="conpt-backup-",dir=home))
+            for n in changed:
+                if old[n] is not None:
+                    (backup/n).write_bytes(old[n])
+                    if (backup/n).read_bytes()!=old[n]:raise ValueError("Backup readback failed")
             print("Private rollback backup:",backup)
         made=not folder.exists()
         if made:
             folder.mkdir(mode=0o755)
-            folder.chmod(0o755)  # Ensure Apache traversal even with a restrictive login umask.
+            folder.chmod(0o755)
+        attempted=[]
         try:
-            atomic(dest,data)
-            if dest.read_bytes()!=data:raise ValueError("Disk readback failed")
-            verify_public(data)
+            # Write English last so its selector points to existing translations.
+            for n in sorted(changed,key=lambda n:n=="index.html"):
+                if (destinations[n].read_bytes() if destinations[n].exists() else None)!=old[n]:
+                    raise ValueError("Concurrent destination change: "+n)
+                atomic(destinations[n],pages[n]);attempted.append(n)
+                if destinations[n].read_bytes()!=pages[n]:raise ValueError("Disk readback failed: "+n)
+            verify_public(pages)
             if disk_sources(root)!=sources:raise ValueError("Source changed concurrently")
         except BaseException:
-            if dest.exists() and dest.read_bytes()==data:
-                if old is None:dest.unlink()
-                else:atomic(dest,old)
+            for n in reversed(attempted):
+                p=destinations[n]
+                if p.exists() and p.read_bytes()==pages[n]:
+                    if old[n] is None:p.unlink()
+                    else:atomic(p,old[n])
             if made:
                 try:folder.rmdir()
                 except OSError:pass
