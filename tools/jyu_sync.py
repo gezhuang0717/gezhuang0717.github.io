@@ -350,8 +350,11 @@ def deploy(root, home, z, m, action, verify=verify_all):
     print("Webroot:", root, flush=True)
     print("Manifest files:", len(m["files"]), "changed/new:", len(rows), flush=True)
     fs = os.statvfs(root)
-    req = storage_requirements(rows, int(fs.f_frsize or fs.f_bsize or 1))
-    print("WEB STORAGE ESTIMATE:", json.dumps(req, sort_keys=True), flush=True)
+    # NFS f_frsize/f_bsize describe filesystem accounting or I/O units;\n    # neither is a reliable per-file quota allocation unit.\n    req = storage_requirements(rows, 1)
+    print("WEB PAYLOAD ESTIMATE (logical bytes, not measured quota):", json.dumps(req, sort_keys=True), flush=True)
+    for assumed_block in (512, 4096, 16384, 65536):
+        print("WEB ALLOCATION SCENARIO (assumed block, not quota prediction):", json.dumps(storage_requirements(rows, assumed_block), sort_keys=True), flush=True)
+    print("Reported filesystem units (NOT per-file allocation):", fs.f_frsize, fs.f_bsize, flush=True)
     print("Web filesystem free bytes (not user quota):", shutil.disk_usage(root).free, flush=True)
     print("The quota limit must accommodate net growth and temporary replacements; estimate excludes metadata and concurrent writes.", flush=True)
     if action == "--preview":
