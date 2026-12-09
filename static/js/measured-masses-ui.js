@@ -33,7 +33,7 @@
       button.addEventListener('click',async()=>{
         if(!enable.checked||busy)return;
         if(timer)update();
-        const token=++request,before=revision,chosen=choice.value;busy=true;info.textContent=labels[7];sync();
+        const token=++request,before=revision,chosen=choice.value;busy=true;delete info.dataset.loadedRows;delete info.dataset.loadedExample;info.textContent=labels[7];sync();
         try{
           const response=await fetch(url());if(!response.ok)throw Error('HTTP '+response.status);
           const input=MM.parse(await response.text());
