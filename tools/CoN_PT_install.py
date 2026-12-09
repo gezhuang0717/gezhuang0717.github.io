@@ -382,6 +382,9 @@ def make_page(sources, lang="en"):
         doc=docs[source];a=doc.scripts.get(name)
         if not a:
             if name=="glossary.js":continue
+            # Traps has its own existing precision/formatting implementation.
+            # Never introduce an undeclared scientific module into that site.
+            if name=="ame-display-precision.js" and BASE.endswith("/traps.github.io/"):continue
             raise ValueError("Required shared script missing from source: "+name)
         url=attr_url(a["src"],source);rel=shared_path(url)
         if not rel:raise ValueError("Shared script outside JYU webroot: "+url)

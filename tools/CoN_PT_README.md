@@ -63,3 +63,5 @@ python tests/CoN_PT_browser.py --live --base-url "$SITE_BASE_URL"
 The main repository owns both scripts. Peer sites fetch an immutable reviewed
 commit and verify the Git object hash of each script. No original Lab, Games,
 scientific data or CSS is overwritten. JYU SSH installation remains independent.
+
+Traps retains its own existing scientific implementation: the separate AME display-precision module is included only when present in that site's source HTML. No module is silently skipped for Main, IGISOL or JYU.
