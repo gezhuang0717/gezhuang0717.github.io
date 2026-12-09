@@ -37,3 +37,29 @@ example preview even for a clean page. This is intentionally excluded from
 unsaved-data detection. Browser tests assert that clean language changes do
 not prompt and that genuinely entered data produces a confirmation with
 working Cancel (preserving input) and Continue behavior.
+
+## One shared implementation for four sites
+
+Author link always points to the JYU homepage. The main GitHub site, IGISOL and
+Traps use this exact implementation with their own public base and scientific
+asset tree, not JYU assets. Browser saves are namespaced per site (GitHub
+project sites share an origin). All six HTML files together are capped at 2 MiB.
+
+Build from an existing Hugo/React output, before the final link/privacy gate:
+
+```bash
+python tools/CoN_PT_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+python tests/CoN_PT_browser.py --built public --base-url "$SITE_BASE_URL"
+```
+
+Public candidate and deployed acceptance:
+
+```bash
+python tools/CoN_PT_install.py --public-build --base-url "$SITE_BASE_URL" --output candidate/index.html
+python tests/CoN_PT_browser.py candidate/index.html --base-url "$SITE_BASE_URL"
+python tests/CoN_PT_browser.py --live --base-url "$SITE_BASE_URL"
+```
+
+The main repository owns both scripts. Peer sites fetch an immutable reviewed
+commit and verify the Git object hash of each script. No original Lab, Games,
+scientific data or CSS is overwritten. JYU SSH installation remains independent.

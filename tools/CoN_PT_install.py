@@ -24,7 +24,23 @@ import time
 from urllib.parse import urljoin, urlsplit, unquote
 from urllib.request import Request, urlopen
 
-BASE = "https://users.jyu.fi/~zgexy/"
+JYU_BASE = "https://users.jyu.fi/~zgexy/"
+BASE = JYU_BASE
+SITES = (
+    JYU_BASE,
+    "https://gezhuang0717.github.io/",
+    "https://gezhuang0717.github.io/igisol.github.io/",
+    "https://gezhuang0717.github.io/traps.github.io/",
+)
+
+def configure_site(base):
+    global BASE
+    base=base.rstrip("/")+"/"
+    if base not in SITES:raise ValueError("Unsupported CoN_PT site base: "+base)
+    BASE=base
+
+def storage_scope():
+    return "CoN-PT" if BASE==JYU_BASE else "CoN-PT-"+(urlsplit(BASE).path.strip("/").replace(".","-") or "main")
 WEBROOT = Path("/autowebhome/home/zgexy/public_html")
 FOLDER = "CoN_PT"
 MARKER = "<!-- CoN_PT standalone mirror; managed by CoN_PT_install.py -->"
@@ -391,9 +407,9 @@ def make_page(sources, lang="en"):
         '<meta name="description" content="Interactive chart of nuclides and periodic table, with nuclear data, element origins and scientific plots.">',
         '<title>'+html.escape(chart_title+' | '+pt_title)+'</title>',
         '<link rel="canonical" href="'+mirror_url(lang)+'">',
-        *styles,'<style>'+CSS+'</style>','<script>'+INIT+'</script>',*scripts,
+        *styles,'<style>'+CSS+'</style>','<script>'+INIT.replace("'CoN-PT'",json.dumps(storage_scope()))+'</script>',*scripts,
         '</head><body><main class="conpt-shell">',
-        '<div class="conpt-top">'+selector+'<p class="conpt-author"><a href="'+BASE+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p></div>',
+        '<div class="conpt-top">'+selector+'<p class="conpt-author"><a href="'+JYU_BASE+'" target="_blank" rel="noopener">Author: Zhuang Ge</a></p></div>',
         '<div id="conpt-tabs" role="tablist" aria-label="Scientific tools">',
         '<button type="button" id="conpt-tab-chart" role="tab" aria-controls="conpt-chart" aria-selected="true">'+html.escape(chart_title)+'</button>',
         '<button type="button" id="conpt-tab-periodic" role="tab" aria-controls="conpt-periodic" aria-selected="false" tabindex="-1">'+html.escape(pt_title)+'</button></div>',
@@ -459,10 +475,34 @@ def atomic(path,data,mode=0o644):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     mode=parser.add_mutually_exclusive_group(required=True)
-    for m in ("preview","apply","verify","public-build"):
+    for m in ("preview","apply","verify","public-build","build-tree"):
         mode.add_argument("--"+m,action="store_true")
     parser.add_argument("--output",type=Path,help="Local English index.html for --public-build; siblings contain translations")
+    parser.add_argument("--base-url",default=JYU_BASE,help="Existing site base for candidate/build-tree only")
+    parser.add_argument("--root",type=Path,help="Completed public build directory, only for --build-tree")
     a=parser.parse_args()
+    configure_site(a.base_url)
+    if a.build_tree:
+        if a.root is None or a.output is not None:parser.error("--build-tree requires --root and no --output")
+        root=a.root.resolve(strict=True)
+        sources=disk_sources(root)
+        pages,deps=build_all(sources)
+        check_shared(root,deps)
+        folder=path_under(root,FOLDER)
+        # Never replace an unrelated route or copy any dependency.
+        destinations={n:path_under(root,FOLDER+"/"+n) for n in pages}
+        for n,p in destinations.items():
+            if p.exists() and MARKER.encode() not in p.read_bytes():
+                raise ValueError("Existing unrelated file: "+n)
+        folder.mkdir(exist_ok=True)
+        for n,b in pages.items():
+            atomic(destinations[n],b)
+            if destinations[n].read_bytes()!=b:raise ValueError("Build readback failed: "+n)
+            print("CoN_PT BUILT",n,len(b),"bytes",sha(b))
+        if disk_sources(root)!=sources:raise ValueError("Source HTML changed")
+        print("CoN_PT TOTAL",sum(map(len,pages.values())),"bytes;",len(deps),"existing shared assets; no duplicated data",flush=True)
+        return
+    if a.root is not None:parser.error("--root is only for --build-tree")
     if a.public_build:
         if not a.output:parser.error("--public-build requires --output")
         sources={r:fetch(BASE+r) for r in ALL_SOURCES}
@@ -475,6 +515,7 @@ def main():
         print("TOTAL:",sum(map(len,pages.values())),"bytes;",len(deps),"shared assets")
         return
     if a.output:parser.error("--output is only for --public-build")
+    if BASE!=JYU_BASE:parser.error("SSH deployment modes are JYU-only")
     root=WEBROOT.resolve(strict=True)
     if not (root/"lab/index.html").is_file():raise ValueError("Unexpected webroot")
     folder=path_under(root,FOLDER)

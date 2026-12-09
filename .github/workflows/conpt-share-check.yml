@@ -1,4 +1,4 @@
-name: CoN_PT standalone share-page acceptance
+name: CoN_PT shared four-site browser acceptance
 on:
   push:
     branches: [share-con-pt-20261210]
@@ -6,9 +6,21 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: main
+            base: https://gezhuang0717.github.io/
+          - name: igisol
+            base: https://gezhuang0717.github.io/igisol.github.io/
+          - name: traps
+            base: https://gezhuang0717.github.io/traps.github.io/
+          - name: jyu
+            base: https://users.jyu.fi/~zgexy/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,16 +28,16 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.58.0
       - run: python -m playwright install --with-deps chromium
-      - name: Build from exact existing public tool HTML
+      - name: Generate the six local HTML pages from the selected public site
         run: |
-          python -m py_compile tools/CoN_PT_install.py
-          python tools/CoN_PT_install.py --public-build --output conpt-candidate/index.html
-      - name: Three browser cases with actual JYU scientific assets
-        run: python tests/CoN_PT_browser.py conpt-candidate/index.html
+          python -m py_compile tools/CoN_PT_install.py tests/CoN_PT_browser.py
+          python tools/CoN_PT_install.py --public-build --base-url "${{ matrix.base }}" --output conpt-candidate/index.html
+      - name: Three scientific cases, six languages, tab preservation and input guard
+        run: python tests/CoN_PT_browser.py conpt-candidate/index.html --base-url "${{ matrix.base }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: CoN_PT-validation
+          name: CoN_PT-${{ matrix.name }}-validation
           path: |
             conpt-candidate/
             conpt-evidence/
