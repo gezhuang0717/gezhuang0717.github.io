@@ -99,6 +99,44 @@ with tempfile.TemporaryDirectory(prefix="chart-acceptance-") as tmp:
             assert chart.get_attribute("data-chart-ready")=="true", (chart.get_attribute("data-chart-error"),errors)
             page.wait_for_function("()=>document.querySelector('[data-nc-reaction-status]')?.dataset.ready==='ready'",timeout=90000)
             assert chart.get_attribute("data-active-evaluation")=="2026"
+            wc=chart.locator("canvas.nc-canvas")
+            wc.focus()
+            axes=chart.locator("[name=nc-axis-scale]")
+            initial_axes=axes.is_checked()
+            page.keyboard.press("a")
+            assert axes.is_checked()!=initial_axes
+            page.keyboard.press("a")
+            assert axes.is_checked()==initial_axes
+            page.keyboard.press("Shift+/")
+            palette=chart.locator("dialog.nc-workspace-dialog[open]")
+            palette.wait_for(state="visible")
+            palette.locator("input").fill("mass excess")
+            assert palette.locator("button.nc-workspace-command").count()>=1
+            page.keyboard.press("Escape")
+            palette.wait_for(state="hidden")
+            wc.focus()
+            page.keyboard.press("w")
+            # Verify popup route and independent identity via the persistent fallback link.
+            fallback=chart.locator(".nc-workspace-tools a")
+            assert fallback.is_visible()
+            from urllib.parse import parse_qs
+            target=urlsplit(fallback.get_attribute("href"))
+            query=parse_qs(target.query)
+            assert target.path.endswith("/lab-panel/") and query["workspace"]==["chart"]
+            assert query["evaluation"]==["2026"] and query["panelId"][0]
+            # Test the actual independent page using the same offline origin fixture.
+            child=page.context.new_page()
+            child.route("**/*",local_asset)
+            child.goto(fallback.get_attribute("href"),wait_until="domcontentloaded",timeout=60000)
+            child.wait_for_function("()=>document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+            assert child.locator("[name=nc-colour]").input_value()=="precb"
+            assert child.locator("[name=nc-class-edges]").input_value()=="0.1, 1, 2, 5, 10, 50, 100, 200"
+            assert child.locator(".nc-workspace-tools").is_visible()
+            child.close()
+            for other in page.context.pages:
+                if other!=page:
+                    other.close()
+            print("PASS command palette, focused shortcuts and independent chart route",flush=True)
             assert chart.locator("[name=nc-search]").input_value()=="100Sn","Default search must be a real editable value"
             assert chart.locator(".nc-card").is_hidden(),"Default text must not open the card automatically"
             colour=chart.locator("[name=nc-colour]")
@@ -466,7 +504,7 @@ with tempfile.TemporaryDirectory(prefix="chart-acceptance-") as tmp:
             print("PASS browser file loading: CSV, TSV, TXT and legacy JSON",flush=True)
             # Inline uncertainty and a long physical unit use the same numeric data.
             clear.click()
-            text_area.fill("Z,N,value\\n47,49,0.284(12)\\n47,50,0.300 ± 0.020")
+            text_area.fill("Z,N,value\n47,49,0.284(12)\n47,50,0.300 ± 0.020")
             chart.locator("[name=nc-mine-quantity]").select_option("custom")
             chart.locator("[name=nc-mine-custom-unit]").fill("fraction per fission")
             chart.locator("[data-nc=mine-apply]").click()
