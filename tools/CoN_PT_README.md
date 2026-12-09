@@ -2,7 +2,7 @@
 
 The target URL is https://users.jyu.fi/~zgexy/CoN_PT/. The only primary
 navigation tabs are Chart of nuclides and Periodic table & origin of the
-elements. The Author: Zhuang Ge link opens the original JYU homepage.
+elements. The Author: Zhuang Ge link opens the homepage of the hosting site (JYU for the JYU mirror).
 All original scientific controls remain within the respective tab.
 
 The installer reads the three existing JYU HTML source pages, including legacy
@@ -40,7 +40,7 @@ working Cancel (preserving input) and Continue behavior.
 
 ## One shared implementation for four sites
 
-Author link always points to the JYU homepage. The main GitHub site, IGISOL and
+The author link points to the original homepage of the hosting website: Main → https://gezhuang0717.github.io/, IGISOL → https://gezhuang0717.github.io/igisol.github.io/, Traps → https://gezhuang0717.github.io/traps.github.io/, and JYU → https://users.jyu.fi/~zgexy/. The main GitHub site, IGISOL and
 Traps use this exact implementation with their own public base and scientific
 asset tree, not JYU assets. Browser saves are namespaced per site (GitHub
 project sites share an origin). All six HTML files together are capped at 2 MiB.
