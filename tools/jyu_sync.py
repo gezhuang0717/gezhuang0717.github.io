@@ -350,7 +350,9 @@ def deploy(root, home, z, m, action, verify=verify_all):
     print("Webroot:", root, flush=True)
     print("Manifest files:", len(m["files"]), "changed/new:", len(rows), flush=True)
     fs = os.statvfs(root)
-    # NFS f_frsize/f_bsize describe filesystem accounting or I/O units;\n    # neither is a reliable per-file quota allocation unit.\n    req = storage_requirements(rows, 1)
+    # NFS f_frsize/f_bsize describe filesystem accounting or I/O units;
+    # neither is a reliable per-file quota allocation unit.
+    req = storage_requirements(rows, 1)
     print("WEB PAYLOAD ESTIMATE (logical bytes, not measured quota):", json.dumps(req, sort_keys=True), flush=True)
     for assumed_block in (512, 4096, 16384, 65536):
         print("WEB ALLOCATION SCENARIO (assumed block, not quota prediction):", json.dumps(storage_requirements(rows, assumed_block), sort_keys=True), flush=True)
