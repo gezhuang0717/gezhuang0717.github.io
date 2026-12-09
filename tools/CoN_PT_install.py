@@ -352,7 +352,9 @@ def main():
             if backup.read_bytes()!=old:raise ValueError("Backup readback failed")
             print("Private rollback backup:",backup)
         made=not folder.exists()
-        if made:folder.mkdir(mode=0o755)
+        if made:
+            folder.mkdir(mode=0o755)
+            folder.chmod(0o755)  # Ensure Apache traversal even with a restrictive login umask.
         try:
             atomic(dest,data)
             if dest.read_bytes()!=data:raise ValueError("Disk readback failed")
