@@ -50,6 +50,9 @@ jobs:
         run: |
           python tools/build_react.py --node "$(command -v node)" --toolchain tools/react-toolchain --output builds/react
           cp -R builds/react public/react
+          python tools/CoN_PT_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/CoN_PT_blog_install.py --self-test
+          python tools/CoN_PT_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
           python tools/publish.py links --base-url "$SITE_BASE_URL"
       - name: Real browser chart export acceptance
         if: github.event_name != 'schedule'

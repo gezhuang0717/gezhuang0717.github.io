@@ -1,0 +1,27 @@
+name: CoN_PT Blog link acceptance
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/CoN_PT_blog_install.py'
+      - '.github/workflows/conpt-blog-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [https://gezhuang0717.github.io/, https://gezhuang0717.github.io/igisol.github.io/, https://gezhuang0717.github.io/traps.github.io/, https://users.jyu.fi/~zgexy/]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate preservation, idempotency and encoding
+        run: python tools/CoN_PT_blog_install.py --self-test
+      - name: Test against all six actual public blog indexes
+        run: python tools/CoN_PT_blog_install.py --public-preview --base-url "${{ matrix.base }}"

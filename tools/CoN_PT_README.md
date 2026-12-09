@@ -65,3 +65,15 @@ commit and verify the Git object hash of each script. No original Lab, Games,
 scientific data or CSS is overwritten. JYU SSH installation remains independent.
 
 Traps retains its own existing scientific implementation: the separate AME display-precision module is included only when present in that site's source HTML. No module is silently skipped for Main, IGISOL or JYU.
+
+## One direct CoN_PT entry on the Blog
+
+The shared build step adds one localized link card at the top of each of the six Blog pages. It retains all existing article links and original HTML. Each card links directly to the corresponding site's own language page. This is a featured link entry, not a separate dated article or RSS post. The same small standard-library script installs it on JYU without a full website upload:
+
+```bash
+ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --preview' < CoN_PT_blog_install.py
+ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --apply' < CoN_PT_blog_install.py
+ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --verify' < CoN_PT_blog_install.py
+```
+
+Only six existing blog index HTML files are updated. The JYU updater retains each file's original gzip/plain storage policy, validates the live target and original HTTPS bytes, keeps a private verified backup, and rolls back a failed installation. No .htaccess or original articles are modified.

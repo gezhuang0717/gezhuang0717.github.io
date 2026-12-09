@@ -138,6 +138,8 @@ jobs:
       - name: Add independent six-language CoN_PT sharing page (no data duplication)
         run: |
           python tools/CoN_PT_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/CoN_PT_blog_install.py --self-test
+          python tools/CoN_PT_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
       - name: Final internal HTML, CSS and image links
         run: python tools/publish.py links --base-url "$SITE_BASE_URL"
       - name: Real browser chart export acceptance
@@ -208,6 +210,7 @@ jobs:
             sleep 10
           done
           python tests/CoN_PT_browser.py --live --base-url "$base"
+          python tools/CoN_PT_blog_install.py --live-check --base-url "$base"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
