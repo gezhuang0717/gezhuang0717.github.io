@@ -154,7 +154,7 @@ def card(base, lang):
 def patch(body, base, lang):
     original = remove_managed(body.decode("utf-8"))
     before = Scan(original)
-    expected = LANGS[lang][1]
+    expected = "Carnet" if lang == "fr" and base.endswith("/traps.github.io/") else LANGS[lang][1]
     if before.main_count != 1 or before.h1_count != 1 or "".join(before.heading).strip() != expected:
         raise ValueError("Not the expected " + lang + " blog index")
     if ID in before.ids or "conpt-blog-title" in before.ids:
@@ -328,6 +328,8 @@ def jyu_run(action):
 def self_test():
     for base in SITES:
         for lang, (_, title, _, _, _) in LANGS.items():
+            if lang == "fr" and base.endswith("/traps.github.io/"):
+                title = "Carnet"
             b = ('<!doctype html><html><body><main id=main-content><header><h1>'+title+
                  '</h1></header><section><article><a href="'+base+
                  'posts/welcome/">Previous article</a></article></section></main></body></html>').encode()
