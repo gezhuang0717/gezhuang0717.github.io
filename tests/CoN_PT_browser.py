@@ -62,7 +62,7 @@ with sync_playwright() as pw:
             assert pt.locator(".pt-cell").count()==118
             pt.locator('.pt-cell[data-sym="Fe"]').click()
             assert pt.locator('.pt-cell[data-sym="Fe"]').get_attribute("class").find("sel")>=0
-            pt.get_by_role("button",name="Origins",exact=True).click()
+            pt.get_by_role("tab",name="Origins",exact=True).click()
             assert pt.locator(".pt-cell").count()==118
             page.screenshot(path=str(out/("periodic-"+str(width)+".png")))
             page.locator("#conpt-tab-chart").click()
