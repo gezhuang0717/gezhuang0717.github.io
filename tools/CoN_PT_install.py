@@ -13,6 +13,7 @@ import argparse
 import gzip
 import hashlib
 import html
+import json
 from html.parser import HTMLParser
 import os
 from pathlib import Path
@@ -242,6 +243,85 @@ TABS = """
 })();
 """
 
+# French fallback labels inherited from the original English chart template.
+# Translate presentation only; never change nuclear values, units or sources.
+FR_FALLBACK = {
+    "abund":"abondance", "cl_n":"Classes", "colour":"Colorier par", "csv":"Données CSV",
+    "decay":"Désintégration", "disc":"Découvert", "errnote":"Les énergies tabulées AME2026 utilisent les incertitudes évaluées ; les grandeurs non tabulées, nouvelles et théoriques utilisent la propagation de masses indépendantes (corrélations AME négligées)",
+    "extrap":"extrapolé (#)", "f_be":"Énergie de liaison totale {e} MeV : le noyau est {p} % plus léger que ses nucléons libres.",
+    "f_dmagic":"Doublement magique : Z et N sont tous deux des nombres magiques.",
+    "f_heavy":"L’isotope connu le plus lourd de cet élément.", "f_left":"Il resterait {p} % de l’échantillon après une journée.",
+    "f_light":"L’isotope connu le plus léger de cet élément.", "f_magic":"Nombre magique {k} : couche fermée.",
+    "f_mirror":"Son noyau miroir est {m}.", "f_nunb":"Au-delà de la limite de stabilité neutronique (Sₙ < 0).",
+    "f_nz":"N = Z : nombres égaux de protons et de neutrons.", "f_punb":"Au-delà de la limite de stabilité protonique (Sₚ < 0).",
+    "f_year":"Identifié pour la première fois en {y}, il y a {n} ans.", "filter":"Afficher", "fit":"Carte entière",
+    "fl_all":"Tous les nucléides", "fl_extr":"Masses extrapolées (#)", "fl_hl":"Période radioactive connue",
+    "fl_iso":"Avec isomères", "fl_magic":"Z ou N magique", "fl_meas":"Masses mesurées", "fl_stable":"Stable",
+    "hashnote":"# = valeur issue de la systématique (extrapolée), selon AME2026/NUBASE2026",
+    "hl":"Période radioactive", "in":"Zoom avant", "isomers":"isomères", "known":"isotopes connus",
+    "m_bea":"Énergie de liaison par nucléon", "m_decay":"Mode de désintégration", "m_dme":"Incertitude de masse",
+    "m_eo":"Parité de Z et N", "m_est":"Masse mesurée ou extrapolée", "m_hl":"Période radioactive",
+    "m_iso":"Nombre d’isomères", "m_me":"Excès de masse", "m_qa":"Valeur Q de désintégration α",
+    "m_qb":"Valeur Q de désintégration β⁻", "m_s2n":"Énergie de séparation de deux neutrons S₂ₙ",
+    "m_sn":"Énergie de séparation d’un neutron Sₙ", "m_sp":"Énergie de séparation d’un proton Sₚ",
+    "m_year":"Année de découverte", "me":"Excès de masse", "measured":"mesuré", "model":"Masses",
+    "note":"Utilisez la molette ou +/− pour zoomer, faites glisser la carte pour la déplacer et cliquez sur un nucléide pour afficher ses propriétés. Recherchez par exemple 100Sn ou Cs-133. Les lignes indiquent les nombres magiques et N = Z.",
+    "notfound":"Introuvable — essayez par exemple 100Sn", "nuclides":"nucléides", "out":"Zoom arrière",
+    "p_hint":"Cliquez sur un nucléide pour tracer sa chaîne.", "p_iso":"Chaîne isotopique",
+    "p_isob":"Chaîne isobarique", "p_isot":"Chaîne isotonique", "pchain":"Chaîne",
+    "plot":"Courbes par chaîne avec barres d’incertitude", "png":"PNG (haute résolution)", "pq":"Grandeur",
+    "pt":"Tableau périodique — cliquez sur un élément pour accéder à ses isotopes",
+    "ptnote":"Teinte = nombre d’isotopes connus (violet foncé = plus nombreux).",
+    "punst":"instable vis-à-vis de l’émission de particules", "random":"Surprenez-moi",
+    "search":"Rechercher un nucléide", "title":"Carte des nucléides — AME2026 / NUBASE2026",
+    "video":"Visite vidéo",
+}
+
+class FrenchChart(HTMLParser):
+    def __init__(self, source):
+        super().__init__(convert_charrefs=False)
+        self.source=source
+        self.lines=[0]+[m.end() for m in re.finditer("\n",source)]
+        self.edits=[];self.words={};self.script_depth=0
+        self.feed(source);self.close()
+    def pos(self):
+        line,col=self.getpos();return self.lines[line-1]+col
+    def translate(self,text):
+        # Exact presentation strings or a known button glyph + exact string.
+        # Avoid substring replacement in file names, references and data.
+        if text in self.words:return self.words[text]
+        t=text.strip()
+        if t in self.words:return text.replace(t,self.words[t],1)
+        for prefix in ("＋ ","− ","⤓ ","💡 ","# "):
+            if t.startswith(prefix) and t[len(prefix):] in self.words:
+                return text.replace(t,prefix+self.words[t[len(prefix):]],1)
+        return text
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=="script":self.script_depth+=1
+        if tag=="section" and a.get("id")=="nuclide-chart":
+            labels=json.loads(a["data-labels"])
+            for k,v in FR_FALLBACK.items():
+                old=labels.get(k)
+                if old and old!=v:self.words[old]=v;labels[k]=v
+            attrs=[(k,json.dumps(labels,ensure_ascii=False,separators=(",",":")) if k=="data-labels" else v) for k,v in attrs]
+        else:
+            if self.script_depth:return
+            attrs=[(k,self.translate(v) if v and k in ("title","aria-label","placeholder","data-nc-aria-label") else v) for k,v in attrs]
+        if attrs!=list(a.items()):
+            start=self.pos();self.edits.append((start,start+len(self.get_starttag_text()),asset_tag(tag,attrs)))
+    def handle_endtag(self,tag):
+        if tag=="script":self.script_depth=max(0,self.script_depth-1)
+    def handle_data(self,data):
+        if self.script_depth:return
+        new=self.translate(data)
+        if new!=data:
+            start=self.pos();self.edits.append((start,start+len(data),html.escape(new,quote=False)))
+    def result(self):
+        text=self.source
+        for start,end,value in reversed(self.edits):text=text[:start]+value+text[end:]
+        return text
+
 def make_page(sources, lang="en"):
     pages=source_pages(lang)
     _, locale, _, label, chart_title, pt_title=LANGS[lang]
@@ -251,6 +331,8 @@ def make_page(sources, lang="en"):
         raise ValueError("Existing site lacks one of the requested tools")
     deps=set()
     chart=normalize(lab.blocks["independent"],pages[0],deps,lang)+normalize(lab.blocks["nuclide-chart"],pages[0],deps,lang)
+    if lang=="fr":
+        chart=FrenchChart(chart).result()
     periodic=normalize(games.blocks["g-ptable"],pages[1],deps,lang)
     # The historic French partial sometimes falls back to English headings.
     # Preserve the scientific implementation, but ensure the public heading
