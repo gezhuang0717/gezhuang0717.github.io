@@ -94,7 +94,7 @@ TOPICS = {
     "fr": ("Pièges à ions interactifs", "Piège de Penning", "MR-TOF", "TOF-ICR", "PI-ICR", "RFQ / piège de Paul", "Refroidissement laser", "Types de pièges"),
 }
 KEYS = ("penning","mr","tof","pi","rfq","laser")
-META = {"zg-gloss-data","zg-figure-notes","zg-tool-steps","zg-cooling-i18n"}
+META = ("zg-gloss-data","zg-figure-notes","zg-tool-steps","zg-cooling-i18n")
 CORE_JS = set(("zg-ui.js glossary.js zg-export.js trap-motion.js trap2d.js trap3d.js physics.js "
                "calibration.js workbenches.js topic-navigation.js decimal-controls.js lab-calculators.js "
                "trap-zoo.js trap-design.js games.js research-data.js cyclotron-calculator.js cyclotron-ui.js "
@@ -263,7 +263,7 @@ def make_page(sources,lang):
     pages=source_pages(lang)
     lab,game,style=(Parse(sources[p].decode("utf-8-sig")) for p in pages)
     deps=set()
-    labroot=lab.one(lambda n:n.tag=="div" and n.hasclass("zg-lab"))
+    labroot=lab.one(lambda n:n.tag=="div" and n.hasclass("zg-lab") and not n.hasclass("zg-lab-more"))
     game_root=game.one(lambda n:n.tag=="div" and "data-games" in n.a)
     periodic=game.byid("g-ptable")
     cooling=game.byid("g-laser",False)
