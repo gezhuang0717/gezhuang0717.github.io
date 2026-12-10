@@ -1,0 +1,44 @@
+name: trap_funs four-site browser acceptance
+on:
+  push:
+    branches: [share-trap-funs-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: main
+            base: https://gezhuang0717.github.io/
+          - name: igisol
+            base: https://gezhuang0717.github.io/igisol.github.io/
+          - name: traps
+            base: https://gezhuang0717.github.io/traps.github.io/
+          - name: jyu
+            base: https://users.jyu.fi/~zgexy/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.58.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Generate the small six-language mirror
+        run: |
+          python -m py_compile tools/trap_funs_install.py tests/trap_funs_browser.py
+          python tools/trap_funs_install.py --public-build --base-url "${{ matrix.base }}" --output trap-funs-candidate/index.html
+      - name: Exercise original scientific controls on desktop and mobile
+        run: python tests/trap_funs_browser.py trap-funs-candidate/index.html --base-url "${{ matrix.base }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trap-funs-${{ matrix.name }}-evidence
+          path: |
+            trap-funs-candidate/
+            trap-funs-evidence/
+          if-no-files-found: warn
