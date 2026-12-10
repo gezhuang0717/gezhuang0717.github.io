@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated": "2026-12-09T23:07:35+00:00",
+  "generated": "2026-12-10T09:09:29+00:00",
   "config": {
     "live_theme": "congo",
     "base_url": "https://gezhuang0717.github.io/",
@@ -5920,6 +5920,113 @@
     }
   ],
   "daily": [
+    {
+      "date": "2026-12-10",
+      "type": "news",
+      "title": "New absorber unlocks high-performance mid-infrared lasers",
+      "summary": "A newly developed vanadium dioxide (VO₂)-based dynamic saturable absorber enables the generation of high-energy, high-peak-power mid-infrared laser pulses at low pump power. The researchers also developed a battery-powered portable prototype that operated stably in outdoor…",
+      "url": "https://phys.org/news/2026-12-absorber-high-mid-infrared-lasers.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "news",
+      "title": "Crowding history controls collective mechanics and muscle formation in myoblasts",
+      "summary": "A research team led by Professor K Jimmy Hsia, now at the Eastern Institute of Technology (EIT), Ningbo, China, together with collaborators at Nanyang Technological University (NTU), Singapore, has shown that the mechanical and functional state of crowded cell layers depends…",
+      "url": "https://phys.org/news/2026-12-crowding-history-mechanics-muscle-formation.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "news",
+      "title": "Researchers paint roses without pigments: Hot air makes the colors more vivid",
+      "summary": "Is it possible to paint a red rose or a purple flower without pigments? A research team led by Professor Shin-Hyun Kim of the Department of Chemical and Biomolecular Engineering at the Korea Advanced Institute of Science and Technology (KAIST) has developed a paint that…",
+      "url": "https://phys.org/news/2026-12-roses-pigments-hot-air-vivid.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "news",
+      "title": "Stacked nanosheets produce laser-like emission at ultralow power",
+      "summary": "An advanced material developed by UCLA researchers produced continuous, laser-like emission at room temperature. The basis for the material, a semiconductor called molybdenum disulfide, interacts strongly with light when formed into an atomically thin sheet. The researchers…",
+      "url": "https://phys.org/news/2026-12-stacked-nanosheets-laser-emission-ultralow.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "news",
+      "title": "New transfer method brings graphene electronics closer to large-scale manufacturing",
+      "summary": "Graphene has long been regarded as a promising material for the electronics and quantum technologies of the future. However, one major obstacle has been the production of larger areas of graphene that meet the required quality standards and can be transferred to electronic…",
+      "url": "https://phys.org/news/2026-12-method-graphene-electronics-closer-large.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "paper",
+      "title": "Bayesian analysis of proton-proton fusion in chiral effective field theory",
+      "summary": "Author(s): V. Barlucchi, A. Gnech, S. Degl'Innocenti, and L. E. Marcucci Proton-proton fusion is the fundamental reaction powering the Sun and other low-mass stars, yet its cross section at stellar energies cannot be measured directly and must be determined theoretically. In…",
+      "url": "http://link.aps.org/doi/10.1103/c92w-4s4k",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-10",
+      "type": "paper",
+      "title": "Emergence of collectivity in the ${0}_{2}^{+}$ band of $^{92}\\mathrm{Zr}$",
+      "summary": "Author(s): E. J. Williams, P. E. Garrett, A. A. Avaa, A. B. Garnsworthy, G. Hackman, L. Mantle, S. Murillo Morales, J. R. Murias, C. E. Svensson, R. Umashankar, and Y. Zhu The ${2}_{2}^{+}→{0}_{2}^{+}$ transition in $^{92}\\mathrm{Zr}$ was observed for the first time in a…",
+      "url": "http://link.aps.org/doi/10.1103/x86k-fxfq",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-10",
+      "verification_status": "feed-collected"
+    },
     {
       "date": "2026-12-09",
       "type": "job",
