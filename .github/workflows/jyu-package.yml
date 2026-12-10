@@ -53,6 +53,9 @@ jobs:
           python tools/CoN_PT_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
           python tools/CoN_PT_blog_install.py --self-test
           python tools/CoN_PT_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/trap_funs_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/trap_funs_blog_install.py --self-test
+          python tools/trap_funs_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
           python tools/publish.py links --base-url "$SITE_BASE_URL"
       - name: Real browser chart export acceptance
         if: github.event_name != 'schedule'
@@ -60,6 +63,7 @@ jobs:
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium
           python tests/chart_exports_browser.py public "$SITE_BASE_URL"
+          python tests/trap_funs_browser.py --built public --base-url "$SITE_BASE_URL"
       - name: Verify AME2026 and all six languages; assemble deployment package
         run: |
           python tools/jyu_sync.py --self-test

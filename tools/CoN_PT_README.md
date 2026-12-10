@@ -77,3 +77,7 @@ ssh zgexy@jalava.cc.jyu.fi 'python3 -I -u - --verify' < CoN_PT_blog_install.py
 ```
 
 Only six existing blog index HTML files are updated. The JYU updater retains each file's original gzip/plain storage policy, validates the live target and original HTTPS bytes, keeps a private verified backup, and rolls back a failed installation. No .htaccess or original articles are modified.
+
+## Related independent scientific sharing site
+
+See [trap_funs_README.md](trap_funs_README.md) for the lightweight interactive trap page and its second Blog entry. Laser cooling remains exclusive to the Traps hosting site. Both sharing websites use the existing asset trees and can be installed independently on JYU.

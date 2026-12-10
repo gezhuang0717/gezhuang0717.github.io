@@ -140,6 +140,9 @@ jobs:
           python tools/CoN_PT_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
           python tools/CoN_PT_blog_install.py --self-test
           python tools/CoN_PT_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/trap_funs_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
+          python tools/trap_funs_blog_install.py --self-test
+          python tools/trap_funs_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
       - name: Final internal HTML, CSS and image links
         run: python tools/publish.py links --base-url "$SITE_BASE_URL"
       - name: Real browser chart export acceptance
@@ -149,6 +152,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python tests/chart_exports_browser.py public "$SITE_BASE_URL"
           python tests/CoN_PT_browser.py --built public --base-url "$SITE_BASE_URL"
+          python tests/trap_funs_browser.py --built public --base-url "$SITE_BASE_URL"
       - uses: actions/upload-artifact@v4
         with:
           name: validated-website
@@ -211,9 +215,13 @@ jobs:
           done
           python tests/CoN_PT_browser.py --live --base-url "$base"
           python tools/CoN_PT_blog_install.py --live-check --base-url "$base"
+          python tests/trap_funs_browser.py --live --base-url "$base"
+          python tools/trap_funs_blog_install.py --live-check --base-url "$base"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: CoN_PT-live-evidence
-          path: conpt-evidence/
+          path: |
+            conpt-evidence/
+            trap-funs-evidence/
           if-no-files-found: warn
