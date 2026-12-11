@@ -1,6 +1,142 @@
 {
   "entries": [
     {
+      "date": "2026-12-11",
+      "type": "job",
+      "title": "Postdoctoral Fellow – Quantum Sensing for Experimental Nuclear and Neutrino Physics — Queen's U., Kingston, McDonald Inst., Canada",
+      "summary": "North America · deadline 2027-01-15 · POSTDOC. Postdoctoral Fellow – Quantum Sensing for Experimental Nuclear and Neutrino Physics The Department of Physics, Engineering Physics &amp; Astronomy at Queen’s University and the Arthur B. McDonald Canadian Astroparticle Physics…",
+      "url": "https://inspirehep.net/jobs/3240535",
+      "source": "INSPIRE-HEP Jobs — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "deadline": "2027-01-15",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Coffee Droplets Form Rings, Dunes, and Disks",
+      "summary": "Author(s): David Ehrenstein Air blowing across an evaporating colloid droplet alters evaporation rates and internal fluid flows, which changes the resulting residue pattern. [Physics 19, s163] Published Wed Dec 09, 2026",
+      "url": "http://link.aps.org/doi/10.1103/Physics.19.s163",
+      "source": "APS Physics — news",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-09",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Electron microscopy reveals how spiral grooves emerge on chiral gold nanoparticles",
+      "summary": "Chirality is a property found throughout nature. Our hands are the best-known example: They are mirror images of each other but cannot be perfectly superimposed. In chemistry and biology, chirality is especially important because two mirror-image versions of the same molecule…",
+      "url": "https://phys.org/news/2026-12-electron-microscopy-reveals-spiral-grooves.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "X-rays reveal how a protein senses light by slowly unfolding",
+      "summary": "In an international collaboration, scientists from National Taiwan University and the European Synchrotron Radiation Facility have followed, in fine time steps, how a cryptochrome, a type of light-sensitive protein, responds to illumination by unfolding. The results, published…",
+      "url": "https://phys.org/news/2026-12-rays-reveal-protein-slowly-unfolding.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "The surface qubit: New quantum sensor gets closer to its targets",
+      "summary": "Quantum sensors can detect tiny magnetic fields, individual molecules and the spins of atoms and electrons. To work best, though, they need to get close to what they're measuring, and most of today's sensors are stuck inside the crystals that make them work.",
+      "url": "https://phys.org/news/2026-12-surface-qubit-quantum-sensor-closer.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "A common chemical mechanism helps explain why all living things give off heat",
+      "summary": "All living things—whether humans, other animals, plants or bacteria—use a surprisingly large portion of their food to generate heat. In biophysical terms, that may seem inefficient at first glance: Heat is \"wasted\" energy that one does not get back. And unlike human beings,…",
+      "url": "https://phys.org/news/2026-12-common-chemical-mechanism.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Silicon-related semiconductor shows unusual quantum effects",
+      "summary": "Silicon is the foundation of modern chip manufacturing. But other Group-IV elements of the periodic table can also be integrated relatively easily into CMOS processes because of their similar chemical properties and crystal structures. Germanium, for example, has a long history…",
+      "url": "https://phys.org/news/2026-12-silicon-semiconductor-unusual-quantum-effects.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "paper",
+      "title": "Early-career researchers have a place in peer review",
+      "summary": "Nature Physics, Published online: 10 December 2026; doi:10.1038/s41567-026-03568-x As 2026 comes to an end, we highlight a Nature Portfolio initiative for early-career researcher recognition in peer review.",
+      "url": "https://www.nature.com/articles/s41567-026-03568-x",
+      "source": "Nature Physics",
+      "tags": [
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "paper",
+      "title": "Quantum materials in a different light",
+      "summary": "Nature Physics, Published online: 10 December 2026; doi:10.1038/s41567-026-03569-w This month we publish a Review that highlights recent progress in the control of quantum materials through vacuum fluctuations and outlines a set of tools that can aid in the design of bespoke…",
+      "url": "https://www.nature.com/articles/s41567-026-03569-w",
+      "source": "Nature Physics",
+      "tags": [
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
       "date": "2026-12-10",
       "type": "news",
       "title": "New absorber unlocks high-performance mid-infrared lasers",
@@ -13685,7 +13821,7 @@
     }
   ],
   "health": {
-    "checked_at": "2026-12-10T09:09:28+00:00",
+    "checked_at": "2026-12-11T02:54:10+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -13702,14 +13838,14 @@
       {
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
-        "matched": 4,
-        "new": 0
+        "matched": 5,
+        "new": 1
       },
       {
         "source": "APS Physics — news",
         "status": "PASS",
         "matched": 25,
-        "new": 0
+        "new": 1
       },
       {
         "source": "Phys.org — nuclear physics",
@@ -13733,13 +13869,13 @@
         "source": "Physical Review C",
         "status": "PASS",
         "matched": 12,
-        "new": 2
+        "new": 0
       },
       {
         "source": "Nature Physics",
         "status": "PASS",
         "matched": 5,
-        "new": 0
+        "new": 2
       },
       {
         "source": "TRIUMF news",

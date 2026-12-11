@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-10T09:09:28+00:00",
+  "checked_at": "2026-12-11T02:54:10+00:00",
   "feeds": [
     {
       "source": "arXiv — ion traps & mass spectrometry",
@@ -16,14 +16,14 @@
     {
       "source": "INSPIRE-HEP Jobs — nuclear physics",
       "status": "PASS",
-      "matched": 4,
-      "new": 0
+      "matched": 5,
+      "new": 1
     },
     {
       "source": "APS Physics — news",
       "status": "PASS",
       "matched": 25,
-      "new": 0
+      "new": 1
     },
     {
       "source": "Phys.org — nuclear physics",
@@ -47,13 +47,13 @@
       "source": "Physical Review C",
       "status": "PASS",
       "matched": 12,
-      "new": 2
+      "new": 0
     },
     {
       "source": "Nature Physics",
       "status": "PASS",
       "matched": 5,
-      "new": 0
+      "new": 2
     },
     {
       "source": "TRIUMF news",
