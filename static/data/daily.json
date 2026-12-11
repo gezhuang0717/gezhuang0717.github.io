@@ -137,6 +137,81 @@
       "verification_status": "feed-collected"
     },
     {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Mosaic nanoparticle vaccines show broad protection against coronaviruses",
+      "summary": "A research team has designed mosaic protein nanoparticle (NP) vaccines to elicit plasma antibody responses to coronaviruses. A vigorous immune response was seen in laboratory testing of these vaccines designed to guard against strains of the virus that causes COVID and also…",
+      "url": "https://phys.org/news/2026-12-mosaic-nanoparticle-vaccines-broad-coronaviruses.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "New drone-based electromagnetic system detects hidden landslide hazards",
+      "summary": "A research team led by Professor Huang Ling at the Aerospace Information Research Institute of the Chinese Academy of Sciences (AIRCAS) has developed a fully airborne, UAV-based transient electromagnetic (TEM) system, with both the transmitter and receiver carried on board. The…",
+      "url": "https://phys.org/news/2026-12-drone-based-electromagnetic-hidden-landslide.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Electron microscope produces images of an object the electrons have never seen using trick of quantum entanglement",
+      "summary": "It sounds almost logically impossible: Electrons travel through an electron microscope and are used to create an image of an object that they have never come into contact with. At TU Wien, this feat has now been achieved with the help of a quantum physics trick.",
+      "url": "https://phys.org/news/2026-12-electron-microscope-images-electrons-quantum.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "Event cameras capture fast biological processes with less data",
+      "summary": "Understanding how blood moves through vessels is essential for studying vascular health, disease progression and tissue function. Yet conventional optical imaging methods typically rely on high-speed cameras or rapid scanning approaches that continuously capture complete image…",
+      "url": "https://phys.org/news/2026-12-event-cameras-capture-fast-biological.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-11",
+      "type": "news",
+      "title": "A new protocol 'purifies' qubits to preserve their fragile states",
+      "summary": "Quantum computers store information in quantum bits, or qubits. Whereas today's classical bits represent information as one of two values, a single qubit, under the weird laws of quantum mechanics, can exist in superpositions of 0 and 1. An array of qubits, then, can be in a…",
+      "url": "https://phys.org/news/2026-12-protocol-purifies-qubits-fragile-states.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-10",
+      "collected_at": "2026-12-11",
+      "verification_status": "feed-collected"
+    },
+    {
       "date": "2026-12-10",
       "type": "news",
       "title": "New absorber unlocks high-performance mid-infrared lasers",
@@ -13821,7 +13896,7 @@
     }
   ],
   "health": {
-    "checked_at": "2026-12-11T02:54:10+00:00",
+    "checked_at": "2026-12-11T07:47:41+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -13839,13 +13914,13 @@
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
         "matched": 5,
-        "new": 1
+        "new": 0
       },
       {
         "source": "APS Physics — news",
         "status": "PASS",
-        "matched": 25,
-        "new": 1
+        "matched": 23,
+        "new": 0
       },
       {
         "source": "Phys.org — nuclear physics",
@@ -13875,7 +13950,7 @@
         "source": "Nature Physics",
         "status": "PASS",
         "matched": 5,
-        "new": 2
+        "new": 0
       },
       {
         "source": "TRIUMF news",
