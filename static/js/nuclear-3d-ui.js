@@ -121,7 +121,7 @@ content.append(shortcutBar);
 const keyboard=mk('input',{type:'text',inputmode:'text',autocomplete:'off',autocapitalize:'off',spellcheck:'false','data-studio':'shortcut-input','aria-label':words('Studio letter shortcuts','工作台字母快捷键'),placeholder:words('Type r, x, y, z, v, e, m, +, −','输入 r、x、y、z、v、e、m、+、−')});
 keyboard.hidden=true;
 const keyHelp=mk('span',{class:'zg-small',role:'status','aria-live':'polite'});
-const showKeyboard=()=>{keyboard.hidden=false;keyboard.focus({preventScroll:true});};
+const showKeyboard=()=>{keyboard.hidden=false;keyboard.focus();};
 button('keyboard',words('Keyboard shortcuts','键盘快捷键'),shortcutBar,showKeyboard);
 for(const [id,title,key] of [['left','←','ArrowLeft'],['right','→','ArrowRight'],['up','↑','ArrowUp'],['down','↓','ArrowDown'],['plus','+','+'],['minus','−','-'],['home',words('Fit','复位'),'r'],['xy','XY','x'],['xz','XZ','y'],['yz','YZ','z'],['3d','3D','v']])button('key-'+id,title,shortcutBar,()=>studioKey(key));
 button('keyboard-close',words('Close keyboard','关闭键盘'),shortcutBar,()=>{keyboard.blur();keyboard.hidden=true;});
@@ -342,7 +342,8 @@ function studioKey(k){
  syncCamera();keyHelp.textContent=words('Shortcut: ','快捷键：')+k;host.dataset.studioLastKey=k;scheduleRender();return true;
 }
 keyboard.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;if(e.key==='Escape'){keyboard.blur();keyboard.hidden=true;return;}if(studioKey(e.key)){e.preventDefault();keyboard.value='';}});
-keyboard.addEventListener('input',e=>{if(e.isComposing)return;const chars=Array.from(keyboard.value);keyboard.value='';for(const k of chars)studioKey(k);});
+const consumeShortcutInput=()=>{const chars=Array.from(keyboard.value);keyboard.value='';for(const k of chars)studioKey(k);};
+keyboard.addEventListener('input',e=>{if(!e.isComposing)consumeShortcutInput();});keyboard.addEventListener('compositionend',consumeShortcutInput);
 function attachPointer(canvas,i,view='main'){
  let drag=null,lastTap=null;
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,time:performance.now()};canvas.setPointerCapture?.(e.pointerId);});
