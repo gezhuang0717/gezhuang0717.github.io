@@ -210,7 +210,7 @@ function build(prep,opt={},width=960,height=560){
    const q=P([mx,my,z1]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h){r.picks.push({...q,bin:b});if(hit)labelsToDraw.push([q,b.single_label]);}
   }
   faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,f.stroke,f.sw,f.opacity));
-  for(const [q,caption] of labelsToDraw){line([q.x,q.y],[q.x,q.y-15],'#dc2626',1.2);text(q.x,q.y-19,caption,'center',style.font+1,'#dc2626','highlight');}
+  for(const [q,caption] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){if(text(q.x+dx,q.y+dy,caption,'center',style.font+1,'#dc2626','highlight')){line([q.x,q.y],[q.x+dx,q.y+dy+4],'#dc2626',1.2);break;}}}
   if(opt.histMarkers&&opt.markersOn!==false)for(const p of pt){
    const q=P([p.v[0],p.v[1],0]);(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(q.x,q.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayColours[k]||ink,Math.max(.5,style.line*.7),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
   }

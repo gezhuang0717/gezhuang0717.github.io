@@ -467,7 +467,7 @@ async function loadExample(id){
    }
   }catch(e){note+=' · Reference comparison unavailable.';}
  }
- return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||''};
+ return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:p.filename.includes('E2plus')?'E(2₁⁺)':p.label.replace(/^NuDat 3 · /,'')};
 }
 
 const comparisonSpec={
@@ -532,7 +532,7 @@ async function refresh(){
 function requestRefresh(){if(!ready||!dataset||dataset.selectionId!==values())return;seq++;loading=false;refresh();}
 
 function plotViewData(panel,view='main'){
- const keys=panel.keys,labels=keys.map(k=>col(k).label),units=keys.map(k=>col(k).unit),scales=panel.scales,integerAxes=keys.map(k=>C.integerColumn(k,col(k).label));
+ const keys=panel.keys,labels=keys.map(k=>col(k).label==='value'&&dataset?.observableLabel?dataset.observableLabel:col(k).label),units=keys.map(k=>col(k).unit),scales=panel.scales,integerAxes=keys.map(k=>C.integerColumn(k,col(k).label));
  if(view!=='main'&&v('sideBasis')==='nuclear'){
   const pair={xy:'nz',xz:'na',yz:'za'}[view],xy=C.nuclearPairs[pair];
   if(!xy)throw Error('Unknown physical projection');
