@@ -39,3 +39,4 @@
 .ns-side-panel{padding:.35rem;overflow:hidden}
 .ns-side-panel .ns-panel-title{font-size:.84em}
 @media(min-width:1000px){.ns-panels.ns-multi.ns-wide-projections{grid-template-columns:minmax(0,1fr)}}
+.ns-view-toolbar{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:flex-end;margin:.15rem .1rem}.ns-view-toolbar button{min-width:36px;min-height:36px}.ns-view-toolbar[hidden]{display:none!important}
