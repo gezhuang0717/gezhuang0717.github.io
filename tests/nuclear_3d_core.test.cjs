@@ -29,3 +29,14 @@ test('12 XLSX ZIP structure and numeric/string/boolean cell integrity',()=>{
  let p=0,files=0;while(v.getUint32(p,true)===0x04034b50){const crc=v.getUint32(p+14,true),n=v.getUint32(p+18,true),nl=v.getUint16(p+26,true),ex=v.getUint16(p+28,true),start=p+30+nl+ex;assert.equal(C.crc32(data.slice(start,start+n)),crc);p=start+n;files++;}
  assert.equal(files,5);
 });
+
+test('13 covariance must be specified; correlated difference has exact limits',()=>{
+ assert.equal(C.difference(10,2,8,2).sigma,null);assert.equal(C.difference(10,2,8,2,1).sigma,0);
+ assert.equal(C.difference(10,2,8,2,-1).sigma,4);
+ assert.ok(Math.abs(C.difference(10,2,8,2,0).sigma-Math.sqrt(8))<1e-14);
+ assert.equal(C.difference(10,2,8,2,1.1).sigma,null);
+});
+test('14 binned statistics preserve missing values',()=>{
+ const s=C.summarize([1,2,3]);assert.equal(s.mean,2);assert.equal(s.median,2);assert.equal(s.std,1);
+ assert.equal(C.summarize([1]).std,null);assert.equal(s.min,1);assert.equal(s.max,3);
+});

@@ -107,11 +107,25 @@ function mesh(points){
 }
 
 
+function difference(a,sa,b,sb,rho=null){
+ if(!finite(a)||!finite(b))return null;
+ const value=a-b;
+ if(!finite(sa)||!finite(sb)||sa<0||sb<0||!finite(rho)||rho < -1||rho>1)return {value,sigma:null,significance:null,basis:'Covariance not specified or invalid'};
+ const sigma=rho===1?Math.abs(sa-sb):rho===-1?sa+sb:Math.hypot(sa-sb,Math.sqrt(Math.max(0,2*(1-rho)))*Math.sqrt(sa)*Math.sqrt(sb));
+ return {value,sigma,significance:sigma>0?value/sigma:null,basis:'User-specified correlation coefficient'};
+}
+function summarize(values){
+ if(!values.length)return null;
+ let mean=0,m2=0,n=0,min=Infinity,max=-Infinity;
+ for(const v of values){n++;const d=v-mean;mean+=d/n;m2+=d*(v-mean);min=Math.min(min,v);max=Math.max(max,v);}
+ const sorted=values.slice().sort((a,b)=>a-b),mid=(n-1)/2,median=sorted[Math.floor(mid)]/2+sorted[Math.ceil(mid)]/2;
+ return {count:n,mean,median,min,max,std:n>1?Math.sqrt(Math.max(0,m2/(n-1))):null};
+}
 function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey=''){
  nx=Math.max(2,Math.min(80,Math.round(nx)||24));ny=Math.max(2,Math.min(80,Math.round(ny)||24));
  const a=domains[axes[0]],b=domains[axes[1]],z=[0,1,2].find(i=>!axes.includes(i)),m=new Map();if(!a||!b||z===undefined)return [];
  for(const p of points){const fx=normalize(p.v[axes[0]],a),fy=normalize(p.v[axes[1]],b);if(!finite(fx)||!finite(fy)||fx<0||fx>1||fy<0||fy>1)continue;
- const i=Math.min(nx-1,Math.floor(fx*nx)),j=Math.min(ny-1,Math.floor(fy*ny)),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];
+ const i=Math.min(nx-1,Math.floor(fx*nx)),j=Math.min(ny-1,Math.floor(fy*ny)),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];(bin.values||=[]).push(p.raw[z]);
  const weight=weightKey?field(p.row,weightKey)?.v:1;
  if(finite(weight)&&weight>0){
   bin.weightCount=(bin.weightCount||0)+1;
@@ -119,7 +133,7 @@ function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey=''){
   bin.weightedMean=old?bin.weightedMean*(old/total)+p.raw[z]*(next/total):p.raw[z];bin.scaledWeight=total;bin.weightScale=scale;
  }
  }
- return [...m.values()].map(b=>{const weightSum=(b.scaledWeight||0)*(b.weightScale||0);return {...b,mean:b.sum/b.count,weightCount:b.weightCount||0,weightSum:finite(weightSum)?weightSum:null,weightedMean:b.weightCount&&finite(b.weightedMean)?b.weightedMean:null};});
+ return [...m.values()].map(({values,...b})=>{const weightSum=(b.scaledWeight||0)*(b.weightScale||0);return {...b,...summarize(values),weightCount:b.weightCount||0,weightSum:finite(weightSum)?weightSum:null,weightedMean:b.weightCount&&finite(b.weightedMean)?b.weightedMean:null};});
 }
 function bins1D(points,domain,n=32,axis=2){
  n=Math.max(2,Math.min(100,Math.round(n)||32));if(!domain)return [];
@@ -181,7 +195,7 @@ function xlsx(rows){
  ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
  ['xl/worksheets/sheet1.xml',sheet]]);
 }
-function validatedSettings(raw,keys){const o=raw&&typeof raw==='object'?raw:{};const axis=Array.isArray(o.keys)&&o.keys.length===3&&o.keys.every(k=>keys.includes(k))?o.keys.slice():null,scales=Array.isArray(o.scales)&&o.scales.length===3&&o.scales.every(k=>['linear','log','symlog'].includes(k))?o.scales.slice():['linear','linear','linear'],num=(x,d,lo,hi)=>finite(x)?Math.max(lo,Math.min(hi,x)):d;return {keys:axis,scales,camera:{az:num(o.camera?.az,38,-180,180),el:num(o.camera?.el,26,-85,85),zoom:num(o.camera?.zoom,1,.25,5),panX:num(o.camera?.panX,0,-2000,2000),panY:num(o.camera?.panY,0,-2000,2000)},mode:['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-mean','heat-weighted','hist1d'].includes(o.mode)?o.mode:'scatter',plane:['3d','xy','xz','yz'].includes(o.plane)?o.plane:'3d',palette:Object.hasOwn(palettes,o.palette)?o.palette:'viridis'};}
+function validatedSettings(raw,keys){const o=raw&&typeof raw==='object'?raw:{};const axis=Array.isArray(o.keys)&&o.keys.length===3&&o.keys.every(k=>keys.includes(k))?o.keys.slice():null,scales=Array.isArray(o.scales)&&o.scales.length===3&&o.scales.every(k=>['linear','log','symlog'].includes(k))?o.scales.slice():['linear','linear','linear'],num=(x,d,lo,hi)=>finite(x)?Math.max(lo,Math.min(hi,x)):d;return {keys:axis,scales,camera:{az:num(o.camera?.az,38,-180,180),el:num(o.camera?.el,26,-85,85),zoom:num(o.camera?.zoom,1,.25,5),panX:num(o.camera?.panX,0,-2000,2000),panY:num(o.camera?.panY,0,-2000,2000)},mode:['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','hist1d'].includes(o.mode)?o.mode:'scatter',plane:['3d','xy','xz','yz'].includes(o.plane)?o.plane:'3d',palette:Object.hasOwn(palettes,o.palette)?o.palette:'viridis'};}
 
-return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,palettes,color,nearest,uncertainty,delimited,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,difference,summarize,palettes,color,nearest,uncertainty,delimited,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });

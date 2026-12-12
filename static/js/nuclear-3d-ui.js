@@ -69,7 +69,7 @@ check('common',words('Same complete-record cohort across panels','多个面板�
 for(let i=1;i<=3;i++)select('extra'+i,t(65)+' '+(i+1),[['','—']],'',panelControls);
 select('active',t(40),[['0',t(65)+' 1']],'0',panelControls);
 const style=section(words('Plot, projection and figure styles','绘图、投影及图形样式'),true);
-const modes=[['scatter','3D / 2D scatter'],['lines','Chain lines + points'],['stems','3D stems'],['surface','Observed-grid surface'],['wireframe','Observed-grid wireframe'],['hist3d','3D count histogram'],['heat-count','2D count heatmap'],['heat-mean','2D mean heatmap'],['heat-weighted','2D weighted-mean heatmap'],['hist1d','1D histogram']];
+const modes=[['scatter','3D / 2D scatter'],['lines','Chain lines + points'],['stems','3D stems'],['surface','Observed-grid surface'],['wireframe','Observed-grid wireframe'],['hist3d','3D count histogram'],['heat-count','2D count heatmap'],['heat-mean','2D mean heatmap'],['heat-weighted','2D weighted-mean heatmap'],['heat-median','2D median heatmap'],['heat-min','2D minimum heatmap'],['heat-max','2D maximum heatmap'],['heat-std','2D sample standard deviation'],['hist1d','1D histogram']];
 select('mode',t(7),modes,'scatter',style);
 select('plane',t(8),[['3d','3D'],['xy','XY'],['xz','XZ'],['yz','YZ']],'3d',style);
 select('histAxis',t(64),[['0','X'],['1','Y'],['2','Z']],'2',style);
@@ -103,6 +103,17 @@ button('save-settings',t(38),exportBar,()=>saveSettings());
 const settingsFile=mk('input',{type:'file',accept:'.txt,.tsv','data-studio':'settings-file','aria-label':t(39)});exportBar.append(settingsFile);
 button('load-settings',t(39),exportBar,()=>settingsFile.click());
 settingsFile.onchange=async()=>{try{const f=settingsFile.files?.[0];if(!f)return;if(f.size>200000)throw Error('Settings file too large');await restoreSettings(await f.text());}catch(e){fail(e);}finally{settingsFile.value='';}};
+
+const diff=section(words('Uncertainty & covariance difference calculator','不确定度与协方差差值计算器'));
+num('diffA','x','', '', '', 'any',diff);num('diffSA','σ(x)','',0,'','any',diff);
+num('diffB','y','', '', '', 'any',diff);num('diffSB','σ(y)','',0,'','any',diff);
+num('diffRho','ρ(x,y) (−1 … 1)','',-1,1,'any',diff);
+diff.append(mk('small',{text:words('Use the same physical quantity and units. Blank correlation means unknown covariance. No automatic significance for AME/NuDat or cross-edition differences.','须使用同一物理量及单位。相关系数留空表示协方差未知。AME/NuDat 或不同评价版本的差值不自动计算显著性。')}));
+const diffResult=mk('p',{'data-studio-difference':'',class:'zg-small',role:'status'});diff.append(diffResult);
+const calcDifference=()=>{const q=C.difference(...['diffA','diffSA','diffB','diffSB','diffRho'].map(k=>C.number(v(k))));diffResult.textContent=q?'Δ = '+formatD(C.datum(q.value,q.sigma))+' · '+q.basis+(q.significance===null?'':' · Δ/σ = '+q.significance.toPrecision(6)):'—';};
+for(const k of ['diffA','diffSA','diffB','diffSB','diffRho'])control[k].oninput=calcDifference;
+button('difference-calculate',words('Calculate difference','计算差值'),diff,calcDifference);
+
 const reset=section(words('Independent existing chart resets','独立重置原核素图控件'));
 button('reset-chart',t(56),reset,()=>api.reset('chart'));button('reset-chain',t(57),reset,()=>api.reset('plot'));button('reset-chart-filters',t(19),reset,()=>api.reset('filters'));
 button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'||values()==='chain'||values()==='residual')changeSource(true);});
@@ -158,8 +169,8 @@ async function refresh(){
   const limits=['x','y','z'].map(k=>[C.number(v(k+'min')),C.number(v(k+'max'))]);
   if(limits.some(([a,b])=>a!==null&&b!==null&&a>b))throw Error('Minimum must not exceed maximum');
   const scale=['xscale','yscale','zscale'].map(v),zkeys=[v('z'),...new Set(enabledExtras())];
-  prepared=zkeys.map(z=>{const keys=[v('x'),v('y'),z],colourKey=v('colour')||z,p=C.prepare(dataset.rows,{keys,scales:scale,limits,parity:v('parity'),measured:on('measured'),colourKey});return {keys,scales:scale,colourKey,prep:p};});
-  if(on('common')&&prepared.length>1){const cohort=new Set(prepared[0].prep.points.map(p=>p.row));for(const q of prepared.slice(1)){const keep=new Set(q.prep.points.map(p=>p.row));for(const row of cohort)if(!keep.has(row))cohort.delete(row);}for(const q of prepared)q.prep=C.prepare(dataset.rows.filter(row=>cohort.has(row)),{keys:q.keys,scales:scale,limits,parity:v('parity'),measured:on('measured'),colourKey:q.colourKey});}
+  prepared=zkeys.map(z=>{const keys=[v('x'),v('y'),z],colourKey=v('colour')||z,p=C.prepare(dataset.rows,{keys,scales:scale,limits:z===v('z')?limits:[limits[0],limits[1],[]],parity:v('parity'),measured:on('measured'),colourKey});return {keys,scales:scale,colourKey,prep:p};});
+  if(on('common')&&prepared.length>1){const cohort=new Set(prepared[0].prep.points.map(p=>p.row));for(const q of prepared.slice(1)){const keep=new Set(q.prep.points.map(p=>p.row));for(const row of cohort)if(!keep.has(row))cohort.delete(row);}for(const q of prepared){const before=q.prep;const shared=C.prepare(dataset.rows.filter(row=>cohort.has(row)),{keys:q.keys,scales:scale,colourKey:q.colourKey});shared.total=before.total;shared.excluded={...before.excluded,cohort:before.points.length-shared.points.length};q.prep=shared;}}
   const old=Number(v('active'))||0;opts(control.active,prepared.map((p,i)=>[String(i),t(65)+' '+(i+1)+' · '+col(p.keys[2]).label]),String(Math.min(old,prepared.length-1)));active=Number(v('active'))||0;
   selected=null;selectedBin=null;dirty=false;loading=false;sourceInfo.textContent=t(68)+': '+sourceLabel()+' · '+(dataset.edition||'')+' · '+(dataset.precision||'full')+' · '+(dataset.availability||'')+' · '+(dataset.note||'')+(dataset.reference?' · '+dataset.reference:'');
   rebuildPanels();render();showDetail();
@@ -210,9 +221,9 @@ function selectPick(canvas,i,e){const scene=scenes[i];if(!scene)return;const b=c
 function attachPointer(canvas,i){
  let drag=null;
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};canvas.setPointerCapture?.(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;drag.lastX=e.clientX;drag.lastY=e.clientY;if(['heat-count','heat-mean','hist1d'].includes(v('mode')))return;if((v('plane')==='3d'||v('mode')==='hist3d')&&!['heat-count','heat-mean','hist1d'].includes(v('mode'))&&!e.shiftKey){camera.az=((camera.az+dx*.5+540)%360)-180;camera.el=Math.max(-85,Math.min(85,camera.el-dy*.5));}else{camera.panX+=dx;camera.panY+=dy;}syncCamera();scheduleRender();});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;drag.lastX=e.clientX;drag.lastY=e.clientY;if((v('mode').startsWith('heat-')||v('mode')==='hist1d'))return;if((v('plane')==='3d'||v('mode')==='hist3d')&&!(v('mode').startsWith('heat-')||v('mode')==='hist1d')&&!e.shiftKey){camera.az=((camera.az+dx*.5+540)%360)-180;camera.el=Math.max(-85,Math.min(85,camera.el-dy*.5));}else{camera.panX+=dx;camera.panY+=dy;}syncCamera();scheduleRender();});
  canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved)selectPick(canvas,i,e);drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
- canvas.addEventListener('wheel',e=>{if(['heat-count','heat-mean','hist1d'].includes(v('mode')))return;e.preventDefault();camera.zoom=Math.max(.25,Math.min(5,camera.zoom*Math.exp(-e.deltaY*.001)));syncCamera();scheduleRender();},{passive:false});
+ canvas.addEventListener('wheel',e=>{if((v('mode').startsWith('heat-')||v('mode')==='hist1d'))return;e.preventDefault();camera.zoom=Math.max(.25,Math.min(5,camera.zoom*Math.exp(-e.deltaY*.001)));syncCamera();scheduleRender();},{passive:false});
  canvas.addEventListener('keydown',e=>{const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(k))return;e.preventDefault();if(k==='Home')camera={...defaults.camera};else if(k==='+'||k==='=')camera.zoom=Math.min(5,camera.zoom*1.1);else if(k==='-')camera.zoom=Math.max(.25,camera.zoom/1.1);else if(k==='ArrowLeft'||k==='ArrowRight')camera.az=((camera.az+(k==='ArrowLeft'?-5:5)+540)%360)-180;else camera.el=Math.max(-85,Math.min(85,camera.el+(k==='ArrowUp'?5:-5)));syncCamera();scheduleRender();});
 }
 function save(blob,name){window.zgExport.save(blob,'nuclide-studio-'+name);}
@@ -245,14 +256,15 @@ async function restoreSettings(text){
 control.source.onchange=()=>changeSource(true);
 for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
 for(const k of ['mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','connect','gaps','dark','ratio'])control[k].onchange=scheduleRender;
-control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(['heat-count','heat-mean','heat-weighted'].includes(v('mode'))&&v('plane')==='3d')set('plane','xy');scheduleRender();};
+control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');scheduleRender();};
 control.active.onchange=()=>{active=Number(v('active'))||0;selected=null;selectedBin=null;showDetail();scheduleRender();};
 for(const k of ['az','el','zoom'])control[k].oninput=()=>{camera={...camera,az:cap('az',38,-180,180),el:cap('el',26,-85,85),zoom:cap('zoom',1,.25,5)};scheduleRender();};
 control.template.onchange=()=>{const d={single:[1500,1.35,14,4,1.4],double:[3000,1.7,13,3.8,1.3],presentation:[2560,16/9,16,5,1.8],poster:[4800,1.5,20,6,2]}[v('template')];if(d){for(const [i,k] of ['width','ratio','font','size','line'].entries())set(k,d[i]);scheduleRender();}};
 function syncSigma(){set('showSigma',root.dataset.uncertaintyVisible!=='false');set('notation',root.dataset.uncertaintyNotation||'plusminus');control.notation.disabled=!on('showSigma');showDetail();}
 control.showSigma.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));control.notation.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));
 new MutationObserver(syncSigma).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
-new ResizeObserver(()=>{if(host.open&&prepared.length)scheduleRender();}).observe(plotHost);
+let lastWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width!==lastWidth){lastWidth=width;if(host.open&&prepared.length)scheduleRender();}}).observe(plotHost);
+const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new MutationObserver(()=>{if(host.open&&ready&&values()==='ame')requestRefresh();}).observe(reaction,{attributes:true,attributeFilter:['data-ready']});
 async function init(){
  if(ready||loading)return;
  if(root.dataset.chartReady!=='true'){state(root.dataset.chartReady==='false'?'error':'loading');return;}
