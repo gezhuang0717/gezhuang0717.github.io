@@ -223,8 +223,106 @@
     },
     {
       "id": "li11_halo",
-      "label": "¹¹Li · weak binding · S₂ₙ",
-      "zh": "¹¹Li · 弱束缚 · S₂ₙ",
+      "label": "¹¹Li · halo: S₂ₙ and charge-radius chains",
+      "zh": "¹¹Li · 晕核：双中子分离能与电荷半径链",
+      "file": "Li6_11_AMe2026_halo_charge_radii.csv",
+      "target": "11Li",
+      "observable": "S₂ₙ",
+      "unit": "keV",
+      "N": [
+        3,
+        8
+      ],
+      "Z": [
+        3,
+        3
+      ],
+      "parity": "all",
+      "mode": "scatter",
+      "palette": "viridis",
+      "composite": false,
+      "magic": false,
+      "expected": [
+        369.28,
+        0.64
+      ],
+      "flags": [
+        false,
+        false
+      ],
+      "note": "Six lithium isotopes from AME2026; five absolute RMS charge radii match PRC 84, 024307 (2011), Table II. 10Li has negative Sn and no radius datum; do not connect or fill it. 11Li S2n = 369.28(64) keV and rc = 2.482(43) fm. Absolute radii share a reference-radius uncertainty; no covariance or matter radius inferred.",
+      "chain_layout": {
+        "x": "A",
+        "extra": [
+          "RMS charge radius [fm]"
+        ],
+        "plane": "xz",
+        "range": [
+          6,
+          11
+        ]
+      },
+      "labels": {
+        "en": "¹¹Li · halo: S₂ₙ and charge-radius chains",
+        "zh": "¹¹Li · 晕核：双中子分离能与电荷半径链",
+        "fi": "¹¹Li · halo: S₂ₙ ja varaus­säteet",
+        "de": "¹¹Li · Halo: S₂ₙ und Ladungsradien",
+        "ja": "¹¹Li · ハロー：S₂ₙ と電荷半径",
+        "fr": "¹¹Li · halo : S₂ₙ et rayons de charge"
+      }
+    },
+    {
+      "id": "li11_charge_radius",
+      "label": "¹¹Li · RMS charge-radius chain (2011 reference)",
+      "zh": "¹¹Li · 均方根电荷半径链（2011 参考半径）",
+      "file": "LiveChart_ground_state_charge_radius.csv",
+      "target": "11Li",
+      "observable": "RMS charge radius",
+      "unit": "fm",
+      "N": [
+        3,
+        8
+      ],
+      "Z": [
+        3,
+        3
+      ],
+      "parity": "all",
+      "mode": "scatter",
+      "palette": "viridis",
+      "composite": false,
+      "magic": false,
+      "expected": [
+        2.482,
+        0.043
+      ],
+      "flags": [
+        false,
+        false
+      ],
+      "note": "Li-6,7,8,9,11 radii in the archived IAEA snapshot agree with Nörtershäuser et al. PRC 84, 024307 (2011), Table II. Li-10 has no radius datum. Shared absolute-reference uncertainty; these are charge radii, not matter radii.",
+      "chain_layout": {
+        "x": "A",
+        "extra": [],
+        "plane": "xz",
+        "range": [
+          6,
+          11
+        ]
+      },
+      "labels": {
+        "en": "¹¹Li · RMS charge-radius chain (2011 reference)",
+        "zh": "¹¹Li · 均方根电荷半径链（2011 参考半径）",
+        "fi": "¹¹Li · RMS-varaus­säde (2011)",
+        "de": "¹¹Li · RMS-Ladungsradius (2011)",
+        "ja": "¹¹Li · RMS 電荷半径 (2011)",
+        "fr": "¹¹Li · rayon de charge RMS (2011)"
+      }
+    },
+    {
+      "id": "li11_halo_region",
+      "label": "¹¹Li · S₂ₙ regional landscape (H–O)",
+      "zh": "¹¹Li · 氢至氧区域 S₂ₙ 图",
       "file": "AME2026_S2n_scientific_example.csv",
       "target": "11Li",
       "observable": "S₂ₙ",
@@ -250,7 +348,15 @@
         false,
         false
       ],
-      "note": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement."
+      "note": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement. Regional context; select the lithium-chain example for charge radii and a clearer halo signature.",
+      "labels": {
+        "en": "¹¹Li · S₂ₙ regional landscape (H–O)",
+        "zh": "¹¹Li · 氢至氧区域 S₂ₙ 图",
+        "fi": "¹¹Li · alueellinen S₂ₙ",
+        "de": "¹¹Li · regionales S₂ₙ",
+        "ja": "¹¹Li · 領域 S₂ₙ",
+        "fr": "¹¹Li · S₂ₙ régional"
+      }
     },
     {
       "id": "sm154_r42",

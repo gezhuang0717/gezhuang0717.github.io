@@ -562,9 +562,9 @@ with sync_playwright() as pw:
             # R11.6: optional scientific selector, verified target values and no-op empty option.
             scientific=json.loads((Path(__file__).resolve().parents[1]/"static/data/examples/nudat3/scientific-presets.json").read_text(encoding="utf-8"))["presets"]
             page.wait_for_function("(n)=>document.querySelector('[data-studio=scientificExample]').options.length===n",arg=len(scientific)+1,timeout=60000)
-            for preset in scientific[:5]+[p for p in scientific if p.get("scenario") or p.get("literature_update")]:
+            for preset in scientific[:5]+[p for p in scientific if p.get("scenario") or p.get("literature_update") or p.get("chain_layout")]:
                 old=revision(studio);loc("scientificExample").select_option(preset["id"])
-                ready(page,source="example:"+preset["file"],mode=preset["mode"],plane="3d",after=old)
+                ready(page,source="example:"+preset["file"],mode=preset["mode"],plane=preset.get("chain_layout",{}).get("plane","3d"),after=old)
                 page.wait_for_function("(id)=>document.querySelector('[data-nc-studio]').dataset.studioScientificExample===id && document.querySelector('[data-nc-studio]').dataset.studioScientificTarget==='1'",arg=preset["id"],timeout=60000)
                 export=receipt(page,action("csv"))
                 found=[r for r in csv.DictReader(io.StringIO(export.decode("utf-8-sig"))) if r["nuclide"]==preset["target"]]
@@ -587,6 +587,14 @@ with sync_playwright() as pw:
                     if preset["literature_update"]["role"]=="ft_estimate":
                         assert "ft-estimated" in found[0]["source_kind"]
                         assert float(found[0]["scenario_shift_keV"])==1031
+                if preset["id"]=="li11_halo":
+                    assert studio.get_attribute("data-studio-panels")=="2"
+                    assert not loc("common").is_checked()
+                    assert loc("errorMode").input_value()=="z"
+                    assert studio.locator('[data-studio-canvas="0"]').get_attribute("data-points")=="6"
+                    assert studio.locator('[data-studio-canvas="1"]').get_attribute("data-points")=="5"
+                    if width>=850:
+                        studio.locator('[data-studio-canvas="1"]').screenshot(path=str(evdir/(stem+"_science_li11_charge_radius_panel.png")),animations="disabled")
                 if width>=850:main_canvas.screenshot(path=str(evdir/(stem+"_science_"+preset["id"]+".png")),animations="disabled")
                 before=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
                 rev=revision(studio);loc("scientificExample").select_option("")

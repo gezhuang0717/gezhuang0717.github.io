@@ -40,6 +40,21 @@ function measurement(raw,sigmaRaw=null,basis=''){
  const d=datum(v.value,s.value,v.flag,s.flag,basis);if(!d)return null;
  d.rawV=v.text;d.rawS=s.text;return d;
 }
+
+/* Presentation only; original column labels and data keys remain unchanged. */
+function columnParts(label,unit=''){
+ const original=String(label??'').trim(),suffix=/_(sigma|uncertainty)$/i.exec(original);
+ let name=suffix?original.slice(0,suffix.index):original;
+ const embedded=(/\s*\[([^\]]+)\]\s*$/.exec(name)||/\s*\((keV(?:\/nucleon)?|MeV(?:\/nucleon)?|eV|u|s|ms|ns|µs|μs|us|fm|fm²|b|μN|µN|mrad|rad)\)\s*$/.exec(name));
+ const actual=String(unit||embedded?.[1]||'').trim();
+ if(embedded&&embedded[1]===actual)name=name.slice(0,embedded.index).trim();
+ if(suffix)name='σ('+name+')';
+ return {name,unit:actual};
+}
+function columnCaption(label,unit='',brackets=false){
+ const q=columnParts(label,unit);return q.name+(q.unit?(brackets?' ['+q.unit+']':' ('+q.unit+')'):'');
+}
+
 function importTable(text,source='Local table'){
  const t=readTable(text),idx=Object.fromEntries(t.header.map((h,i)=>[h.trim().toLowerCase(),i]));
  const names=t.header.map(s=>s.toLowerCase()),unitIndex=idx.unit,energyCols=['value','sigma','uncertainty','ame_value','ame_value_sigma','delta','delta_sigma','original_value','original_value_sigma','evaluated_value','evaluated_value_sigma','baseline_value','baseline_sigma','stencil_shift','scenario_shift'];
@@ -47,7 +62,7 @@ function importTable(text,source='Local table'){
  const cols=[];
  for(let i=0;i<t.header.length;i++){
   const label=t.header[i],k=names[i],sigma=names.findIndex(n=>n===k+'_sigma'||n===k+'_uncertainty'||(k==='value'&&['sigma','uncertainty'].includes(n)));
-  const inferred=(/\[([^\]]+)\]\s*$/.exec(label)||/\((keV|MeV|u|s|fm|b|μN|µN)\)\s*$/.exec(label)||[])[1]||'';
+  const inferred=columnParts(label).unit;
   if(!t.rows.some(r=>measurement(r[i],sigma<0?null:r[sigma])!==null))continue;
   if(energyCols.includes(k)&&(unitSet.length>1||unitSet.length===1&&t.rows.some(r=>!r[unitIndex].trim()))){
    for(const [j,unit] of unitSet.entries())cols.push({key:'c'+i+'u'+j,label:label+' ['+unit+']',unit,i,sigma,onlyUnit:unit});
@@ -443,5 +458,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });

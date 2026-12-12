@@ -170,31 +170,42 @@
       }
     },
     "li11_halo": {
-      "label": "¹¹Li · weak binding · S₂ₙ",
-      "source": "AME2026_S2n_scientific_example.csv",
+      "label": "¹¹Li · halo: S₂ₙ and charge-radius chains",
+      "source": "Li6_11_AMe2026_halo_charge_radii.csv",
       "settings": {
         "N": [
-          2,
-          16
+          3,
+          8
         ],
         "Z": [
-          1,
-          8
+          3,
+          3
         ],
         "parity": "all",
         "mode": "scatter",
         "palette": "viridis",
         "target": "11Li",
         "unit": "keV",
-        "observable": "S₂ₙ"
+        "observable": "S₂ₙ",
+        "chain_layout": {
+          "x": "A",
+          "extra": [
+            "RMS charge radius [fm]"
+          ],
+          "plane": "xz",
+          "range": [
+            6,
+            11
+          ]
+        }
       },
       "hint": {
-        "en": "Keep all parities, linear keV and scatter/error bars near small S₂ₙ. Weak binding alone is not a halo measurement.",
-        "zh": "全部奇偶、线性 keV，用散点/误差棒检查较小 S₂ₙ；弱束缚本身不是晕核测量。"
+        "en": "Default is two stacked 2D scatter plots: X=A, Y=Z fixed at 3, Z=value (S2n), extra panel=RMS charge radius [fm]; error mode Z only; Common cohort OFF. No lines across the missing radius. To see the near-threshold detail set Z range 0–1000 keV on the first panel; this does not filter the radius panel. For a 3D matched correlation clear all axis ranges, then switch Projection to 3D, X=A, Y=value, Z=RMS charge radius [fm], turn multi off. Download/copy the complete input table before editing. Set highlight to 11Li; use Clear highlights or Hide selected label to remove.",
+        "zh": "默认上下两个二维散点图：X=A，Y=Z=3，Z=value（S₂ₙ），附图为 RMS 电荷半径；Z 误差棒；关闭共同数据集。缺失半径不连线。主图 Z 范围设 0–1000 keV 可观察阈值附近；不筛选半径附图。三维相关图：先清除所有轴范围，再设投影 3D，X=A、Y=value、Z=RMS charge radius [fm]，关闭多图。先下载或复制完整输入再编辑。高亮 11Li，可清除高亮或隐藏所选标签。"
       },
       "caution": {
-        "en": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement.",
-        "zh": "¹¹Li · 弱束缚 · S₂ₙ"
+        "en": "Six lithium isotopes from AME2026; five absolute RMS charge radii match PRC 84, 024307 (2011), Table II. 10Li has negative Sn and no radius datum; do not connect or fill it. 11Li S2n = 369.28(64) keV and rc = 2.482(43) fm. Absolute radii share a reference-radius uncertainty; no covariance or matter radius inferred.",
+        "zh": "AME2026 S₂ₙ 与 2011 文献电荷半径；10Li 中子不束缚且无半径数据。绝对半径共享参考误差，不推断协方差或物质半径。"
       }
     },
     "sm154_r42": {
@@ -575,6 +586,71 @@
       "caution": {
         "en": "AME2026 mass.mas26 line 165; signed negative Qβ− retained. Compare the separately retained NuDat snapshot −15439(641) keV.",
         "zh": "AME2026 mass 第 165 行，保留负 Qβ−；可比较独立保留的 NuDat −15439(641) keV。"
+      }
+    },
+    "li11_charge_radius": {
+      "label": "¹¹Li · RMS charge-radius chain (2011 reference)",
+      "source": "LiveChart_ground_state_charge_radius.csv",
+      "settings": {
+        "N": [
+          3,
+          8
+        ],
+        "Z": [
+          3,
+          3
+        ],
+        "parity": "all",
+        "mode": "scatter",
+        "palette": "viridis",
+        "target": "11Li",
+        "unit": "fm",
+        "observable": "RMS charge radius",
+        "chain_layout": {
+          "x": "A",
+          "extra": [],
+          "plane": "xz",
+          "range": [
+            6,
+            11
+          ]
+        }
+      },
+      "hint": {
+        "en": "Keep X=A, Y=Z=3, Z=RMS charge radius, XZ view, error mode Z only. Values at A=6,7,8,9,11; A=10 stays empty. Narrow the radius range if desired. Set highlight to 9Li,11Li to show the rise; retain fm and marginal errors.",
+        "zh": "X=A、Y=Z=3、Z=均方根电荷半径，XZ 投影，Z 误差棒；A=10 保持缺失。可缩小半径范围。高亮 9Li,11Li 比较增长，保留 fm 与边际误差。"
+      },
+      "caution": {
+        "en": "Li-6,7,8,9,11 radii in the archived IAEA snapshot agree with Nörtershäuser et al. PRC 84, 024307 (2011), Table II. Li-10 has no radius datum. Shared absolute-reference uncertainty; these are charge radii, not matter radii.",
+        "zh": "2011 绝对半径基准，共享参考误差；非物质半径。"
+      }
+    },
+    "li11_halo_region": {
+      "label": "¹¹Li · S₂ₙ regional landscape (H–O)",
+      "source": "AME2026_S2n_scientific_example.csv",
+      "settings": {
+        "N": [
+          2,
+          16
+        ],
+        "Z": [
+          1,
+          8
+        ],
+        "parity": "all",
+        "mode": "scatter",
+        "palette": "viridis",
+        "target": "11Li",
+        "unit": "keV",
+        "observable": "S₂ₙ"
+      },
+      "hint": {
+        "en": "Original wide regional S2n landscape retained. Use all parities, signed linear keV; prefer the two-panel Li chain to see the halo signature.",
+        "zh": "保留原始宽区域 S₂ₙ 图。全部奇偶、线性 keV；观察晕核特征建议双面板锂链。"
+      },
+      "caution": {
+        "en": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement. Regional context; select the lithium-chain example for charge radii and a clearer halo signature.",
+        "zh": "仅有弱束缚不能独立证明晕核。"
       }
     }
   },
