@@ -2379,7 +2379,7 @@
       if(!exampleMode())return;
       const p=presets.get(exampleS.value);
       if(!p){exampleInfo.textContent='';return;}
-      exampleInfo.textContent=(loadedExample?.filename===p.filename&&!loadingExample?readyWord+' · ':'')+p.label+' · '+p.rows+' rows · '+p.unit+' · '+p.note;
+      exampleInfo.textContent=(loadedExample?.filename===p.filename&&!loadingExample?readyWord+' · ':'')+[p.label,p.unit,p.note].filter(Boolean).join(' · ');
     }
     function loadCatalogue(){
       if(cataloguePromise)return cataloguePromise;
