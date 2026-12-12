@@ -230,7 +230,8 @@ button('apply-local',t(37),local,()=>{const d=C.importTable(ta.value,file.files?
 button('clear-local',words('Clear local Studio data','清除本工作台本地数据'),local,()=>{ta.value='';file.value='';localData=null;localRaw='';if(values()==='local'){set('source','ame');return changeSource(true);}});
 const exampleControls=section(localized('Scientific figure examples'),true);
 const examples=[
- ['e2','NuDat3_E2plus_first.csv','⁷⁸Ni · E(2₁⁺) · even–even landscape','hist3d','ee','plasma','78Ni'],
+ ['e2','Literature_E2plus_NuDat3_78Ni_2019.csv','⁷⁸Ni · E(2₁⁺) · even–even landscape','hist3d','ee','plasma','78Ni'],
+ ['e2region','Literature_E2plus_NuDat3_78Ni_2019.csv','⁷⁸Ni · E(2₁⁺) · regional close-up','hist3d','ee','plasma','78Ni'],
  ['sn','NuDat3_neutron_separation_energy.csv','Sₙ · unit-cell columns','hist3d','all','viridis',''],
  ['s2n','NuDat3_two_neutron_separation_energy.csv','S₂ₙ · nuclear-cell map','heat-value','all','viridis',''],
  ['me','NuDat3_ground_state_mass_excess.csv','Mass excess · signed columns','hist3d','all','coolwarm',''],
@@ -247,8 +248,8 @@ button('apply-example-preset',localized('Apply figure example'),exampleControls,
  const ex=examples.find(x=>x[0]===v('examplePreset'));if(!ex)return;
  await optionalCatalogue();const id=(ex[0]==='compare'?'compare:':'example:')+ex[1];if(![...control.source.options].some(o=>o.value===id))throw Error('Example data unavailable');
  resetStyle();set('source',id);await changeSource(true);if(values()!==id||dataset?.selectionId!==id||host.dataset.studioState==='error')return;
- set('mode',ex[3]);set('plane',ex[3].startsWith('heat-')?'xy':'3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('parity',ex[4]);set('palette',ex[5]);set('highlightNuclide',ex[6]);set('magicGuides',ex[0]==='e2');set('zAspect',.70);set('barWidth',.86);
- if(ex[0]==='half')set('zscale','log');if(ex[0]==='e2'){camera={...defaults.camera,az:32,el:30};syncCamera();}
+ set('mode',ex[3]);set('plane',ex[3].startsWith('heat-')?'xy':'3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('parity',ex[4]);set('palette',ex[5]);set('highlightNuclide',ex[6]);set('magicGuides',ex[0].startsWith('e2'));set('zAspect',.70);set('barWidth',.86);
+ if(ex[0]==='half')set('zscale','log');if(ex[0].startsWith('e2')){camera={...defaults.camera,az:32,el:30};syncCamera();if(ex[0]==='e2'){set('xmin',8);set('ymin',8);}else{set('xmin',26);set('xmax',64);set('ymin',18);set('ymax',42);}}
  await refresh();scheduleRender();
 });
 const axes=section(words('Axes, colour and filters','坐标轴、颜色及筛选'),true);
