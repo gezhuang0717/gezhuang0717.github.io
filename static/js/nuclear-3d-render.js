@@ -14,7 +14,7 @@ function build(prep,opt={},width=960,height=560){
  if(!prep.points.length||domains.some(d=>!d)){text(w/2,h/2,opt.emptyText||'No complete points for these axes and filters');return r;}
  const pt=prep.points,axisPair=planeAxes(plane),histAxis=safe(opt.histAxis,0,2,2)|0,binN=safe(opt.bins,2,80,24)|0;
  text(w/2,24,opt.title||'Nuclear Data 3D Studio','center',style.font+2);
- if(['hist1d','heat-count','heat-mean'].includes(mode)){
+ if(['hist1d','heat-count','heat-mean','heat-weighted'].includes(mode)){
   const x0=74,y0=h-86,x1=w-26,y1=48;
   if(mode==='hist1d'){
    const bins=C.bins1D(pt,domains[histAxis],binN,histAxis),max=Math.max(1,...bins.map(b=>b.count));
@@ -25,13 +25,13 @@ function build(prep,opt={},width=960,height=560){
    line([x0,y0],[x1,y0],ink);line([x0,y0],[x0,y1],ink);text((x0+x1)/2,y0+42,unitLabel(histAxis));text(x0-8,y1-10,opt.countLabel||'Count','left');
    r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows';return r;
   }
-  const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),d0=domains[i],d1=domains[j],bins=C.bins2D(pt,domains,binN,binN,[i,j]),metric=mode==='heat-mean'?'mean':'count',cd=C.extent(bins.map(b=>b[metric]));
+  const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),d0=domains[i],d1=domains[j],bins=C.bins2D(pt,domains,binN,binN,[i,j],opt.weightKey||''),metric=mode==='heat-weighted'?'weightedMean':mode==='heat-mean'?'mean':'count',cd=C.extent(bins.map(b=>b[metric]));
   r.bins=bins.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
   const px=x=>x0+C.normalize(x,d0)*(x1-x0),py=y=>y0-C.normalize(y,d1)*(y0-y1);
   bins.forEach((b,n)=>{rect(px(b.x0),py(b.y1),px(b.x1)-px(b.x0)+.2,py(b.y0)-py(b.y1)+.2,C.color(b[metric],cd,style.palette));r.picks.push({x:(px(b.x0)+px(b.x1))/2,y:(py(b.y0)+py(b.y1))/2,bin:r.bins[n]});});
   for(let n=0;n<=4;n++){const x=d0[0]+n*(d0[1]-d0[0])/4,y=d1[0]+n*(d1[1]-d1[0])/4;text(px(x),y0+18,fmt(C.inverse(x,scales[i])));text(x0-7,py(y)+4,fmt(C.inverse(y,scales[j])),'right');}
   rect(x0,y1,x1-x0,y0-y1,'none',ink);text((x0+x1)/2,y0+41,unitLabel(i));text(x0-7,y1-10,unitLabel(j),'left');
-  legend(cd,metric==='mean'?(opt.meanLabel||'Mean')+' '+labels[k]+(units[k]?' ('+units[k]+')':''):opt.countLabel||'Count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements';return r;
+  legend(cd,metric!=='count'?(metric==='weightedMean'?'Weighted mean':opt.meanLabel||'Mean')+' '+labels[k]+(units[k]?' ('+units[k]+')':''):opt.countLabel||'Count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements'+(metric==='weightedMean'?' · Positive finite weights only; no inferred aggregate uncertainty; grey bins have no valid weights':'');return r;
  }
  const histogram=mode==='hist3d',hb=histogram?C.bins2D(pt,domains,binN,binN,[0,1]):[],maxCount=Math.max(1,...hb.map(b=>b.count)),dom=histogram?[domains[0],domains[1],[0,maxCount]]:domains,showPlane=histogram?'3d':plane;
  const P=v=>C.project(v,dom,camera,w,h-48,showPlane),p2=v=>coords(P(v)),axisN=showPlane==='3d'?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]);
