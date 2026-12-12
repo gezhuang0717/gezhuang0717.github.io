@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "30d1ee1d0e1bd8802d50af71b33fecc5b33b3cbd",
-  "release": "20261212-r11.3-2d-annotations",
+  "canonical_source_commit": "197c01e0bf379dae64c21aae194f7d49ae8f2b2c",
+  "release": "20261212-r11.3.1-annotation-whitespace",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "b9f78eb5de4a24f876de853385991b1ec954feb0",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -13,8 +13,8 @@
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "76bb23544883cd1109e1dd0434bb5576f6ba4873",
     "static/js/nuclear-3d-core.js": "94e045745b39ac1ddbe345d22bd3c1b809e595e0",
-    "static/js/nuclear-3d-render.js": "e09ee5e546845257186271ae6b7065f893d5d8f8",
-    "static/js/nuclear-3d-ui.js": "af80a75032d1f5f68500a75b05732e8891bc8a9e",
+    "static/js/nuclear-3d-render.js": "a433889b90e165b24a498a650d62f55a10759f4f",
+    "static/js/nuclear-3d-ui.js": "f1fbf58fe2f39fe46071d20ec2ad260155597604",
     "static/css/nuclear-3d-studio.css": "4ccdb4d1fcdb51061dfaf4121e5d5aa02e07abc9",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -50,10 +50,10 @@
     "tests/nuclear_3d_numerical_audit.test.cjs": "0cf7c981e6f5c0fd647ba90e8f95062be8396b0f",
     "static/data/examples/nudat3/Literature_E2plus_NuDat3_78Ni_2019.csv": "650218d5a0a57104c11dcf98ade57d60893a3ee5",
     "tests/nuclear_3d_landscape.test.cjs": "23f154b3e6af4ef913c631953d8699d16cac3fcc",
-    "tests/nuclear_3d_visual_capture.py": "221905537a6d5382316d32d8d710fa4c57c8bf09",
+    "tests/nuclear_3d_visual_capture.py": "ad0a54408e7b7734d80cfc26590e7df1bbda3bac",
     ".github/workflows/studio-visual-proof.yml": "5f7caa8dd75b3871d2415a557deb5f1eecca168b",
     "static/data/examples/nudat3/NuDat3_E2plus_first.csv": "1e8bf74c0d82301ab89d54d997995a797b5bf9d4",
     "tests/chart_examples.test.cjs": "4c2cdaed70dbe34cfffd30e5cd0ddae980f63f65",
-    "tests/nuclear_3d_annotations.test.cjs": "007ad42d087e363f15ada14dad51a5941f1b4785"
+    "tests/nuclear_3d_annotations.test.cjs": "d33a458f7011a83471c4e5a94e46e50a944d8044"
   }
 }

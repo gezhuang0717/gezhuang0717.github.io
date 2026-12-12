@@ -21,3 +21,16 @@ test('heatmap master marker switch and selected identity; no automatic generic-a
  assert.equal(b.overlayMarks,0);assert.equal(b.magicMarks,0);assert.equal(c.magicGuideCount,0);assert.equal(c.magicMarks,0);assert.ok(a.shapes.some(x=>x.kind==='selectedMark'));assert.ok(b.shapes.some(x=>x.kind==='selectedMark'));
  assert.ok(a.shapes.some(x=>x.kind==='selectedPointLabel'&&x.text.includes('2600')&&x.text.includes('33')));
 });
+
+test('real 78Ni regional 2D chart: selected source value survives every viewport and plane',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const data=C.importTable(fs.readFileSync(path.join(__dirname,'../static/data/examples/nudat3/Literature_E2plus_NuDat3_78Ni_2019.csv'),'utf8'));
+ const key=n=>data.columns.find(c=>c.label===n).key,prep=C.prepare(data.rows,{keys:[key('N'),key('Z'),key('value')],limits:[[26,64],[18,42],[]],parity:'ee'});
+ assert.equal(prep.points.length,144);
+ for(const [w,h] of [[320,560],[850,620],[1440,760]])for(const pair of ['nz','na','za'])for(const mode of ['scatter','heat-value']){
+  const q=C.nuclearPlane(prep,pair),opt={mode,plane:'xy',labels:[...C.nuclearPairs[pair],'E(2₁⁺)'],units:['','','keV'],integerAxes:[true,true,false],binMode:'unit',equalNuclear:true,magicGuides:true,magicPoints:true,nuclideLabels:true,labelValues:true,labelBudget:18,highlightNuclide:'78Ni',font:12,size:2.4,autoMarker:true,palette:'plasma',margin:.03};
+  const s=R.build(q,opt,w,h),bare=R.build(q,{...opt,markersOn:false,magicPoints:false,nuclideLabels:false,highlightLabel:false,tickLabels:false,magicGuideLabels:false},w,h),hit=s.shapes.find(a=>a.kind==='highlight');
+  assert.equal(s.highlightMarks,1);assert.equal(s.magicMarks,32);assert.ok(s.pointLabels>0);assert.ok(hit&&hit.withValue&&hit.text.includes('2600')&&hit.text.includes('33'),w+' '+pair+' '+mode+' highlight missing');
+  assert.equal(s.rendered,bare.rendered);assert.deepEqual(s.bins,bare.bins);assert.deepEqual(s.colourDomain,bare.colourDomain);
+ }
+});

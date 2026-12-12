@@ -52,7 +52,7 @@ program="""({raw,quantity,unit,pair,mode,limits,parity,w,h,before,annotations})=
  const q=C.nuclearPlane(p,pair),opt={mode,plane:mode==='hist3d'?'3d':'xy',histMetric:before?'mean':'value',labels:[...C.nuclearPairs[pair],quantity],units:['','',unit],scales:['linear','linear','linear'],integerAxes:[true,true,false],camera:{az:before?32:-30,el:before?30:22,zoom:1},binMode:'unit',equalNuclear:true,title:before?'Projection · '+quantity+' · source snapshot of experimental nuclear data':quantity,margin:before?.065:.03,zAspect:.70,barWidth:.86,barEdges:true,columnOpacity:.98,autoMarker:!before,size:before?3.8:2.4,opacity:.9,font:12,palette:quantity==='Mass excess'?'coolwarm':quantity.includes('2₁')?'plasma':'viridis',magicGuides:!before&&quantity.includes('2₁'),highlightNuclide:'78Ni',magicPoints:annotations,nuclideLabels:annotations,labelValues:annotations,labelBudget:18,magicGuideLabels:true};
  const scene=R.build(q,opt,w,h),cv=document.querySelector('canvas');cv.width=scene.width;cv.height=scene.height;R.canvas(scene,cv.getContext('2d'));
  const coords=scene.picks.map(p=>[p.x,p.y]),span=coords.length?[Math.max(...coords.map(x=>x[0]))-Math.min(...coords.map(x=>x[0])),Math.max(...coords.map(x=>x[1]))-Math.min(...coords.map(x=>x[1]))]:[0,0];
- return {rows:q.points.length,rendered:scene.rendered,width:scene.width,height:scene.height,span,layout:scene.layout,finite:!(/\\b(?:NaN|Infinity|undefined)\\b/.test(R.svg(scene))),ni:scene.bins.find(b=>b.single_label==='78Ni')||null,highlights:scene.shapes.filter(x=>x.kind==='highlight').length,count:scene.bins.reduce((n,b)=>n+b.count,0),missingHeight:scene.missingHeight,highlightMarks:scene.highlightMarks,magicMarks:scene.magicMarks,pointLabels:scene.pointLabels,magicGuideCount:scene.magicGuideCount};
+ return {rows:q.points.length,rendered:scene.rendered,width:scene.width,height:scene.height,span,layout:scene.layout,finite:!(/\\b(?:NaN|Infinity|undefined)\\b/.test(R.svg(scene))),ni:scene.bins.find(b=>b.single_label==='78Ni')||null,highlights:scene.shapes.filter(x=>x.kind==='highlight').length,count:scene.bins.reduce((n,b)=>n+b.count,0),missingHeight:scene.missingHeight,highlightMarks:scene.highlightMarks,magicMarks:scene.magicMarks,pointLabels:scene.pointLabels,pointValueLabels:scene.pointValueLabels,compactLabels:scene.compactLabels,highlightCaption:scene.shapes.find(x=>x.kind==='highlight')?.text||null,magicGuideCount:scene.magicGuideCount};
 }"""
 def capture(browser,folderjs,case,w,h,before=False):
  stem,ds,pair,mode,limits,parity=case
@@ -65,6 +65,7 @@ def capture(browser,folderjs,case,w,h,before=False):
  assert result["rows"]>0 and result["rendered"]>0 and result["finite"] and not errors,(stem,result,errors)
  if stem.startswith('labels_'):
   assert result['highlightMarks']==1 and result['magicMarks']>0 and result['magicGuideCount']>0 and result['pointLabels']>0,result
+  assert result['highlightCaption'] and '2600' in result['highlightCaption'] and '33' in result['highlightCaption'],result
  if mode=="hist3d":
   assert result["count"]==result["rows"],result
   if ds=="e2" and not before:

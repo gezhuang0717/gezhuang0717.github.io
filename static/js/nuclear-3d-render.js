@@ -111,7 +111,7 @@ function build(prep,opt={},width=960,height=560){
  const w=Math.max(300,width),h=Math.max(340,height,Math.ceil(155+safe(opt.font,9,24,12)*11)),shapes=[],picks=[],bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb';
  const camera=opt.camera||{az:38,el:26,zoom:1},mode=opt.mode||'scatter',plane=opt.plane||'3d',scales=opt.scales||['linear','linear','linear'],labels=opt.labels||['X','Y','Z'],units=opt.units||['','',''];
  const style={palette:opt.palette||'viridis',marker:opt.marker||'circle',opacity:safe(opt.opacity,.1,1,.85),size:safe(opt.size,1,14,3.8),line:safe(opt.line,.3,5,1.3),font:safe(opt.font,9,24,12)};
- const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,wallMarksByPlane:{xy:0,xz:0,yz:0},projectedPoints:0,colourBar:null,axisOrder:[0,1,2],histBase:opt.histBase||'xy',missingHeight:0,magicMarks:0,highlightMarks:0,pointLabels:0,magicGuideCount:0};
+ const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,wallMarksByPlane:{xy:0,xz:0,yz:0},projectedPoints:0,colourBar:null,axisOrder:[0,1,2],histBase:opt.histBase||'xy',missingHeight:0,magicMarks:0,highlightMarks:0,pointLabels:0,pointValueLabels:0,compactLabels:0,magicGuideCount:0};
  let clipped=false;const occupied=[];
  const add=(type,a)=>shapes.push({type,...a,...(clipped&&type!=='text'?{clip:true}:{})});
  const text=(x,y,t,align='center',size=style.font,fill=ink,kind='label',extra={})=>{
@@ -162,9 +162,9 @@ function build(prep,opt={},width=960,height=560){
  const physical2D=(i,j)=>scales[i]==='linear'&&scales[j]==='linear'&&['N','Z','A'].includes(labels[i])&&['N','Z','A'].includes(labels[j])&&labels[i]!==labels[j];
  const magicRow=p=>validNucleus(p.row)&&(magicSet.has(p.row.N)||magicSet.has(p.row.Z));
  const normNuclide=s=>String(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
- const highlightRow=p=>!!opt.highlightNuclide&&normNuclide(p.row.label)===normNuclide(opt.highlightNuclide);
+ const highlightRow=p=>!!normNuclide(opt.highlightNuclide)&&normNuclide(p.row.label)===normNuclide(opt.highlightNuclide);
  const inFrame=q=>{const f=r.layout.frame;return q.x>=f.x&&q.x<=f.x+f.w&&q.y>=f.y&&q.y<=f.y+f.h;};
- const guideColour=opt.dark?'#fbbf24':'#946200';
+ const guideColour=opt.dark?'#fbbf24':'#946200',pendingGuideLabels=[];
  const guide2D=(i,j,d0,d1,project)=>{
   if(!opt.magicGuides||!physical2D(i,j))return;
   const names=[labels[i],labels[j]],was=clipped;clipped=true;
@@ -180,7 +180,7 @@ function build(prep,opt={},width=960,height=560){
     const seg=Math.max(1,Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/9));
     for(let k=0;k<seg;k+=2){const f=k/seg,g=Math.min(1,(k+1)/seg);line([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f],[u.x+(v.x-u.x)*g,u.y+(v.y-u.y)*g],guideColour,.85,.67);Object.assign(shapes.at(-1),{kind:'magicGuideLine',nuclearAxis:name,magic:m});}
     r.magicGuideCount++;
-    if(opt.magicGuideLabels!==false){const q=project((hits[0][0]+hits[1][0])/2,(hits[0][1]+hits[1][1])/2);if(inFrame(q))text(q.x,q.y-3,name+'='+m,'center',Math.max(9,style.font-2),guideColour,'magicGuide',{halo:bg,nuclearAxis:name,magic:m});}
+    if(opt.magicGuideLabels!==false){const q=project((hits[0][0]+hits[1][0])/2,(hits[0][1]+hits[1][1])/2);if(inFrame(q))pendingGuideLabels.push({q,name,m});}
    }
   }
   clipped=was;
@@ -203,17 +203,51 @@ function build(prep,opt={},width=960,height=560){
   // Selection and the explicit highlight get first choice. Limit general labels,
   // keep row/state identity, and never label an aggregate as a source value.
   labelsToPlace.sort((a,b)=>a.priority-b.priority||a.x-b.x||a.y-b.y||String(a.row.id).localeCompare(String(b.row.id)));
-  const f=r.layout.frame,budget=Math.floor(safe(opt.labelBudget,1,80,24));let ordinary=0,important=0;
+  // The actual lattice can be a narrow strip in a square-aspect N-A/Z-A
+  // heatmap. Permit annotations in its surrounding whitespace, not in the
+  // title or colour-bar band. Original point coordinates remain unchanged.
+  const f={x:Math.max(8,pad),y:top+pad,w:w-2*Math.max(8,pad),h:Math.max(20,h-top-legendReserve-2*pad)},budget=Math.floor(safe(opt.labelBudget,1,80,24));r.layout.annotationBounds=f;
+  let ordinary=0,important=0,guidesPlaced=false;
+  const guideLabels=()=>{
+   if(guidesPlaced)return;guidesPlaced=true;
+   for(const {q,name,m} of pendingGuideLabels)for(const dy of [-3,-17,13,27]){
+    if(q.y+dy<f.y+12||q.y+dy>f.y+f.h-5)continue;
+    if(text(q.x,q.y+dy,name+'='+m,'center',Math.max(9,style.font-2),guideColour,'magicGuide',{halo:bg,nuclearAxis:name,magic:m}))break;
+   }
+  };
   for(const q of labelsToPlace){
+   if(q.priority>=2)guideLabels();
    if(q.priority<2?important>=8:ordinary>=budget)continue;
-   const state=q.row.state?' ['+q.row.state+']':'',d=q.point.ds[k],value=opt.labelValues===true?' · '+C.uncertainty(d,opt.labelNotation||'plusminus',opt.labelSigma!==false)+(units[k]?' '+units[k]:''):'',caption=String(q.row.label||q.row.id)+state+value,sz=Math.max(9,style.font-1),ww=textWidth(caption,sz),gap=q.radius+5;
-   for(const [dx,dy,align] of [[gap,-gap,'left'],[-gap,-gap,'right'],[gap,gap+sz,'left'],[-gap,gap+sz,'right'],[0,-gap-4,'center'],[0,gap+sz+4,'center']]){
-    const x=q.x+dx,y=q.y+dy,xl=x-(align==='left'?0:align==='right'?ww:ww/2),xr=xl+ww;
-    if(xl<f.x+2||xr>f.x+f.w-2||y-sz*1.1<f.y||y+sz*.28>f.y+f.h)continue;
-    const kind=q.priority===0?'selectedPointLabel':q.priority===1?'highlight':'nuclideLabel',colour=q.priority<2?'#dc2626':ink;
-    if(text(x,y,caption,align,sz,colour,kind,{halo:bg,rowId:q.row.id})){r.pointLabels++;if(q.priority<2)important++;else ordinary++;break;}
+   const state=q.row.state&&q.row.state!=='coordinate'?' ['+q.row.state+']':'',name=String(q.row.label||q.row.id)+state,d=q.point.ds[k],value=' · '+C.uncertainty(d,opt.labelNotation||'plusminus',opt.labelSigma!==false)+(units[k]?' '+units[k]:''),sz=Math.max(9,style.font-1),gap=q.radius+5;
+   const variants=opt.labelValues===true?[{caption:name+value,withValue:true},{caption:name,withValue:false}]:[{caption:name,withValue:false}];
+   let placed=false;
+   for(const {caption,withValue} of variants){
+    if(placed)break;
+    const ww=textWidth(caption,sz);
+    // Important labels get additional positions; ordinary labels are kept
+    // near the point. A small leader line identifies any displaced record.
+    const offsets=q.priority<2?[gap,gap+16,gap+32,gap+55,gap+85]:[gap,gap+10];
+    for(const g of offsets){
+     if(placed)break;
+     for(const [dx,dy,align] of [[g,-g,'left'],[-g,-g,'right'],[g,g+sz,'left'],[-g,g+sz,'right'],[0,-g-4,'center'],[0,g+sz+4,'center'],[g,0,'left'],[-g,0,'right']]){
+      const x=q.x+dx,y=q.y+dy,xl=x-(align==='left'?0:align==='right'?ww:ww/2),xr=xl+ww;
+      if(xl<f.x+2||xr>f.x+f.w-2||y-sz*1.1<f.y||y+sz*.28>f.y+f.h)continue;
+      const kind=q.priority===0?'selectedPointLabel':q.priority===1?'highlight':'nuclideLabel',colour=q.priority<2?'#dc2626':ink;
+      if(text(x,y,caption,align,sz,colour,kind,{halo:bg,rowId:q.row.id,withValue})){
+       r.pointLabels++;if(withValue)r.pointValueLabels++;else if(opt.labelValues===true)r.compactLabels++;
+       if(q.priority<2)important++;else ordinary++;
+       // Draw the connector below the label text and above the data. The
+       // leader may cross the lattice edge but cannot enter the legend.
+       const labelShape=shapes.pop(),prev=clipped;clipped=false;
+       line([q.x,q.y],[Math.max(xl,Math.min(xr,q.x)),y-sz*.43],colour,q.priority<2?1.0:.55,q.priority<2?.86:.40);
+       Object.assign(shapes.at(-1),{kind:'labelLeader',rowId:q.row.id});shapes.push(labelShape);clipped=prev;
+       placed=true;break;
+      }
+     }
+    }
    }
   }
+  guideLabels();
   clipped=was;
  };
  if(mode==='hist1d'||mode.startsWith('heat-')){
