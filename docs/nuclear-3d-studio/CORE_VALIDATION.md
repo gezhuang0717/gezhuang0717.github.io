@@ -16,3 +16,5 @@ Ten sequential implementation stages were assembled and their pure JavaScript ch
 Independent complete-core replay: 48 assertions passed.
 
 Reference interfaces: https://www.nndc.bnl.gov/nudat3/guide/ ; https://www-nds.iaea.org/relnsd/vcharthtml/VChartHTML.html .
+
+Additional import and XLSX verification: 3 complete core regression replays; 201 assertions passed. The new default is ±. Mixed-unit value columns are split; inline and separate conflicting uncertainties are rejected. This validates the ZIP container and CRCs, not an external spreadsheet application's rendering.

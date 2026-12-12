@@ -9,5 +9,23 @@ test('05 rotation and all three projections',()=>{const d=[[0,2],[0,2],[0,2]],c=
 test('06 observed complete grid only; chain gaps are not bridged',()=>{const p=C.prepare(dataset().rows,{keys:['c0','c1','c2']}).points;assert.equal(C.mesh(p).length,1);assert.equal(C.mesh(p.slice(0,3)).length,0);assert.equal(C.segments(p).length,2);});
 test('07 conservation of histogram counts and binned means in all projections',()=>{const p=C.prepare(dataset().rows,{keys:['c0','c1','c2']});for(const axes of [[0,1],[0,2],[1,2]]){const bins=C.bins2D(p.points,p.domains,2,2,axes);assert.equal(bins.reduce((s,b)=>s+b.count,0),4);assert.ok(bins.every(b=>Number.isFinite(b.mean)));}assert.equal(C.bins1D(p.points,p.domains[2]).reduce((s,b)=>s+b.count,0),4);});
 test('08 palettes, missing color',()=>{for(const k of Object.keys(C.palettes))assert.match(C.color(.5,[0,1],k),/^#[0-9a-f]{6}$/);assert.equal(C.color(null,[0,1]),'#9ca3af');});
-test('09 nearest visible point and both scientific uncertainty forms',()=>{assert.equal(C.uncertainty(C.datum(-91525.979,.096)),'-91525.979(96)');assert.equal(C.uncertainty(C.datum(2,null),'plusminus'),'2 ± ?');assert.equal(C.nearest([{x:1,y:2}],100,100),null);});
+test('09 nearest visible point and both scientific uncertainty forms',()=>{assert.equal(C.uncertainty(C.datum(-91525.979,.096),'parentheses'),'-91525.979(96)');assert.equal(C.uncertainty(C.datum(2,null),'plusminus'),'2 ± ?');assert.equal(C.nearest([{x:1,y:2}],100,100),null);});
 test('10 exact raw export and safe settings',()=>{const p=C.prepare(dataset().rows,{keys:['c0','c1','c2']});const before=JSON.stringify(p);assert.match(C.exportPoints(p,['Z','N','ME'],['','','keV'],['linear','linear','linear']),/-91525\.979/);assert.equal(JSON.stringify(p),before);assert.equal(C.validatedSettings({camera:{zoom:99}},[]).camera.zoom,5);assert.match(C.delimited(['a'],[['=2+2']]),/'=2\+2/);});
+
+test('11 default plus/minus, raw source flags, unknown and conflicting uncertainty',()=>{
+ assert.equal(C.uncertainty(C.datum(-57147.859,240.01)),'-57147.859 ± 240.01');
+ assert.equal(C.measurement('8.123(45)').s,.045);assert.equal(C.measurement('1.23(4)e-5').s,4e-7);
+ assert.equal(C.measurement('12#34','0.1#').v,12.34);assert.equal(C.measurement('12#34','0.1#').sigmaEstimated,true);
+ assert.equal(C.measurement('8.123(45)','0.046'),null);
+ const d=C.importTable('Z,N,value,sigma,unit\n50,66,8.123,0.045,keV\n50,67,0.1,0.02,MeV');
+ assert.equal(d.columns.filter(c=>c.key.startsWith('c2u')).length,2);
+ assert.equal(d.rows[0].values.c2u0.s,.045);assert.equal(d.rows[0].values.c2u1,null);
+});
+test('12 XLSX ZIP structure and numeric/string/boolean cell integrity',()=>{
+ const data=C.xlsx([['Z','ME','literal','flag','中文'],[50,-91525.979,'=1+1',true,'核素']]);
+ const v=new DataView(data.buffer);assert.equal(v.getUint32(0,true),0x04034b50);assert.equal(v.getUint32(data.length-22,true),0x06054b50);
+ assert.equal(v.getUint16(data.length-12,true),5);
+ assert.equal(C.crc32(Uint8Array.from([49,50,51,52,53,54,55,56,57])),0xcbf43926);
+ let p=0,files=0;while(v.getUint32(p,true)===0x04034b50){const crc=v.getUint32(p+14,true),n=v.getUint32(p+18,true),nl=v.getUint16(p+26,true),ex=v.getUint16(p+28,true),start=p+30+nl+ex;assert.equal(C.crc32(data.slice(start,start+n)),crc);p=start+n;files++;}
+ assert.equal(files,5);
+});
