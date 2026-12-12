@@ -243,7 +243,7 @@ if(chainCanvas){
  const chainNames={g:'Fit plot',e:'Error bars',r:'Residual panel',l:'Chain lines',b:'Uncertainty bands','+':'Zoom in','-':'Zoom out',home:'Fit plot',arrowleft:'Pan left',arrowright:'Pan right',arrowup:'Pan up',arrowdown:'Pan down'};
  const chainKeys=Object.entries(chainNames).map(([k,n])=>[k,n,pretty(k)]);
  const chainDispatch=k=>{const map={g:'[data-plot=fit]',e:'[name=nc-err]',r:'[name=nc-residual]',l:'[name=nc-lines]',b:'[name=nc-band]'};if(map[k])return click(map[k]);const key=({home:'Home',arrowleft:'ArrowLeft',arrowright:'ArrowRight',arrowup:'ArrowUp',arrowdown:'ArrowDown'})[k]||k;chainCanvas.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));};
- const chainKeyboard=touchKeys(chainMobile,chainKeys,chainDispatch);chainKeyboard.attach(chainCanvas);
+ const chainKeyboard=touchKeys(chainMobile,chainKeys,chainDispatch);chainKeyboard.attach(chainCanvas);chainKeyboard.attach(root.querySelector('canvas.nc-residual'));
  chainCanvas.addEventListener('keydown',e=>{const k=keyOf(e);if(['g','e','r','l','b'].includes(k)){e.preventDefault();chainDispatch(k);}});
 }
 function restoreStyle(style){

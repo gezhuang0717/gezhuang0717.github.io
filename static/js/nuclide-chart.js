@@ -2004,6 +2004,11 @@
     const f = k => { const unit = k === 'BE/A' ? 'MeV_per_nucleon' : 'MeV'; return [k+'_'+unit, 'd'+k+'_'+unit, k+'_flag', ...info(k)]; };
     return ['mass_evaluation','state_evaluation','state_label','state_id','Z', 'N', 'A', 'El', 'ME_keV', 'dME_keV', 'ME_flag', ...info('ME'), ...['BE/A', 'Sn', 'S2n', 'Sp', 'S2p', 'Qbeta-', 'QEC', 'Qalpha', 'D3n', 'D3p', 'dVpn'].flatMap(f), ...Object.keys(window.ZGMassSurface.filters).flatMap(f), ...window.ZGMassSurface.quantities.filter(k=>k.startsWith('q')&&!['qbm','qec','qa'].includes(k)).flatMap(f), ...['BE','d2n','d2p','d5n','d5p','wig'].flatMap(f), 'T1/2', 'Jpi', 'decay_modes', 'discovery_year', 'isomers', 'discovery_year_display', 'discovery_year_display_source', ...(src !== 'ame' ? ['ME_keV_'+src, 'beta2_'+src, ...info('ME_'+src)] : [])];
   };
+  const importedExportHead=['imported_value','imported_sigma','imported_unit','imported_state','imported_value_extrapolated','imported_label','imported_reference','imported_record_count'];
+  const importedExportRow=r=>{
+    const k=key(r[0],r[1]),u=USER.selectedByCoordinate?.get(k),n=USER.byCoordinate?.get(k)?.length||0;
+    return u?[u.inputValue,u.inputSigma??'',u.inputUnit,u.state||'',!!u.estimated,u.label||USER.typed?.label||'',USER.typed?.reference||'',n]:['','','','','','','',n];
+  };
   root.querySelector("[name=nc-line-width]").onchange = () => { draw(); drawPlot(); drawResidual(); };
   function exportColorKey(){
     const m=MODES[mode],E=window.ZGChartExport;
@@ -2060,11 +2065,6 @@
     }
     return o;
   }, "chart-of-nuclides-"+EDITION.year, 6);
-  const importedExportHead=['imported_value','imported_sigma','imported_unit','imported_state','imported_value_extrapolated','imported_label','imported_reference','imported_record_count'];
-  const importedExportRow=r=>{
-    const k=key(r[0],r[1]),u=USER.selectedByCoordinate?.get(k),n=USER.byCoordinate?.get(k)?.length||0;
-    return u?[u.inputValue,u.inputSigma??'',u.inputUnit,u.state||'',!!u.estimated,u.label||USER.typed?.label||'',USER.typed?.reference||'',n]:['','','','','','','',n];
-  };
   root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity","nz_gate_enabled","gate_N_min","gate_N_max","gate_Z_min","gate_Z_max",...importedExportHead], allRows().filter(pass).map(r=>[...csvRow(r),mode,r.importOnly?'':chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.importOnly?'imported_only':r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1,nzGate.enabled,nzGate.nMin??"",nzGate.nMax??"",nzGate.zMin??"",nzGate.zMax??"",...importedExportRow(r)]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
   root.querySelector("[data-nc=video]").onclick = e => {
     const b = e.currentTarget, tour = [rows.find(r => r[0] === 50 && r[1] === 50), rows.find(r => r[0] === 55 && r[1] === 78), rows.find(r => r[0] === 82 && r[1] === 126)].filter(r=>r&&gateAllows(r[0],r[1]));
