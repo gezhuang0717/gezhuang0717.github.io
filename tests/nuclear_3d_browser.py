@@ -507,6 +507,18 @@ with sync_playwright() as pw:
                 page.wait_for_function("(q)=>{const e=document.querySelector('[data-studio-projection=\"0-'+q+'\"]');return e&&+e.dataset.highlightMarks===1&&+e.dataset.magicMarks>0&&+e.dataset.pointLabels>0;}",arg=q,timeout=30000)
                 side.screenshot(path=str(evdir/(stem+"_markers_"+q+".png")),animations="disabled")
             baseline_n=studio.get_attribute("data-studio-points")
+            # Names, values and uncertainty have separate non-destructive switches.
+            old=revision(studio);loc("labelValues").uncheck();ready(page,144,source=example_id,after=old)
+            assert all(studio.locator("[data-studio-projection='0-"+q+"']").get_attribute("data-point-value-labels")=="0" for q in ["xy","xz","yz"])
+            old=revision(studio);loc("labelValues").check();ready(page,144,source=example_id,after=old)
+            assert all(int(studio.locator("[data-studio-projection='0-"+q+"']").get_attribute("data-point-value-labels"))>0 for q in ["xy","xz","yz"])
+            old=revision(studio);loc("labelUncertainty").uncheck();ready(page,144,source=example_id,after=old)
+            assert studio.get_attribute("data-studio-points")==baseline_n
+            old=revision(studio);loc("labelNames").uncheck();ready(page,144,source=example_id,after=old)
+            assert int(studio.locator("[data-studio-projection='0-xy']").get_attribute("data-point-value-labels"))>0
+            saved_labels=receipt(page,action("save-settings"))
+            assert b"labelNames" in saved_labels and b"labelUncertainty" in saved_labels
+            loc("labelNames").check();old=revision(studio);loc("labelUncertainty").check();ready(page,144,source=example_id,after=old)
             old=revision(studio);loc("labels-xy").uncheck();ready(page,144,source=example_id,after=old)
             assert studio.locator("[data-studio-projection='0-xy']").get_attribute("data-point-labels")=="0"
             assert int(studio.locator("[data-studio-projection='0-xz']").get_attribute("data-point-labels"))>0
