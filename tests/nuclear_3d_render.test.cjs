@@ -51,3 +51,21 @@ test('large fonts and long translated titles have space on narrow phones',()=>{
   for(let i=0;i<s.textBoxes.length;i++)for(let j=i+1;j<s.textBoxes.length;j++)assert.ok(!R.overlaps(s.textBoxes[i],s.textBoxes[j],0),JSON.stringify({mode,font,a:s.textBoxes[i],b:s.textBoxes[j]}));
  }
 });
+
+test('lattice towers, counts, tiles and stems; explicit height statistics and offsets',()=>{
+ const d=C.importTable('Z,N,value,sigma,w\n50,66,-2,0.1,1\n50,66,2,0.2,3\n51,67,0,0.3,-1\n52,68,4,0.4,2'),p=C.prepare(d.rows,{keys:['c1','c0','c2']});
+ const before=JSON.stringify(p),modes=['hist3d-stat','lattice-bars','lattice-count','lattice-tiles','lattice-stems'];
+ for(let pass=0;pass<3;pass++)for(const [w,h] of [[320,440],[390,520],[940,660]])for(const mode of modes)for(const metric of ['unique','count','mean','weightedMean','median','min','max','std','sum']){
+   const s=R.build(p,{...opts,mode,plane:'3d',binGrid:'unit',heightMetric:metric,weightKey:'c4',barWidth:88,topMarkers:true,projectionPlanes:['xy','xz','yz'],projectionGap:15+pass*10,projectionSide:pass%2?'upper':'lower',errorMode:'xyz'},w,h);
+   assert.equal(s.bins.reduce((n,b)=>n+b.count,0),4);assert.equal(s.bins.length,3);assert.ok(s.bins.every(b=>b.x1-b.x0===1&&b.y1-b.y0===1));assert.doesNotMatch(R.svg(s,2400),/\b(?:NaN|Infinity|undefined)\b/);
+   if(mode!=='lattice-tiles'){assert.equal(s.projectionSpecs.length,3);assert.ok(Object.values(s.projectionCounts).every(x=>x>=0&&x<=3));assert.equal(s.heightMetric,mode==='lattice-count'?'count':metric);}
+   if(metric==='unique'&&['lattice-bars','lattice-stems'].includes(mode)){assert.equal(s.bins.find(b=>b.count===2).height_value,null);assert.equal(s.bins.find(b=>b.count===1&&b.mean===0).height_value,0);assert.equal(s.bins.find(b=>b.mean===4).height_sigma,.4);}
+ }
+ assert.equal(JSON.stringify(p),before);
+ const signed=R.build(p,{...opts,mode:'lattice-bars',heightMetric:'min'},900,600);assert.equal(signed.heightBaseline,0);assert.ok(signed.bins.some(b=>b.height_value===-2));
+ const log=C.prepare(d.rows,{keys:['c1','c0','c2'],scales:['linear','linear','log']});const logScene=R.build(log,{...opts,mode:'lattice-bars',heightMetric:'unique',scales:['linear','linear','log']});assert.ok(logScene.heightBaseline>0);assert.doesNotMatch(R.svg(logScene),/NaN|Infinity/);
+ const bad=R.build(p,{...opts,mode:'lattice-bars',scales:['log','linear','linear']});assert.equal(bad.rendered,0);assert.match(bad.note,/linear axes/);
+ const shadow=R.build(p,{...opts,mode:'scatter',points:false,projectionPlanes:['xy','xz','yz'],projectionGap:20},900,600);
+ assert.equal(Object.values(shadow.projectionCounts).reduce((a,b)=>a+b,0),12);assert.ok(shadow.picks.every(q=>q.projection));assert.equal(JSON.stringify(p),before);
+ assert.deepEqual(R.integerTicks([65.5,68.5],4,true),[66,67,68]);
+});
