@@ -385,14 +385,50 @@ function applyClassGate(prep,map,selection='all'){
  const points=prep.points.filter(p=>selection==='missing'?!finite(p.colour):classIndex(p.colour,map.edges)===Number(selection));
  return {...prep,points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),colourDomain:map.domain,excluded:{...prep.excluded,colourClass:prep.points.length-points.length}};
 }
+
+// Coordinate views are independent of the chosen X/Y/Z display axes. They
+// preserve the already selected record cohort and never fabricate a nuclide.
+const nuclearPairs={nz:['N','Z'],na:['N','A'],za:['Z','A']};
+function nuclearPlane(prep,pair,scale='linear'){
+ const axes=nuclearPairs[pair];if(!axes)throw Error('Unknown nuclear plane');
+ const points=[];let excluded=0;
+ for(const p of prep.points){
+  const row=p.row,N=row.N,Z=row.Z,A=row.A;
+  if(!Number.isSafeInteger(N)||!Number.isSafeInteger(Z)||!Number.isSafeInteger(A)||N<0||Z<0||A<1||A!==N+Z){excluded++;continue;}
+  const a=row[axes[0]],b=row[axes[1]],z=p.ds[2];
+  points.push({...p,raw:[a,b,p.raw[2]],v:[a,b,p.v[2]],ds:[datum(a,0,false,false,'Exact nuclear coordinate'),datum(b,0,false,false,'Exact nuclear coordinate'),z]});
+ }
+ return {...prep,points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),excluded:{...prep.excluded,nuclearCoordinates:excluded},coordinatePair:axes.slice(),planeExcluded:excluded};
+}
+const histogramMetrics={count:'Count',mean:'Mean',weightedMean:'Weighted mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation',sum:'Sum'};
+function histogramHeight(bins,metric='count'){
+ if(!Object.hasOwn(histogramMetrics,metric))throw Error('Unknown histogram statistic');
+ const finiteBins=bins.filter(b=>finite(b[metric])),values=finiteBins.map(b=>b[metric]);let lo=0,hi=0;
+ for(const x of values){lo=Math.min(lo,x);hi=Math.max(hi,x);}
+ // Zero is a real height; a singleton standard deviation or missing weight is not.
+ const domain=lo===hi?[0,1]:[lo,hi];
+ return {metric,domain,colourDomain:metric==='count'?domain:extent(values),missing:bins.length-finiteBins.length,valid:finiteBins.length};
+}
+function reorderPrepared(prep,order){
+ if(order.length!==3||new Set(order).size!==3||order.some(i=>![0,1,2].includes(i)))throw Error('Invalid axis order');
+ return {...prep,domains:order.map(i=>prep.domains[i]),points:prep.points.map(p=>({...p,raw:order.map(i=>p.raw[i]),v:order.map(i=>p.v[i]),ds:order.map(i=>p.ds[i])}))};
+}
+function wallPosition(domains,plane,offset=0){
+ const normal={xy:2,xz:1,yz:0}[plane];if(normal===undefined)throw Error('Unknown wall plane');
+ const d=domains[normal];return d[0]-(d[1]-d[0])*Math.max(0,Math.min(.25,finite(offset)?offset:0));
+}
+function wallDomains(domains,planes,offset){
+ const out=domains.map(d=>d.slice());for(const q of enabledPlanes(planes)){const i={xy:2,xz:1,yz:0}[q];out[i][0]=wallPosition(domains,q,offset);}return out;
+}
+
 function enabledPlanes(list){return ['xy','xz','yz'].filter(k=>Array.isArray(list)&&list.includes(k));}
-function projectToPlane(v,domains,plane){
- const normal={xy:2,xz:1,yz:0}[plane];if(normal===undefined)return null;const p=v.slice();p[normal]=domains[normal][0];return p;
+function projectToPlane(v,domains,plane,offset=0){
+ const normal={xy:2,xz:1,yz:0}[plane];if(normal===undefined)return null;const p=v.slice();p[normal]=wallPosition(domains,plane,offset);return p;
 }
 // Allow only explicitly public dataset IDs in a popup. Private rows stay in their original tab.
 function publicStudioSource(id){return typeof id==='string'&&(/^(ame|states)$/.test(id)||/^model:[A-Za-z0-9_-]{1,48}$/.test(id)||/^(example|compare):[A-Za-z0-9_]+\.csv$/.test(id));}
 function sanitizePopupSettings(settings){
- const out=Object.create(null),safeKey=/^(?:source|edition|[xyz](?:scale|min|max)?|colour|sizecol|weight|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|side-(?:xy|xz|yz)|class(?:Method|Count|Edges|Min|Max|Selection)|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax)$/;
+ const out=Object.create(null),safeKey=/^(?:source|edition|[xyz](?:scale|min|max)?|colour|sizecol|weight|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|side-(?:xy|xz|yz)|mark-(?:3d|walls|xy|xz|yz)|binMode|margin|titleVisible|heatOverlay|histMetric|histBase|sideMode|sideBasis|sideLegend|wallOffset|wallOpacity|wallPoints|histTiles|histMarkers|exportView|class(?:Method|Count|Edges|Min|Max|Selection)|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax)$/;
  for(const [k,v] of Object.entries(settings||{}))if(safeKey.test(k)&&v!=null&&['string','number','boolean'].includes(typeof v)&&String(v).length<=256)out[k]=String(v);
  const privateSource=!publicStudioSource(out.source);
  if(privateSource){for(const k of Object.keys(out))if(!['edition','notation','showSigma','mode','plane','palette','marker','font','size','opacity','line','width','ratio','dark'].includes(k)&&!k.startsWith('wall-')&&!k.startsWith('side-'))delete out[k];out.source='ame';}
@@ -406,5 +442,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
