@@ -1,0 +1,6 @@
+# Interactive legend for nuclide-chain plots / 核素链图交互图例
+
+- Each computed AME, imported, hybrid, isomer and model series receives a checkbox. Unchecking changes display only, including lines, markers, uncertainties, and residuals. The scientific source selection, underlying values and axis limits remain unchanged. Hidden series can be restored from the same controls. Show all / hide all operate on current series. The PNG export includes visible curves and visible canvas legend; the CSV retains every scientifically selected row and adds `series_visible` (separate from geometric `visible_in_axis`). Hybrid revised curves still use their reference inputs. Legend state persists across redraws during the page session; persistent settings restore not implemented. Numeric colourbar ranges and 3D overlays are separate controls and are not changed here.
+- 各核素链数据系列可独立勾选或取消勾选；仅改变显示，不删除原始数据或改变分析筛选、数值、坐标范围。曲线、数据点、误差棒、不确定度带及残差同步隐藏。全部显示与全部隐藏仅作用于当前系列。PNG 遵循当前显示，CSV 保留全部已选科研数据并新增 series_visible 字段。隐藏参比曲线不改变混合计算的参比来源。页面会话内保留显示状态，暂未实现跨会话恢复。连续色标及三维覆盖层为独立控制项。
+
+Validation: full JavaScript syntax parsing and seven behavioral checks on the actual helper executed before committing; the Node regression file is included. Full browser execution, mobile layout, and deployment remain unverified. Main branch is unchanged pending review.
