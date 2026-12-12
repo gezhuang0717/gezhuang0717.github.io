@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "eeb1986a9ec40cab052d8becaa53da8d69c1c6a9",
+  "canonical_source_commit": "c97290ad27196c14b8aced5b1bc6a29b569fd63a",
   "release": "20261212-r11.2-guidance-portable",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "b9f78eb5de4a24f876de853385991b1ec954feb0",
@@ -52,6 +52,7 @@
     "tests/nuclear_3d_landscape.test.cjs": "68601ee6b093af126c9bde50d5a24606908f7226",
     "tests/nuclear_3d_visual_capture.py": "7874e7a33edec741a5557c47a876e02a2be3b38c",
     ".github/workflows/studio-visual-proof.yml": "5f7caa8dd75b3871d2415a557deb5f1eecca168b",
-    "static/data/examples/nudat3/NuDat3_E2plus_first.csv": "1e8bf74c0d82301ab89d54d997995a797b5bf9d4"
+    "static/data/examples/nudat3/NuDat3_E2plus_first.csv": "1e8bf74c0d82301ab89d54d997995a797b5bf9d4",
+    "tests/chart_examples.test.cjs": "4c2cdaed70dbe34cfffd30e5cd0ddae980f63f65"
   }
 }
