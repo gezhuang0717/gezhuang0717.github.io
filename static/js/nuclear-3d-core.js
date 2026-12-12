@@ -49,7 +49,7 @@ function importTable(text,source='Local table'){
   const label=t.header[i],k=names[i],sigma=names.findIndex(n=>n===k+'_sigma'||n===k+'_uncertainty'||(k==='value'&&['sigma','uncertainty'].includes(n)));
   const inferred=(/\[([^\]]+)\]\s*$/.exec(label)||/\((keV|MeV|u|s|fm|b|μN|µN)\)\s*$/.exec(label)||[])[1]||'';
   if(!t.rows.some(r=>measurement(r[i],sigma<0?null:r[sigma])!==null))continue;
-  if((k==='value'||k==='sigma'||k==='uncertainty')&&unitSet.length>1){
+  if((k==='value'||k==='sigma'||k==='uncertainty')&&(unitSet.length>1||unitSet.length===1&&t.rows.some(r=>!r[unitIndex].trim()))){
    for(const [j,unit] of unitSet.entries())cols.push({key:'c'+i+'u'+j,label:label+' ['+unit+']',unit,i,sigma,onlyUnit:unit});
    if(t.rows.some(r=>!r[unitIndex].trim()))cols.push({key:'c'+i+'uunknown',label:label+' [unit unknown]',unit:'',i,sigma,onlyUnit:''});
   }else cols.push({key:'c'+i,label,unit:inferred||((k==='value'||k==='sigma'||k==='uncertainty')&&unitSet.length===1?unitSet[0]:''),i,sigma});
@@ -212,11 +212,31 @@ function joinReference(data,reference,obsKey,refKey,scale=1,refLabel='Evaluated 
  });
  return {...data,columns:[...data.columns,{key:'reference_value',label:refLabel,unit:obs.unit},{key:'source_minus_reference',label:'Source − '+refLabel,unit:obs.unit}],rows,comparison:{matched,ambiguous,unmatched}};
 }
-function exportRows(prepared,keys,units,scales){
- const headers=['source','id','nuclide','Z','N','A','state','reference',...['x','y','z'].flatMap(a=>[a+'_column',a+'_unit',a+'_scale',a+'_value',a+'_sigma',a+'_value_extrapolated',a+'_sigma_extrapolated',a+'_uncertainty_basis']), 'colour_value'];
- return [headers,...prepared.points.map(p=>[p.row.source,p.row.id,p.row.label,p.row.Z,p.row.N,p.row.A,p.row.state,p.row.reference||'',...p.ds.flatMap((d,i)=>[keys[i],units[i],scales[i],d.v,d.s,d.estimated,d.sigmaEstimated,d.basis]),p.colour])];
+/* Export scientific values independently of camera, notation and plot style.
+   A source token carries the prefix "raw:" so it stays text, without an
+   executable formula or spreadsheet numeric coercion. Empty means unavailable.
+   Auxiliary variables retain unknown/invalid values, not substituted zeroes. */
+function exportRows(prepared,keys,units,scales,context={}){
+ const axes=['x','y','z'],aux=['colour','weight','marker_size'];
+ const token=x=>x==null||x===''?null:'raw:'+String(x);
+ const headers=['source','id','nuclide','Z','N','A','state','reference',...axes.flatMap(a=>[a+'_column',a+'_unit',a+'_scale',a+'_value',a+'_sigma',a+'_value_extrapolated',a+'_sigma_extrapolated',a+'_uncertainty_basis']), 'colour_value',
+   'catalogue_state_id','panel',...axes.flatMap(a=>[a+'_raw_value_token',a+'_raw_sigma_token']),
+   'colour_column','colour_unit','colour_sigma','colour_value_extrapolated','colour_sigma_extrapolated','colour_uncertainty_basis',
+   'weight_column','weight_unit','weight_value','weight_status',
+   'marker_size_column','marker_size_unit','marker_size_value'];
+ return [headers,...prepared.points.map(p=>{
+   const colour=context.colour||{},weight=context.weight||{},size=context.marker_size||{};
+   const cd=colour.key?field(p.row,colour.key):null,wd=weight.key?field(p.row,weight.key):null,sd=size.key?field(p.row,size.key):null;
+   const wv=weight.key?wd?.v??null:1;
+   const wstatus=!weight.key?'unit_weight':!finite(wv)?'missing':wv<=0?'nonpositive_excluded':'positive';
+   return [p.row.source,p.row.id,p.row.label,p.row.Z,p.row.N,p.row.A,p.row.state,p.row.reference||'',...p.ds.flatMap((d,i)=>[keys[i],units[i],scales[i],d.v,d.s,d.estimated,d.sigmaEstimated,d.basis]),p.colour,
+      p.row.catalogueState||'',context.panel??null,...p.ds.flatMap(d=>[token(d.rawV),token(d.rawS)]),
+      colour.label||'',colour.unit||'',cd?.s??null,cd?.estimated??null,cd?.sigmaEstimated??null,cd?.basis||'',
+      weight.label||'Unit weight',weight.unit||'',wv,wstatus,
+      size.label||'Fixed size',size.unit||'',sd?.v??null];
+ })];
 }
-function exportPoints(prepared,keys,units,scales,sep=','){const [head,...rows]=exportRows(prepared,keys,units,scales);return delimited(head,rows,sep);}
+function exportPoints(prepared,keys,units,scales,sep=',',context={}){const [head,...rows]=exportRows(prepared,keys,units,scales,context);return delimited(head,rows,sep);}
 function utf8(s){
  if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(s);
  const a=encodeURIComponent(s),out=[];for(let i=0;i<a.length;i++){if(a[i]==='%'){out.push(parseInt(a.slice(i+1,i+3),16));i+=2;}else out.push(a.charCodeAt(i));}return Uint8Array.from(out);

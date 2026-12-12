@@ -50,3 +50,22 @@ test('15 exact state-aware source comparison, no invented uncertainty',()=>{
  assert.equal(d.rows[0].values.delta.s,null);assert.equal(d.rows[0].values.externalSigma.v,641);
  assert.equal(d.counts.invalidState,1);assert.equal(d.counts.unmatched,1);
 });
+
+test('16 scientific exports preserve weights, marker size, raw tokens, and missing auxiliaries',()=>{
+ const d=C.importTable('Z,N,value,sigma,w,size\n50,66,-2.000,0.10,1,7\n50,67,0.00,0.00,0,\n51,68,4.0,0.3,,5');
+ const p=C.prepare(d.rows,{keys:['c0','c1','c2'],colourKey:'c2'}),context={panel:2,colour:{key:'c2',label:'value',unit:'keV'},weight:{key:'c4',label:'w',unit:'counts'},marker_size:{key:'c5',label:'size',unit:'fm'}};
+ const original=JSON.stringify(p),[head,...rows]=C.exportRows(p,['Z','N','ME'],['','','keV'],['linear','linear','linear'],context);
+ const q=rows.map(r=>Object.fromEntries(head.map((k,i)=>[k,r[i]])));
+ assert.equal(q[0].z_value,-2);assert.equal(q[0].z_raw_value_token,'raw:-2.000');assert.equal(q[0].z_raw_sigma_token,'raw:0.10');
+ assert.equal(q[0].colour_sigma,.1);assert.equal(q[0].weight_value,1);assert.equal(q[0].weight_status,'positive');
+ assert.equal(q[0].marker_size_value,7);assert.equal(q[0].panel,2);assert.equal(q[1].weight_status,'nonpositive_excluded');
+ assert.equal(q[1].marker_size_value,null);assert.equal(q[2].weight_status,'missing');assert.equal(q[2].weight_value,null);
+ assert.equal(JSON.stringify(p),original);assert.equal(new Set(head).size,head.length);
+ assert.match(C.exportPoints(p,['Z','N','ME'],['','','keV'],['linear','linear','linear'],'\t',context),/raw:-2\.000/);
+ assert.equal(C.exportRows(p,['Z','N','ME'],['','','keV'],['linear','linear','linear'])[1][head.indexOf('weight_status')],'unit_weight');
+});
+test('17 an unknown unit cannot be treated as the only known unit',()=>{
+ const d=C.importTable('Z,N,value,sigma,unit\n50,66,8.123,0.045,keV\n50,67,0.1,0.02,');
+ assert.equal(d.rows[0].values.c2u0.v,8.123);assert.equal(d.rows[1].values.c2u0,null);
+ assert.equal(d.rows[1].values.c2uunknown.v,.1);assert.equal(d.rows[0].values.c2uunknown,null);
+});

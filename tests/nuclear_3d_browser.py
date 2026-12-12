@@ -112,6 +112,10 @@ with sync_playwright() as pw:
                 assert root.get_attribute("data-uncertainty-notation")=="plusminus"
             before=list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))
             assert len(before)==3
+            assert [float(row['weight_value']) for row in before]==[1,3,-1],before
+            assert [row['weight_status'] for row in before]==['positive','positive','nonpositive_excluded'],before
+            assert all(row['weight_column']=='w' and row['panel']=='1' for row in before),before
+            assert before[0]['z_raw_value_token']=='raw:-2',before[0]
             loc("mode").select_option("hist3d")
             page.wait_for_function("document.querySelector('[data-nc-studio]').dataset.studioMode==='hist3d'")
             loc("mode").select_option("scatter")
