@@ -92,6 +92,39 @@ with sync_playwright() as pw:
             chart.locator("[data-model-series="+model+"]").check()
             page.wait_for_function("n=>{const p=document.querySelector('canvas.nc-plot:not(.nc-residual)');return p?.dataset.selectedNuclide===n&&p.dataset.selectedAmePoint==='true'&&Number(p.dataset.modelPoints)>0}",arg=name,timeout=60000)
             before=plot.evaluate("(e)=>({...e.dataset})")
+            # Exercise three reversible cycles on the actual value/residual table.
+            chart.locator("[name=nc-residual]").check()
+            table=chart.locator(".nc-point-table")
+            table.evaluate("(e)=>e.open=true")
+            panel=table.locator("[data-nc-point-panel]")
+            panel.select_option("both")
+            table.locator("[name=nc-pt-all]").check()
+            value=table.locator('tr[data-point-panel="value"] [data-series-id="ame"]').first
+            residual=table.locator('tr[data-point-panel="residual"] [data-series-id="'+model+'"]').first
+            value.wait_for();residual.wait_for()
+            with page.expect_download(timeout=30000) as raw:chart.locator("[data-nc=pcsv]").click()
+            raw_rows=list(csv.DictReader(io.StringIO(Path(raw.value.path()).read_text(encoding="utf-8-sig"))))
+            for iteration in range(3):
+                chart.locator("[data-nc-global-notation]").select_option("plusminus")
+                assert " ± " in value.inner_text() and " ± " in residual.inner_text()
+                chart.locator("[data-nc-global-show]").uncheck()
+                assert " ± " not in value.inner_text() and " ± " not in residual.inner_text()
+                chart.locator("[data-nc-reset-display]").click()
+                assert "(" in value.inner_text() and "(" in residual.inner_text()
+                panel.select_option("residual")
+                assert table.locator('tr[data-point-panel="value"]').count()==0
+                assert table.locator('tr[data-point-panel="residual"]').count()>0
+                panel.select_option("both")
+            with page.expect_download(timeout=30000) as checked:chart.locator("[data-nc=pcsv]").click()
+            checked_rows=list(csv.DictReader(io.StringIO(Path(checked.value.path()).read_text(encoding="utf-8-sig"))))
+            assert raw_rows==checked_rows,"Table/format switches changed numerical CSV"
+            panel.select_option("residual")
+            chart.locator("[name=nc-residual]").uncheck()
+            assert table.locator('tbody tr').count()==0,"Stale residual rows"
+            panel.select_option("value")
+            table.locator("[name=nc-pt-all]").uncheck()
+            table.evaluate("(e)=>e.open=false")
+            print("PASS three value/residual/format cycles with identical CSV",name,width,flush=True)
             with page.expect_download(timeout=30000) as ev:chart.locator("[data-nc=pcsv]").click()
             data=ev.value
             assert data.failure() is None
