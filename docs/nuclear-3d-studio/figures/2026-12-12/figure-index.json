@@ -1,0 +1,603 @@
+{
+  "schema": "studio-publication-figures-v1",
+  "date": "2026-12-12",
+  "source_commit": "e5d5b76b28ec816a120558134f8f158f66fc681d",
+  "source_files": [
+    {
+      "path": "static/js/nuclear-3d-core.js",
+      "git_blob_sha1": "3552ec4e95510ca285b39264e052649ed32e3a9c"
+    },
+    {
+      "path": "static/js/nuclear-3d-render.js",
+      "git_blob_sha1": "9d1a4ac896cb580c2be8ecbfc4c9a520436c5bbc"
+    },
+    {
+      "path": "static/data/examples/nudat3/scientific-presets.json",
+      "git_blob_sha1": "956d1031cd09a47747b904c48eabb4748e6330c0"
+    },
+    {
+      "path": "tools/build_studio_publication_figures.cjs",
+      "git_blob_sha1": "07a9cd281cd53ab62d343dfe61191fde7fa75fac"
+    }
+  ],
+  "scientific_presets": 15,
+  "figure_count": 32,
+  "figure_kind": "Source-derived editable vector SVG; not screenshots or publisher artwork",
+  "entries": [
+    {
+      "id": "ni78_nature",
+      "label": "⁷⁸Ni · Nature paper · E(2₁⁺)",
+      "source": "static/data/examples/nudat3/Literature_E2plus_NuDat3_78Ni_2019.csv",
+      "source_blob_sha1": "650218d5a0a57104c11dcf98ade57d60893a3ee5",
+      "rows": 144,
+      "target": "78Ni",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": 2600,
+      "sigma": 33,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "ni78_nature_3d.svg",
+        "ni78_nature_composite.svg"
+      ],
+      "note": "Proposed first 2+ excitation; Nature 569, 53–58 (2019), doi:10.1038/s41586-019-1155-x."
+    },
+    {
+      "id": "sn100_s2n",
+      "label": "¹⁰⁰Sn · two-neutron separation S₂ₙ",
+      "source": "static/data/examples/nudat3/AME2026_S2n_scientific_example.csv",
+      "source_blob_sha1": "a1ae28a609be6f2b59e8b58510027bd94ad71adb",
+      "rows": 117,
+      "target": "100Sn",
+      "state": "g",
+      "catalogue_state": "50-50-0",
+      "value": 32291,
+      "sigma": 557,
+      "value_extrapolated": true,
+      "sigma_extrapolated": true,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "sn100_s2n_3d.svg",
+        "sn100_s2n_composite.svg"
+      ],
+      "note": "AME2026 evaluated S₂ₙ; both value and uncertainty extrapolated (#). N=Z=50 shell region."
+    },
+    {
+      "id": "ag94_isomer",
+      "label": "⁹⁴Ag · first long-lived isomer Eₓ",
+      "source": "static/data/examples/nudat3/NUBASE2026_first_long_lived_isomer.csv",
+      "source_blob_sha1": "d09691609992a07ea07c4ba5a2f8b9c63de825a8",
+      "rows": 176,
+      "target": "94Ag",
+      "state": "m",
+      "catalogue_state": "47-47-1",
+      "value": 1350,
+      "sigma": 400,
+      "value_extrapolated": true,
+      "sigma_extrapolated": true,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "ag94_isomer_3d.svg",
+        "ag94_isomer_composite.svg"
+      ],
+      "note": "Source m, index 1, tentative (7+), 484(5) ms. Eₓ extrapolated. Explicit m/index 1 with finite unqualified nonestimated T1/2 ≥100 ns."
+    },
+    {
+      "id": "cu78_mu",
+      "label": "⁷⁸Cu · magnetic moment μ",
+      "source": "static/data/examples/nudat3/LiveChart_ground_state_magnetic_moment.csv",
+      "source_blob_sha1": "a969f85de5983a0039e595119e68484677a7a1e7",
+      "rows": 143,
+      "target": "78Cu",
+      "state": "g",
+      "catalogue_state": "29-49-0",
+      "value": 0.238,
+      "sigma": 0.003,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "μN",
+      "scenario": false,
+      "files": [
+        "cu78_mu_3d.svg",
+        "cu78_mu_composite.svg"
+      ],
+      "note": "IAEA LiveChart source ground-state label; Jπ alternatives (4− 5− 6−), not a new spin assignment."
+    },
+    {
+      "id": "sn132_radius",
+      "label": "¹³²Sn · RMS charge radius",
+      "source": "static/data/examples/nudat3/LiveChart_ground_state_charge_radius.csv",
+      "source_blob_sha1": "92a0f2ae64c0b400855eecb0a114633d6c6a1621",
+      "rows": 196,
+      "target": "132Sn",
+      "state": "g",
+      "catalogue_state": "50-82-0",
+      "value": 4.7093,
+      "sigma": 0.0076,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "fm",
+      "scenario": false,
+      "files": [
+        "sn132_radius_3d.svg",
+        "sn132_radius_composite.svg"
+      ],
+      "note": "Absolute RMS radii, not isotope shifts; saved property snapshot, marginal uncertainties."
+    },
+    {
+      "id": "pb208_shell",
+      "label": "²⁰⁸Pb · N=126 shell closure · S₂ₙ",
+      "source": "static/data/examples/nudat3/AME2026_S2n_scientific_example.csv",
+      "source_blob_sha1": "a1ae28a609be6f2b59e8b58510027bd94ad71adb",
+      "rows": 127,
+      "target": "208Pb",
+      "state": "g",
+      "catalogue_state": "82-126-0",
+      "value": 14105.66,
+      "sigma": 0.11,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "pb208_shell_3d.svg",
+        "pb208_shell_composite.svg"
+      ],
+      "note": "AME2026 shell-region landscape; evaluated values and flags."
+    },
+    {
+      "id": "li11_halo",
+      "label": "¹¹Li · weak binding · S₂ₙ",
+      "source": "static/data/examples/nudat3/AME2026_S2n_scientific_example.csv",
+      "source_blob_sha1": "a1ae28a609be6f2b59e8b58510027bd94ad71adb",
+      "rows": 82,
+      "target": "11Li",
+      "state": "g",
+      "catalogue_state": "3-8-0",
+      "value": 369.28,
+      "sigma": 0.64,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "li11_halo_3d.svg",
+        "li11_halo_composite.svg"
+      ],
+      "note": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement."
+    },
+    {
+      "id": "sm154_r42",
+      "label": "¹⁵⁴Sm · collective structure · R₄₂",
+      "source": "static/data/examples/nudat3/NuDat3_R42_energy_ratio.csv",
+      "source_blob_sha1": "4343967ad5dd29c1adb36afc9ae9477912cf5697",
+      "rows": 143,
+      "target": "154Sm",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": 3.254619972920555,
+      "sigma": 0.0006531684132076703,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "1",
+      "scenario": false,
+      "files": [
+        "sm154_r42_3d.svg",
+        "sm154_r42_composite.svg"
+      ],
+      "note": "NuDat snapshot E(4₁⁺)/E(2₁⁺), dimensionless."
+    },
+    {
+      "id": "u238_qa",
+      "label": "²³⁸U · α-decay Q value",
+      "source": "static/data/examples/nudat3/NuDat3_Q_alpha.csv",
+      "source_blob_sha1": "2b813d03b367181cf82928128f1894a4718b3b95",
+      "rows": 117,
+      "target": "238U",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": 4269.8581,
+      "sigma": 2.1157,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "u238_qa_3d.svg",
+        "u238_qa_composite.svg"
+      ],
+      "note": "NuDat snapshot; not a half-life prediction."
+    },
+    {
+      "id": "fe56_bea",
+      "label": "⁵⁶Fe · binding energy per nucleon",
+      "source": "static/data/examples/nudat3/NuDat3_binding_energy_per_nucleon.csv",
+      "source_blob_sha1": "d454b3b2e067d271e07a23fdb43df393b6b4e74a",
+      "rows": 136,
+      "target": "56Fe",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": 8790.3563,
+      "sigma": 0.0048,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV/nucleon",
+      "scenario": false,
+      "files": [
+        "fe56_bea_3d.svg",
+        "fe56_bea_composite.svg"
+      ],
+      "note": "NuDat snapshot; no claim that 56Fe is the global maximum."
+    },
+    {
+      "id": "al22_qbeta",
+      "label": "²²Al · signed Q(β⁻)",
+      "source": "static/data/examples/nudat3/NuDat3_Q_beta_minus.csv",
+      "source_blob_sha1": "891ef7b4dc83a2c2a96dcf9e8d40cb9e603b981c",
+      "rows": 217,
+      "target": "22Al",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": -15439,
+      "sigma": 641,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "al22_qbeta_3d.svg",
+        "al22_qbeta_composite.svg"
+      ],
+      "note": "NuDat December 9 snapshot only; not AME2026. Preserve negative Q."
+    },
+    {
+      "id": "ag96_states",
+      "label": "⁹⁶ᵐAg · resolved ground and isomer masses",
+      "source": "static/data/examples/nudat3/JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv",
+      "source_blob_sha1": "34e63c2c8eb81d8e9cc0b97821d1079d8097fa6c",
+      "rows": 4,
+      "target": "96mAg",
+      "state": "m",
+      "catalogue_state": "",
+      "value": -64541.7,
+      "sigma": 1.5,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": false,
+      "files": [
+        "ag96_states_3d.svg",
+        "ag96_states_composite.svg"
+      ],
+      "note": "JYFLTRAP published 95–97Ag masses; ground and isomer remain separate."
+    },
+    {
+      "id": "sm154_beta2",
+      "label": "¹⁵⁴Sm · quadrupole deformation β₂",
+      "source": "static/data/examples/nudat3/NuDat3_quadrupole_deformation_beta2.csv",
+      "source_blob_sha1": "86a7a6f1dea17aa9c5f43a0eb19b38ae0aa4a928",
+      "rows": 95,
+      "target": "154Sm",
+      "state": "coordinate",
+      "catalogue_state": "",
+      "value": 0.3392718503151871,
+      "sigma": 0.0030863868036651847,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "1",
+      "scenario": false,
+      "files": [
+        "sm154_beta2_3d.svg",
+        "sm154_beta2_composite.svg"
+      ],
+      "note": "NuDat deformation snapshot; preserve sign and original units."
+    },
+    {
+      "id": "sn100_s2n_user",
+      "label": "¹⁰⁰Sn · S₂ₙ · user-defined scenario (not measured)",
+      "source": "static/data/examples/nudat3/UserScenario_100Sn_S2n.csv",
+      "source_blob_sha1": "11c81dd07b153134f8cf898d3558dd913c69a60e",
+      "rows": 117,
+      "target": "100Sn",
+      "state": "g",
+      "catalogue_state": "50-50-0",
+      "value": 32100,
+      "sigma": 32,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": true,
+      "files": [
+        "sn100_s2n_user_3d.svg",
+        "sn100_s2n_user_composite.svg",
+        "sn100_s2n_user_comparison.svg"
+      ],
+      "note": "User-defined hypothetical input: 32291# ± 557# → 32100 ± 32 keV; Δ = -191 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment."
+    },
+    {
+      "id": "ag94_isomer_user",
+      "label": "⁹⁴ᵐAg · Eₓ · user-defined scenario (not measured)",
+      "source": "static/data/examples/nudat3/UserScenario_94mAg_Ex.csv",
+      "source_blob_sha1": "822b14edcc9ff23983b50131488dfa1c9c8e5fcd",
+      "rows": 176,
+      "target": "94Ag",
+      "state": "m",
+      "catalogue_state": "47-47-1",
+      "value": 950,
+      "sigma": 45,
+      "value_extrapolated": false,
+      "sigma_extrapolated": false,
+      "unit": "keV",
+      "scenario": true,
+      "files": [
+        "ag94_isomer_user_3d.svg",
+        "ag94_isomer_user_composite.svg",
+        "ag94_isomer_user_comparison.svg"
+      ],
+      "note": "User-defined hypothetical input: 1350# ± 400# → 950 ± 45 keV; Δ = -400 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment. Source state m/index 1, tentative (7+), T1/2 = 484(5) ms; state identity unchanged."
+    }
+  ],
+  "figures": [
+    {
+      "preset_id": "ni78_nature",
+      "name": "ni78_nature_3d.svg",
+      "git_blob_sha1": "6076ed36507e06c072b8120b75c91307d0613bbb",
+      "bytes": 167639,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "ni78_nature",
+      "name": "ni78_nature_composite.svg",
+      "git_blob_sha1": "d0de7e67e9fd8fe3a4a6b3a8e6d7ded929d467c9",
+      "bytes": 293887,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sn100_s2n",
+      "name": "sn100_s2n_3d.svg",
+      "git_blob_sha1": "c3d82b9db74858d7a3e4729776fbd9b82d872075",
+      "bytes": 137256,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "sn100_s2n",
+      "name": "sn100_s2n_composite.svg",
+      "git_blob_sha1": "557915323f63b8ea7f5d0a05c29bafd8e0ee9b20",
+      "bytes": 235546,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "ag94_isomer",
+      "name": "ag94_isomer_3d.svg",
+      "git_blob_sha1": "a7373fc6e40eeb234001783b1bda29ffec1e4ce5",
+      "bytes": 193850,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "ag94_isomer",
+      "name": "ag94_isomer_composite.svg",
+      "git_blob_sha1": "89175ad53987060963853767ed50ab2e44b3d0a7",
+      "bytes": 315901,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "cu78_mu",
+      "name": "cu78_mu_3d.svg",
+      "git_blob_sha1": "60df17b88c6339dfa3e0e08bfe4b7c235a95d7c3",
+      "bytes": 163507,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "cu78_mu",
+      "name": "cu78_mu_composite.svg",
+      "git_blob_sha1": "fc801c60e5f26ea4553fcfd229bad4b2bb3103d8",
+      "bytes": 278614,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sn132_radius",
+      "name": "sn132_radius_3d.svg",
+      "git_blob_sha1": "0b6b256a4d41ac67704f01d9ccbdbc8439e19c08",
+      "bytes": 215906,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "sn132_radius",
+      "name": "sn132_radius_composite.svg",
+      "git_blob_sha1": "3053e34221e165cf0f04a7269d095a1d14f21d5c",
+      "bytes": 350776,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "pb208_shell",
+      "name": "pb208_shell_3d.svg",
+      "git_blob_sha1": "36e6343618551ca66d6e2bc5f535cbca684cb7c3",
+      "bytes": 147723,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "pb208_shell",
+      "name": "pb208_shell_composite.svg",
+      "git_blob_sha1": "a3eea5a077d4fc6c472418ba73dcb39b7f595dea",
+      "bytes": 245878,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "li11_halo",
+      "name": "li11_halo_3d.svg",
+      "git_blob_sha1": "8348dace166706aee3c28ffa63e156a966bef7e2",
+      "bytes": 29817,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "li11_halo",
+      "name": "li11_halo_composite.svg",
+      "git_blob_sha1": "e5d83de20c051121e6ab684b54d2eac7dffe93e3",
+      "bytes": 118939,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sm154_r42",
+      "name": "sm154_r42_3d.svg",
+      "git_blob_sha1": "5770a672dc5a43f339e26f68f30b6b21c332c677",
+      "bytes": 161109,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "sm154_r42",
+      "name": "sm154_r42_composite.svg",
+      "git_blob_sha1": "bef9391e329e5e7633840478b41dc2e749dfadde",
+      "bytes": 259517,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "u238_qa",
+      "name": "u238_qa_3d.svg",
+      "git_blob_sha1": "96663e3163a61883b70308bcc4f47a59e2ec3d3f",
+      "bytes": 137722,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "u238_qa",
+      "name": "u238_qa_composite.svg",
+      "git_blob_sha1": "7a3b8013eec71ea2bf09fa88fb40be568ad443d2",
+      "bytes": 229513,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "fe56_bea",
+      "name": "fe56_bea_3d.svg",
+      "git_blob_sha1": "ad2b62752c9d30ef38760d91a08aa1f3e7ca1154",
+      "bytes": 159514,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "fe56_bea",
+      "name": "fe56_bea_composite.svg",
+      "git_blob_sha1": "2de247bc63c91f3e8a8c8bb02116fd577e31044c",
+      "bytes": 281385,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "al22_qbeta",
+      "name": "al22_qbeta_3d.svg",
+      "git_blob_sha1": "212d4def9b1b1e620ff811f63a9613483d468944",
+      "bytes": 238246,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "al22_qbeta",
+      "name": "al22_qbeta_composite.svg",
+      "git_blob_sha1": "d6ff434e9849ce4a8cd136559d3dd414178de13a",
+      "bytes": 393780,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "ag96_states",
+      "name": "ag96_states_3d.svg",
+      "git_blob_sha1": "416fbec413198e13b96f255f48f6e51fba491b5e",
+      "bytes": 19293,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "ag96_states",
+      "name": "ag96_states_composite.svg",
+      "git_blob_sha1": "acaa869814a0d4e06b56ddca059b0145e354ee52",
+      "bytes": 59949,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sm154_beta2",
+      "name": "sm154_beta2_3d.svg",
+      "git_blob_sha1": "f5703eefa3fb36fb13d2d80930fccdeb48190f1b",
+      "bytes": 114003,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "sm154_beta2",
+      "name": "sm154_beta2_composite.svg",
+      "git_blob_sha1": "f4d7f08f4cda959fd75b1e23e2d60936ef853c52",
+      "bytes": 195130,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sn100_s2n_user",
+      "name": "sn100_s2n_user_3d.svg",
+      "git_blob_sha1": "09a47a2870cd49c25c208d6136e69ddb7b720c70",
+      "bytes": 139487,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "sn100_s2n_user",
+      "name": "sn100_s2n_user_composite.svg",
+      "git_blob_sha1": "2990441df64cd92b25949fbd35fbdb8a051d94ed",
+      "bytes": 241568,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "sn100_s2n_user",
+      "name": "sn100_s2n_user_comparison.svg",
+      "git_blob_sha1": "118ff8d5c61fda384547a4ac4136c1ff83adf530",
+      "bytes": 6141,
+      "format": "SVG",
+      "kind": "evaluated-versus-hypothetical uncertainty comparison"
+    },
+    {
+      "preset_id": "ag94_isomer_user",
+      "name": "ag94_isomer_user_3d.svg",
+      "git_blob_sha1": "560e824080028ee594b76a824a7ceeb52480c792",
+      "bytes": 196267,
+      "format": "SVG",
+      "kind": "individual 3D vector figure"
+    },
+    {
+      "preset_id": "ag94_isomer_user",
+      "name": "ag94_isomer_user_composite.svg",
+      "git_blob_sha1": "5a9e78105bc3b75c0360d19911d4644a7dc5b0d0",
+      "bytes": 323478,
+      "format": "SVG",
+      "kind": "four-panel vector figure"
+    },
+    {
+      "preset_id": "ag94_isomer_user",
+      "name": "ag94_isomer_user_comparison.svg",
+      "git_blob_sha1": "5f8da15b6396da7e2f18df47cad860466a2b1460",
+      "bytes": 6064,
+      "format": "SVG",
+      "kind": "evaluated-versus-hypothetical uncertainty comparison"
+    }
+  ]
+}
