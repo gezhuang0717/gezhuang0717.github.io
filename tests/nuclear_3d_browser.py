@@ -464,8 +464,8 @@ with sync_playwright() as pw:
             action("apply-example-preset").click()
             ready(page,144,source=example_id,mode="hist3d",plane="3d",after=old)
             assert loc("histMetric").input_value()=="value"
-            for k,expected in [("x","N"),("y","Z"),("z","value")]:
-                assert loc(k).locator("option:checked").text_content().split(" [")[0]==expected
+            for k,expected in [("x","N"),("y","Z"),("z","E(2₁⁺) [keV]")]:
+                assert loc(k).locator("option:checked").text_content()==expected, (k,expected,loc(k).locator("option:checked").text_content())
             rows=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
             ni=next(r for r in rows if r.get("single_label")=="78Ni")
             assert float(ni["height"])==2600 and float(ni["height_sigma"])==33,ni
