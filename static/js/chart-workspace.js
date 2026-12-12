@@ -87,7 +87,7 @@ function commandForText(commands,text){
  const k=normalizeShortcut(text);if(!k)return null;
  return commands.find(c=>[c.key,...(c.aliases||[])].some(x=>normalizeShortcut(x)===k))||commands.find(c=>normalizeShortcut(c.id)===k||normalizeShortcut(c.label)===k)||null;
 }
-function tapRecognizer(delay=420,radius=34,maxMove=12){
+function tapRecognizer(delay=500,radius=34,maxMove=12){
  const active=new Map();let last=null,multi=false;
  const start=(id,x,y,t)=>{if(active.has(id))return;active.set(id,{x,y,t,moved:false});if(active.size>1){multi=true;last=null;}};
  const move=(id,x,y)=>{const a=active.get(id);if(a&&Math.hypot(x-a.x,y-a.y)>maxMove)a.moved=true;};
@@ -105,11 +105,11 @@ function bindShortcutSurface(el,open){
  if(!el||el.dataset.shortcutSurface==='true')return;
  el.dataset.shortcutSurface='true';
  const taps=tapRecognizer();let blockUntil=-Infinity,lastTouch=-Infinity;
- const now=()=>host.performance.now(),touch=e=>e.pointerType==='touch'||e.pointerType==='pen';
- el.addEventListener('pointerdown',e=>{if(touch(e))taps.start(e.pointerId,e.clientX,e.clientY,now());},true);
+ const now=()=>host.performance.now(),eventTime=e=>Number.isFinite(e.timeStamp)?e.timeStamp:now(),touch=e=>e.pointerType==='touch'||e.pointerType==='pen';
+ el.addEventListener('pointerdown',e=>{if(touch(e))taps.start(e.pointerId,e.clientX,e.clientY,eventTime(e));},true);
  el.addEventListener('pointermove',e=>{if(touch(e))taps.move(e.pointerId,e.clientX,e.clientY);},true);
- el.addEventListener('pointerup',e=>{if(!touch(e))return;const t=now();lastTouch=t;if(taps.end(e.pointerId,e.clientX,e.clientY,t)){e.zgShortcutTap=true;blockUntil=t+600;e.preventDefault();open();}},true);
- const cancel=e=>{if(touch(e))taps.end(e.pointerId,e.clientX,e.clientY,now(),true);};
+ el.addEventListener('pointerup',e=>{if(!touch(e))return;const t=now();lastTouch=t;if(taps.end(e.pointerId,e.clientX,e.clientY,eventTime(e))){e.zgShortcutTap=true;blockUntil=t+600;e.preventDefault();open();}},true);
+ const cancel=e=>{if(touch(e))taps.end(e.pointerId,e.clientX,e.clientY,eventTime(e),true);};
  el.addEventListener('pointercancel',cancel,true);el.addEventListener('lostpointercapture',cancel,true);
  el.addEventListener('click',e=>{if(now()<blockUntil&&e.detail>0){e.preventDefault();e.stopImmediatePropagation();}},true);
  el.addEventListener('dblclick',e=>{e.preventDefault();if(now()-lastTouch>700){blockUntil=now()+600;open();}},true);
@@ -134,7 +134,7 @@ function makeShortcutMenu(doc,parent,scope,title,commands){
  close.type=go.type='button';close.onclick=()=>closeShortcutDialog(dialog);field.dataset.plotShortcutInput=scope;configureShortcutField(field);field.placeholder=loc[0];field.setAttribute('aria-label',loc[0]);go.dataset.plotShortcutGo=scope;result.setAttribute('role','status');
  head.append(h,close);line.append(field,go);dialog.append(head,hint,line,result,list);parent.append(dialog);
  let previous=null;
- const run=c=>{if(!c||typeof c.run!=='function')return false;closeShortcutDialog(dialog);c.run();return true;};
+ const run=c=>{if(!c||typeof c.run!=='function')return false;closeShortcutDialog(dialog);try{const p=c.run();if(p?.catch)p.catch(e=>{openDialog(dialog,field);result.textContent=String(e?.message||e);});return true;}catch(e){openDialog(dialog,field);result.textContent=String(e?.message||e);return false;}};
  function render(){
   const raw=field.value.trim(),term=normalizeShortcut(raw),exact=commandForText(commands,raw);result.textContent='';list.replaceChildren();
   for(const c of commands){if(term&&c!==exact&&!String(c.label+' '+c.key+' '+c.id).toLowerCase().includes(term))continue;
@@ -221,7 +221,7 @@ for(const [id,value] of Object.entries(quantity))actions[id]=()=>change(named("n
 const dialog=mk("dialog",null,"nc-workspace-dialog"),head=mk("header"),title=mk("h3",t("palette")),field=mk("input"),list=mk("div",null,"nc-workspace-results");
 configureShortcutField(field);field.dataset.plotShortcutInput="chart";field.placeholder=aux[0];field.setAttribute("aria-label",aux[0]);dialog.dataset.plotShortcutDialog="chart";
 const closeDialog=()=>{if(dialog.open&&typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");};
-const loc=mobileLabels(doc.documentElement.lang),go=btn(loc[2],()=>submitChart()),inputRow=mk("div",null,"nc-shortcut-input-row"),hint=mk("p",loc[1],"zg-small");go.dataset.plotShortcutGo="chart";inputRow.append(field,go);const close=btn(aux[1],closeDialog);head.append(title,close);dialog.append(head,hint,inputRow,list);root.append(dialog);
+const loc=mobileLabels(doc.documentElement.lang),go=btn(loc[2],()=>submitChart()),inputRow=mk("div",null,"nc-shortcut-input-row"),hint=mk("p",loc[1],"zg-small");go.dataset.plotShortcutGo="chart";inputRow.append(field,go);const commandStatus=mk("p","","zg-small");commandStatus.setAttribute("role","status");const close=btn(aux[1],closeDialog);head.append(title,close);dialog.append(head,hint,inputRow,commandStatus,list);root.append(dialog);
 let previous=null;
 function run(id){status.textContent="";return actions[id]?actions[id]():unavailable();}
 const pretty=k=>k.split("+").map(v=>({shift:"Shift",arrowleft:"←",arrowright:"→",arrowup:"↑",arrowdown:"↓",home:"Home"}[v]||v.toUpperCase())).join("+");
@@ -235,9 +235,9 @@ function render(){
  }
 }
 const chartCommands=keys.map(([key,id])=>({key,id,label:t(id)}));
-function submitChart(){const exact=commandForText(chartCommands,field.value);if(exact){closeDialog();run(exact.id);return;}const matches=list.querySelectorAll("button");if(matches.length===1)matches[0].click();else status.textContent=loc[4];}
+function submitChart(){const exact=commandForText(chartCommands,field.value);if(exact){closeDialog();run(exact.id);return;}const matches=list.querySelectorAll("button");if(matches.length===1)matches[0].click();else commandStatus.textContent=loc[4];}
 function palette(help=false){
- previous=doc.activeElement;title.textContent=t(help?"help":"palette");field.value="";render();
+ previous=doc.activeElement;title.textContent=t(help?"help":"palette");field.value="";commandStatus.textContent="";render();
  openDialog(dialog,field);
 }
 actions.palette=()=>palette(false);actions.help=()=>palette(true);
