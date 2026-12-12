@@ -447,7 +447,7 @@ function exportBins(){
  const rem=[0,1,2].find(i=>!axes.includes(i));
  const head=[...new Set(bins.flatMap(b=>Object.keys(b)).filter(k=>!['sum','scaledWeight','weightScale'].includes(k)))];
  if(bins.some(b=>Object.hasOwn(b,'sum'))&&!head.includes('sum'))head.push('sum');
- const meta=['source','plot_mode','projection','view','x_column','y_column','z_column','weight_column','base_x_column','base_y_column','base_x_unit','base_y_unit','aggregate_column','aggregate_unit','height_statistic'];
+ const meta=['source','plot_mode','projection','view','x_column','y_column','z_column','weight_column','base_x_column','base_y_column','base_x_unit','base_y_unit','aggregate_column','aggregate_unit','display_height_statistic'];
  save(new Blob([C.delimited([...meta,...head],bins.map(b=>[sourceLabel(),scene.mode,scene.plane,view,...labels,v('weight')?label(v('weight')):'unit weight',labels[axes[0]],axes.length>1?labels[axes[1]]:'',units[axes[0]],axes.length>1?units[axes[1]]:'',axes.length===2?labels[rem]:'',axes.length===2?units[rem]:'',scene.histMetric||'',...head.map(k=>b[k]??null)]))],{type:'text/csv;charset=utf-8'}),'bins-'+view+'.csv');
 }
 function exportBarOnly(format){

@@ -189,7 +189,7 @@ function build(prep,opt={},width=960,height=560){
 function standaloneColourBar(meta,vertical=false){
  if(!meta?.domain||meta.domain.length!==2||!meta.domain.every(finite)||meta.domain[0]>=meta.domain[1])throw Error('No defined colour scale for this plot');
  const {domain,title,integer,palette,dark}=meta,w=vertical?320:640,h=vertical?620:180,bg=dark?'#101827':'#ffffff',ink=dark?'#f1f5f9':'#202c3c',shapes=[],ticks=C.axisTicks(domain,'linear',!!integer,5);
- const rect=(x,y,width,height,fill)=>shapes.push({type:'rect',x,y,width,height,fill,stroke:'none'}),line=(a,b)=>shapes.push({type:'line',a,b,stroke:ink,sw:1}),text=(x,y,text,align='center',size=14)=>shapes.push({type:'text',x,y,text,align,size,fill:ink});
+ const occupied=[];const rect=(x,y,width,height,fill)=>shapes.push({type:'rect',x,y,width,height,fill,stroke:'none'}),line=(a,b)=>shapes.push({type:'line',a,b,stroke:ink,sw:1}),text=(x,y,text,align='center',size=14)=>{const tw=textWidth(text,size);x=Math.max(8+(align==='left'?0:tw/2),Math.min(w-8-(align==='left'?tw:tw/2),x));const box={x0:x-(align==='left'?0:tw/2),x1:x+(align==='left'?tw:tw/2),y0:y-size*1.1,y1:y+size*.28};if(box.x0<0||box.x1>w||box.y0<0||box.y1>h||occupied.some(p=>p.x0<box.x1+3&&p.x1>box.x0-3&&p.y0<box.y1+2&&p.y1>box.y0-2))return;occupied.push(box);shapes.push({type:'text',x,y,text,align,size,fill:ink,bounds:box});};
  rect(0,0,w,h,bg);wrapText(title,w-32,15,3).forEach((s,i)=>text(w/2,24+i*20,s,'center',15));
  const x=vertical?70:55,y=vertical?100:98,length=vertical?460:530,thick=vertical?35:18;
  for(let i=0;i<128;i++){const f=i/127,clr=C.color(domain[0]+(domain[1]-domain[0])*f,domain,palette);if(vertical)rect(x,y+length-(i+1)*length/128,thick,length/128+.2,clr);else rect(x+i*length/128,y,length/128+.2,thick,clr);}

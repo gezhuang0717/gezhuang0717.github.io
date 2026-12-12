@@ -203,7 +203,9 @@ with sync_playwright() as pw:
                 assert float(scale_rows[0]["value"])<=float(scale_rows[-1]["value"])
                 loc("legend").check()
                 page.wait_for_function("()=>document.querySelector('[data-studio-canvas=\"0\"]').dataset.colourBarVisible==='true'",polling=100)
-            signed=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+            signed_text=receipt(page,action("bins-csv")).decode("utf-8-sig")
+            signed_reader=csv.DictReader(io.StringIO(signed_text));signed=list(signed_reader)
+            assert len(signed_reader.fieldnames)==len(set(signed_reader.fieldnames)),signed_reader.fieldnames
             assert sum(int(x["count"]) for x in signed)==3
             assert len([x for x in signed if x["height"]==""])==1
             assert abs(float(next(x for x in signed if x["count"]=="2")["height"])-1)<1e-12
