@@ -465,8 +465,16 @@
   const backgroundOn=()=>root.querySelector('[name=nc-mass-background]')?.checked!==false;
   const missingOn=()=>root.querySelector('[name=nc-missing-boxes]')?.checked!==false;
   const dripOn=()=>root.querySelector('[name=nc-drip-master]')?.checked!==false;
-  const pass = r => gateAllows(r[0],r[1]) && (r.mo ? filt === "all" : FILTERS[filt][1](r)) && CL.parityOk(r[0], zpar) && CL.parityOk(r[1], npar);
-  const allRows = () => src === "ame" ? rows : rows.concat(extraRows);
+  const pass = r => gateAllows(r[0],r[1]) && ((r.mo||r.importOnly) ? filt === "all" : FILTERS[filt][1](r)) && CL.parityOk(r[0], zpar) && CL.parityOk(r[1], npar);
+  let ownOnlyCache={map:null,model:null,size:-1,rows:[]};
+  function ownOnlyRows(){
+    if(mode!=='mine')return [];
+    if(ownOnlyCache.map!==USER.map||ownOnlyCache.model!==extraRows||ownOnlyCache.size!==M.size){
+      ownOnlyCache={map:USER.map,model:extraRows,size:M.size,rows:CP.importedOnlyRows(USER.map,M,new Set(extraRows.map(r=>key(r[0],r[1]))),z=>EL.find(e=>e[0]===z)?.[1])};
+    }
+    return ownOnlyCache.rows;
+  }
+  const allRows = () => (src === "ame" ? rows : rows.concat(extraRows)).concat(ownOnlyRows());
   function chartCoverageClass(r){
       const m=MODES[mode];
       // Match the actual chart renderer: model-only cells in discrete modes are placeholders.
@@ -545,7 +553,7 @@
     if(officialPrecision())parts.push('NUBASE2026 Fig. 1 · DOI 10.1088/1674-1137/aebced');
     const overlayText=parts.join(' · ');
     const gateNote=nzGate.enabled?' | N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…'):'';
-    const layerVisibility=' | '+(mode==='mine'?'Mass background '+(backgroundOn()?'on':'off')+' · ':'')+'No-value boxes '+(missingOn()?'on':'off')+' · Drips '+(dripOn()?'enabled':'hidden');
+    const layerVisibility=' | '+(root.querySelector('[name=nc-empty-lattice]')?.checked&&!root.querySelector('[name=nc-empty-lattice]')?.disabled?'Unlisted lattice outlines · ':'')+(mode==='mine'?'Mass background '+(backgroundOn()?'on':'off')+' · ':'')+'No-value boxes '+(missingOn()?'on':'off')+' · Drips '+(dripOn()?'enabled':'hidden');
     if(node){const coverage=info.coverage+' ('+rows.length+(src==='ame'?'':' + '+extraRows.length+' *')+')';const next=labels[1]+': '+info.color+' | '+labels[2]+': '+coverage+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+layerNote+gateNote+layerVisibility;if(node.textContent!==next)node.textContent=next;}
     const massNote=['precb','dme','me'].includes(mode)?' | '+EDITION.ame+' · ME keV · '+(DISPLAY.show?(DISPLAY.notation==='parentheses'?T.mine_parentheses:T.mine_plusminus):T.mine_show_uncertainty+' = off')+' · # = extrapolated':'';
     return labels[1]+': '+info.color+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+massNote+layerNote+gateNote+layerVisibility;
@@ -742,27 +750,30 @@
     // Theoretical extension first; evaluated and user-marked cells above it.
     // The scientific paths and selection outlines are drawn last below.
     const foreground=theoryForeground(),opacity=theoryOpacity();
-    const paintRows=src==='ame'?rows:[...extraRows,...rows];
+    const paintRows=(src==='ame'?rows:[...extraRows,...rows]).concat(ownOnlyRows());
     const background=backgroundOn(),showMissing=missingOn();
-    const counts={cells:0,imported:0,background:0,missing:0};
+    const counts={cells:0,imported:0,background:0,missing:0,importOnly:0,lattice:0};
+    const latticeControl=root.querySelector('[name=nc-empty-lattice]'),latticeOn=latticeControl?.checked===true&&!latticeControl.disabled;
+    if(latticeOn){const lattice=CP.emptyLattice(nzGate,new Set(paintRows.map(r=>key(r[0],r[1]))));if(lattice){c.save();c.strokeStyle=emptyColour;c.globalAlpha=.6;c.lineWidth=Math.min(.65*sc,s*.15);for(const [z,n] of lattice){const [x,y]=P(z,n);if(x<-s||y<-s||x>Wd||y>Hd)continue;c.strokeRect(x,y,Math.max(0,s-sc),Math.max(0,s-sc));counts.lattice++;}c.restore();}}
     for (const r of paintRows) {
       if(!gateAllows(r[0],r[1]))continue;
       const [x, y] = P(r[0], r[1]);
       if (x < -s || y < -s || x > Wd || y > Hd) continue;
       const ok = pass(r) && (!iso || iso.has(classOf(r)));
       const hasImported=mode==='mine'&&USER.map.has(key(r[0],r[1]));
-      const missing=mode==='mine'?!hasImported:(!showMissing&&chartCoverageClass(r)==='missing');
+      const missing=mode==='mine'?!hasImported:chartCoverageClass(r)==='missing';
       if(!CP.chartCellVisible({inside:true,selected:ok,dim:dimExcluded,mine:mode==='mine',hasImported,missing,background,showMissing}))continue;
-      counts.cells++;if(hasImported)counts.imported++;if(mode==='mine'&&!hasImported)counts.background++;if(missing)counts.missing++;
+      counts.cells++;if(r.importOnly)counts.importOnly++;if(hasImported)counts.imported++;if(mode==='mine'&&!hasImported)counts.background++;if(missing)counts.missing++;
       c.globalAlpha = chartLayerAlpha(ok,!!r.mo,foreground,opacity);
       const fill = r.mo && (mode === "decay" || MODES[mode].f) ? "#cbd5e1" : colour(r); c.fillStyle = fill; c.fillRect(x, y, s - (s > 3 ? sc : 0.3), s - (s > 3 ? sc : 0.3));
+      if(r.importOnly&&s>=4*sc){c.strokeStyle=darkHex(fill)?'#ffffff':'#1f2937';c.lineWidth=Math.min(sc,s*.15);c.setLineDash([2*sc,2*sc]);c.strokeRect(x+.5*sc,y+.5*sc,Math.max(0,s-2*sc),Math.max(0,s-2*sc));c.setLineDash([]);}
       if (isoMark && ok && r[11].length && s >= 5 * sc) { const t = Math.min(s * 0.38, 9 * sc), e = s > 3 ? sc : 0.3; c.fillStyle = "#7c3aed"; c.beginPath(); c.moveTo(x + s - e - t, y); c.lineTo(x + s - e, y); c.lineTo(x + s - e, y + t); c.closePath(); c.fill(); }
       if(mode==='mine'&&ok&&s>=6*sc&&(USER.isomers.has(key(r[0],r[1]))||USER.resolved?.has(key(r[0],r[1])))){c.save();c.font='bold '+Math.min(11*sc,s*.45)+'px system-ui';c.fillStyle='#111827';c.strokeStyle='#ffffff';c.lineWidth=1.3*sc;c.textAlign='right';c.textBaseline='top';c.strokeText('☆',x+s-sc,y+sc);c.fillText('☆',x+s-sc,y+sc);c.restore();}
       if(ok&&s>=10*sc&&measured?.marked(r[0],r[1])){c.strokeStyle="#a71984";c.lineWidth=2*sc;c.strokeRect(x+sc,y+sc,s-3*sc,s-3*sc);}
       if (mid && ok) {
         const dark = darkHex(fill)||(/^hsl\(/.test(fill)&&Number(fill.match(/,([\d.]+)%\)$/)?.[1])<48);
         c.fillStyle = foreground&&r.mo?(sc>1?"#222":ink):(dark ? "#fff" : "#111");
-        const identity=sup(r[0]+r[1])+r[2]+(r[5]?"#":"")+(r.mo?"*":"")+(measured?.marked(r[0],r[1])?"★":"");
+        const identity=sup(r[0]+r[1])+r[2]+(r[5]?"#":"")+(r.mo?"*":"")+(r.importOnly?"†":"")+(measured?.marked(r[0],r[1])?"★":"");
         const style=root.querySelector('[name=nc-cell-labels]')?.value||'adaptive';
         const halfLife=r.mo?'':r[7]==='stable'?T.stable:(r[7]||'');
         const property=style==='adaptive'&&s>=52*sc?cellProperty(r):'';
@@ -777,7 +788,7 @@
     drawGeometryOverlays(c, v, Wd, Hd, sc);
     drawOverlays(c, v, Hd, sc);
     c.restore();
-    if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.renderedDrips=dripOn()?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(','):'';
+    if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImportedOnly=String(counts.importOnly);cv.dataset.visibleEmptyLattice=String(counts.lattice);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.renderedDrips=dripOn()?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(','):'';
       cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(80,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
     [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover || !gateAllows(r[0],r[1]) || (mode==='mine'&&!USER.map.has(key(r[0],r[1]))&&(!background||!showMissing)) || (!showMissing&&chartCoverageClass(r)==='missing')) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
@@ -979,6 +990,7 @@
       extraRows = s === "ame" ? [] : [...MOD[s].map.keys()].filter(k => !M.has(k)).map(k => { const Z = Math.floor(k / 1000), N = k % 1000, el = EL.find(e => e[0] === Z);
         const r = [Z, N, el ? el[1] : "Z" + Z, null, null, 0, -97, "—", "", null, "", []]; r.mo = true; return r; });
       root.querySelector(".nc-mref").innerHTML = s === "ame" ? "" : `${T.modnote} <a href="${MOD[s].url}" target="_blank" rel="noopener">${MOD[s].ref}</a>`;
+      if(pin?.importOnly){pin=M.get(key(pin[0],pin[1]))||extraRows.find(r=>r[0]===pin[0]&&r[1]===pin[1])||ownOnlyRows().find(r=>r[0]===pin[0]&&r[1]===pin[1])||null;if(!pin)showCard(null);}
       if(pin?.mo){pin=extraRows.find(r=>r[0]===pin[0]&&r[1]===pin[1])||null;if(!pin)showCard(null);}
       if(hover?.mo)hover=null;
       drawLegend();if(chartFitted)fit();else draw();updateChartCount();syncColourControls();plotChain();if(pin)showCard(pin);reportOverlays();
@@ -1017,10 +1029,11 @@
     const b = cv.getBoundingClientRect(), x = (ev.clientX - b.left) * W() / b.width, y = (ev.clientY - b.top) * H() / b.height;
     const z=Math.floor((H()-view.y-y)/view.s),n=Math.floor((x-view.x)/view.s);
     if(z<0||n<0||n>=1000||!gateAllows(z,n))return null;
-    const k=key(z,n),r=M.get(k)||(src!=='ame'&&extraRows.find(r=>key(r[0],r[1])===k))||null;
+    const k=key(z,n),r=M.get(k)||(src!=='ame'&&extraRows.find(r=>key(r[0],r[1])===k))||ownOnlyRows().find(r=>key(r[0],r[1])===k)||null;
     if(!r)return null;
     const mine=mode==='mine',hasImported=mine&&USER.map.has(k),missing=mine?!hasImported:(!missingOn()&&chartCoverageClass(r)==='missing');
-    return CP.chartCellVisible({mine,hasImported,missing,background:backgroundOn(),showMissing:missingOn()})?r:null;
+    const iso=activeIso(),selected=pass(r)&&(!iso||iso.has(classOf(r)));
+    return CP.chartCellVisible({selected,dim:root.querySelector('[name=nc-dim-excluded]')?.checked===true,mine,hasImported,missing,background:backgroundOn(),showMissing:missingOn()})?r:null;
   }
 
 
@@ -1045,6 +1058,7 @@
         message.textContent=on?'N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…')+(zh()?'（包含端点）':' (inclusive)'):(zh()?'范围关闭：原有完整核素图。':'Gate off: original full chart.');
       }
       for(const e of Object.values(inputs))if(e)e.disabled=!on;
+      const lattice=root.querySelector('[name=nc-empty-lattice]');if(lattice)lattice.disabled=!on||[next.nMin,next.nMax,next.zMin,next.zMax].some(v=>v===null)||(next.nMax-next.nMin+1)*(next.zMax-next.zMin+1)>40000;
       root.dataset.nzGate=JSON.stringify(nzGate);root.dataset.nzGateRevision=String(gateRevision);
       if(chartReady){
         if(pin&&!gateAllows(pin[0],pin[1])){pin=null;selectedState=null;showCard(null);}
@@ -1064,7 +1078,7 @@
       root.querySelector('[data-nc-gate-reset]')?.addEventListener('click',()=>{for(const e of Object.values(inputs))if(e)e.value='';applyGate(false,{},true);});
       root.dataset.nzGate=JSON.stringify(nzGate);
     }
-    for(const name of ['nc-mass-background','nc-missing-boxes','nc-drip-master']){
+    for(const name of ['nc-mass-background','nc-missing-boxes','nc-drip-master','nc-empty-lattice']){
       root.querySelector('[name='+name+']')?.addEventListener('change',()=>{if(chartReady){draw();reportOverlays();}});
     }
   }
@@ -1217,6 +1231,12 @@
     return `<li class="nc-ch nc-ch-${st}" title="${escape(T["ch_" + st])}"><b>${name}</b> = ${o ? fv(o, 1, 1, "") : "—"}</li>`; }).join("");
   function showCard(r) {
     if (!r) { cardExpansion?.collapse(false); card.hidden = true; return; }
+    if(r.importOnly){
+      cardExpansion?.collapse(false);card.hidden=false;selectedState=null;
+      const u=USER.byCoordinate.get(key(r[0],r[1]))||[],zh=document.documentElement.lang.startsWith('zh');
+      card.innerHTML='<div class="nc-head"><span class="nc-sym">'+escape(String(r[0]+r[1])+r[2])+' †</span><button type="button" class="nc-close">×</button></div><p>Z = '+r[0]+' · N = '+r[1]+' · A = '+(r[0]+r[1])+'</p><p class="zg-small">'+(zh?'仅导入数据：当前质量源和评价目录未覆盖；不代表已知核素或新质量评价。':'Imported-only coordinate: absent from the evaluated catalogue and selected model. No evaluated mass or nuclear-state identity is inferred.')+'</p><table>'+u.map(x=>'<tr><th>'+escape(x.state||'—')+'</th><td>'+escape(importedText(x,false,true))+'</td></tr>').join('')+'</table><p>'+escape(USER.typed?.label||T.m_mine)+' · '+escape(USER.typed?.reference||'')+'</p>';
+      card.querySelector('.nc-close').onclick=()=>{pin=null;showCard(null);draw();};return;
+    }
     const d = derived(r), dm = src !== "ame" && MOD[src] ? derivedZN(r[0], r[1], src) : null, A = r[0] + r[1], el = EL.find(e => e[0] === r[0]), row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
     card.hidden = false;
     card.innerHTML = `<div class="nc-head"><span class="nc-sym">${sup(A)}${r[2]}</span><span class="nc-head-text">${el ? el[2] : ""}<br><small>${cardT.ground} · Z = ${r[0]} · N = ${r[1]} · A = ${A}</small></span><button type="button" class="nc-close" aria-label="${T.state_close}">×</button></div>
@@ -1970,6 +1990,7 @@
 
   /* ---------- exports ---------- */
   const csvRow = r => {
+    if(r.importOnly){const identity={Z:r[0],N:r[1],A:r[0]+r[1],El:r[2]};return csvHead().map(k=>identity[k]??'');}
     const d = derived(r), info = o => o ? [!!o.est, !!o.sigmaEst,
       o.uncertainty_model || (o.e == null ? 'uncertainty unavailable' : EDITION.ame+' tabulated marginal mass uncertainty'),
       o.source || (o.uncertainty_model ? EDITION.ame+' marginal masses; recalculated' : EDITION.ame+' mass table')] : ['', '', '', ''];
@@ -2039,7 +2060,12 @@
     }
     return o;
   }, "chart-of-nuclides-"+EDITION.year, 6);
-  root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity","nz_gate_enabled","gate_N_min","gate_N_max","gate_Z_min","gate_Z_max"], allRows().filter(pass).map(r=>[...csvRow(r),mode,chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1,nzGate.enabled,nzGate.nMin??"",nzGate.nMax??"",nzGate.zMin??"",nzGate.zMax??""]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
+  const importedExportHead=['imported_value','imported_sigma','imported_unit','imported_state','imported_value_extrapolated','imported_label','imported_reference','imported_record_count'];
+  const importedExportRow=r=>{
+    const k=key(r[0],r[1]),u=USER.selectedByCoordinate?.get(k),n=USER.byCoordinate?.get(k)?.length||0;
+    return u?[u.inputValue,u.inputSigma??'',u.inputUnit,u.state||'',!!u.estimated,u.label||USER.typed?.label||'',USER.typed?.reference||'',n]:['','','','','','','',n];
+  };
+  root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity","nz_gate_enabled","gate_N_min","gate_N_max","gate_Z_min","gate_Z_max",...importedExportHead], allRows().filter(pass).map(r=>[...csvRow(r),mode,r.importOnly?'':chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.importOnly?'imported_only':r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1,nzGate.enabled,nzGate.nMin??"",nzGate.nMax??"",nzGate.zMin??"",nzGate.zMax??"",...importedExportRow(r)]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
   root.querySelector("[data-nc=video]").onclick = e => {
     const b = e.currentTarget, tour = [rows.find(r => r[0] === 50 && r[1] === 50), rows.find(r => r[0] === 55 && r[1] === 78), rows.find(r => r[0] === 82 && r[1] === 126)].filter(r=>r&&gateAllows(r[0],r[1]));
     const keep = [cv._cw, cv._ch], hi = () => { cv.width = Math.round(cv._cw * 3); cv.height = Math.round(cv._ch * 3); draw(); };
@@ -2131,6 +2157,8 @@
       const toggle=root.querySelector('[name="nc-classes"]');if(toggle)toggle.checked=p.on;
     }
     mode=next;
+    if(mode!=='mine'&&pin?.importOnly){pin=null;selectedState=null;showCard(null);}
+    if(mode!=='mine'&&hover?.importOnly)hover=null;
     manualRange=rangeByQuantity.has(mode)?{...rangeByQuantity.get(mode)}:null;
     isolate.clear();isolateMode="";
     const refresh = () => { memo.clear(); drawLegend(); draw(); syncColourControls(); };

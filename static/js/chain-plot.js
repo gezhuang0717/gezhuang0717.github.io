@@ -182,7 +182,26 @@
     return true;
   }
 
-  const api = { coordinateGate, inCoordinateGate, coordinateGateFit, coordinateGateClip, chartCellVisible, chainExtent, geometry, nearest, connects, lineSegments, revisedSegments, seriesShift, mergeDuplicateInputs, rangeFor, zoomExtent, panExtent, chartFit, composition, experimentalFilter, experimentalBands, residualStyle, markers, markerPath, paintMarker };
+  function importedOnlyRows(imported,reference,model,element){
+    const out=[];
+    for(const [id,value] of imported){
+      if(!Number.isFinite(value)||!Number.isInteger(id)||reference.has(id)||model.has(id))continue;
+      const z=Math.floor(id/1000),n=id%1000;
+      if(z<0||n<0||z+n<1||n>=1000)continue;
+      out.push(Object.assign([z,n,element(z)||'Z'+z,null,null,0,-97,'—','',null,'',[]],{importOnly:true}));
+    }
+    return out;
+  }
+  function emptyLattice(g,covered,limit=40000){
+    if(!g?.enabled||[g.nMin,g.nMax,g.zMin,g.zMax].some(x=>!Number.isInteger(x)))return null;
+    const count=(g.nMax-g.nMin+1)*(g.zMax-g.zMin+1);
+    if(count>limit)return null;
+    const out=[];
+    for(let z=g.zMin;z<=g.zMax;z++)for(let n=g.nMin;n<=g.nMax;n++)if(z+n>0&&!covered.has(z*1000+n))out.push([z,n]);
+    return out;
+  }
+
+  const api = { importedOnlyRows, emptyLattice, coordinateGate, inCoordinateGate, coordinateGateFit, coordinateGateClip, chartCellVisible, chainExtent, geometry, nearest, connects, lineSegments, revisedSegments, seriesShift, mergeDuplicateInputs, rangeFor, zoomExtent, panExtent, chartFit, composition, experimentalFilter, experimentalBands, residualStyle, markers, markerPath, paintMarker };
   host.ZGChainPlot = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
