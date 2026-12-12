@@ -267,7 +267,7 @@ function exportRows(prepared,keys,units,scales,context={}){
    'catalogue_state_id','panel',...axes.flatMap(a=>[a+'_raw_value_token',a+'_raw_sigma_token']),
    'colour_column','colour_unit','colour_sigma','colour_value_extrapolated','colour_sigma_extrapolated','colour_uncertainty_basis',
    'weight_column','weight_unit','weight_value','weight_status',
-   'marker_size_column','marker_size_unit','marker_size_value'];
+   'marker_size_column','marker_size_unit','marker_size_value','overlay_membership'];
  return [headers,...prepared.points.map(p=>{
    const colour=context.colour||{},weight=context.weight||{},size=context.marker_size||{};
    const cd=colour.key?field(p.row,colour.key):null,wd=weight.key?field(p.row,weight.key):null,sd=size.key?field(p.row,size.key):null;
@@ -277,7 +277,7 @@ function exportRows(prepared,keys,units,scales,context={}){
       p.row.catalogueState||'',context.panel??null,...p.ds.flatMap(d=>[token(d.rawV),token(d.rawS)]),
       colour.label||'',colour.unit||'',cd?.s??null,cd?.estimated??null,cd?.sigmaEstimated??null,cd?.basis||'',
       weight.label||'Unit weight',weight.unit||'',wv,wstatus,
-      size.label||'Fixed size',size.unit||'',sd?.v??null];
+      size.label||'Fixed size',size.unit||'',sd?.v??null,Array.isArray(p.row.overlays)?p.row.overlays.join(';'):''];
  })];
 }
 function exportPoints(prepared,keys,units,scales,sep=',',context={}){const [head,...rows]=exportRows(prepared,keys,units,scales,context);return delimited(head,rows,sep);}
