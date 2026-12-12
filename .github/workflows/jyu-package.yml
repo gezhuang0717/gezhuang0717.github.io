@@ -63,6 +63,7 @@ jobs:
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium
           python tests/chart_exports_browser.py public "$SITE_BASE_URL"
+          python tests/nuclear_3d_browser.py --built public --base-url "$SITE_BASE_URL"
           python tests/trap_funs_browser.py --built public --base-url "$SITE_BASE_URL"
       - name: Verify AME2026 and all six languages; assemble deployment package
         run: |
