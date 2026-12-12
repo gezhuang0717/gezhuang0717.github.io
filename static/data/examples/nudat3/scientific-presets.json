@@ -470,7 +470,8 @@
         "baseline_url": "https://github.com/gezhuang0717/gezhuang0717.github.io/blob/67e152400ffacdd7429be7012f3161a629f791db/tools/data/ame2026/rct1.mas26#L1205",
         "baseline_label": "AME2026 rct1.mas26 line 1205",
         "input_date": "2026-12-12",
-        "kind": "user_defined_hypothetical"
+        "kind": "user_defined_hypothetical",
+        "quantity": "s2n"
       }
     },
     {
@@ -529,7 +530,8 @@
         "baseline_url": "https://github.com/gezhuang0717/gezhuang0717.github.io/blob/67e152400ffacdd7429be7012f3161a629f791db/tools/data/ame2026/nubase.mas26#L1632",
         "baseline_label": "NUBASE2026 nubase.mas26 line 1632",
         "input_date": "2026-12-12",
-        "kind": "user_defined_hypothetical"
+        "kind": "user_defined_hypothetical",
+        "quantity": "ex"
       }
     }
   ]

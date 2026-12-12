@@ -575,6 +575,10 @@ with sync_playwright() as pw:
                     assert found[0]["source_kind"]=="User-defined hypothetical (not a measurement)"
                     assert found[0]["state"]==preset["scenario"]["state"]
                     assert found[0]["z_sigma_extrapolated"]=="false"
+                    assert found[0]["scenario_id"]==preset["id"]
+                    assert found[0]["evaluated_value_raw"]=="raw:"+str(preset["scenario"]["baseline"][0])+"#"
+                    assert found[0]["evaluated_sigma_raw"]=="raw:"+str(preset["scenario"]["baseline"][1])+"#"
+                    assert float(found[0]["scenario_shift_keV"])==preset["expected"][0]-preset["scenario"]["baseline"][0]
                 if width>=850:main_canvas.screenshot(path=str(evdir/(stem+"_science_"+preset["id"]+".png")),animations="disabled")
                 before=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
                 rev=revision(studio);loc("scientificExample").select_option("")

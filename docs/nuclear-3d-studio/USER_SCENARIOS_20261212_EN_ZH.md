@@ -28,3 +28,9 @@ Reproduce: python3 tools/build_studio_user_scenarios.py --check; python3 -m pyte
 两个新值均为用户假设输入，不是实验测量，也不是 AME/NUBASE 新评价结果。原始数据、# 标志、核态及相邻核素保持不变。新增数据表仅覆盖对应示例的 N/Z 区域；与原示例使用相同筛选范围。evaluated_value 和 evaluated_value_sigma 保留原始带 # 的数值，scenario_shift 表示中心值差，不指定差值误差。source_kind 明确标识假设输入。原始文件行号仅用于追溯评价基准。可下载 CSV/TXT，修改目标行 value、sigma、value_raw、sigma_raw 及 scenario_shift 后本地导入，并保持假设来源标识。不得修改评价数据库；不自动反推质量、其他反应能或异能态绝对质量；不推断协方差或测量显著性。
 
 验证命令同英文版。浏览器测试和网站部署必须分别确认；候选分支不是生产发布。
+
+## R11.8 cross-workbench safeguards / 跨工作台保护
+
+All rows now carry explicit observable `quantity` (s2n or ex) and `scenario_id`. My Data retains both raw # flags and user provenance; the measured-mass importer refuses all scenario rows, including unchanged neighbors, even after re-export. Studio point exports include the scenario ID, raw evaluated value/uncertainty and central shift; the shared N/Z gate remains in effect, while named presets reset local filters. Neither observable may be adopted as a mass-excess input. The original source tables are unchanged.
+
+全部场景数据行新增明确的物理量和场景编号；My Data 保留原始外推标志与假设来源，实测质量导入器拒绝全部场景行（含相邻核素及再次导出的数据）。Studio 导出新增原始评价值、误差和中心差值；保留全局 N/Z 门控，仅重置示例的局部筛选。不得将分离能或激发能作为质量过剩导入。原评价表不变。

@@ -12,3 +12,21 @@ for(const p of cfg.presets)test('scientific example '+p.id,()=>{
  const result=C.exportRows(a,['N','Z',p.observable],['','',p.unit],['linear','linear','linear']);assert.equal(result.length,a.points.length+1);assert.equal(result[0].length,result[1].length);
 });
 test('new scientific source tables preserve explicit state identity and raw flags',()=>{for(const n of ['AME2026_S2n_scientific_example.csv','NUBASE2026_first_long_lived_isomer.csv','LiveChart_ground_state_magnetic_moment.csv','LiveChart_ground_state_charge_radius.csv']){const d=C.importTable(fs.readFileSync(path.join(folder,n),'utf8'));assert.ok(d.rows.every(r=>r.catalogueState&&r.sourceLine&&r.sourceKind));}});
+
+test('scenario provenance survives Studio CSV/TXT imports and point exports across three cycles',()=>{
+ for(const p of cfg.presets.filter(x=>x.scenario))for(const extension of ['.csv','.txt']){
+  const raw=fs.readFileSync(path.join(folder,p.file.replace('.csv',extension)),'utf8');
+  for(let iteration=0;iteration<3;iteration++){
+   const d=C.importTable(raw),key=n=>d.columns.find(c=>c.label===n).key;
+   assert.ok(d.rows.every(r=>r.scenarioId===p.id));
+   const a=C.prepare(d.rows,{keys:[key('N'),key('Z'),key('value')],limits:[p.N,p.Z,[]],parity:p.parity}),point=a.points.find(q=>q.row.label===p.target);
+   assert.ok(point);assert.equal(point.row.sourceKind,'User-defined hypothetical (not a measurement)');
+   assert.equal(point.row.evaluatedValueRaw,p.scenario.baseline[0]+'#');
+   assert.equal(point.row.evaluatedSigmaRaw,p.scenario.baseline[1]+'#');
+   const [head,...rows]=C.exportRows(a,['N','Z',p.observable],['','',p.unit],['linear','linear','linear']);
+   const r=rows.find(x=>x[head.indexOf('scenario_id')]===p.id&&x[head.indexOf('source_kind')]==='User-defined hypothetical (not a measurement)');
+   assert.ok(r);assert.equal(r[head.indexOf('evaluated_value_raw')],'raw:'+p.scenario.baseline[0]+'#');assert.equal(r[head.indexOf('evaluated_sigma_raw')],'raw:'+p.scenario.baseline[1]+'#');
+   assert.equal(r[head.indexOf('scenario_shift_keV')],p.expected[0]-p.scenario.baseline[0]);
+  }
+ }
+});

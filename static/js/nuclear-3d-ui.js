@@ -357,7 +357,7 @@ async function applyScientificExample(){
  try{
   await Promise.all([optionalCatalogue(),scientificCatalogue()]);
   const p=scientificPresets.find(x=>x.id===id);if(!p)throw Error('Scientific example unavailable');const source='example:'+p.file;if(![...control.source.options].some(o=>o.value===source))throw Error('Scientific example data unavailable');
-  resetStyle();set('multi',false);for(const q of overlayKeys)set('ov-'+q[0],false);set('source',source);await changeSource(true);if(values()!==source||dataset?.selectionId!==source||host.dataset.studioState==='error')return;
+  resetStyle();clearFilters();set('multi',false);for(const q of overlayKeys)set('ov-'+q[0],false);set('source',source);await changeSource(true);if(values()!==source||dataset?.selectionId!==source||host.dataset.studioState==='error')return;
   const k=dataset.columns.find(c=>c.label==='value')?.key;if(!k)throw Error('Missing source value column');set('z',k);set('colour','');set('parity',p.parity);set('xmin',p.N[0]);set('xmax',p.N[1]);set('ymin',p.Z[0]);set('ymax',p.Z[1]);set('mode',p.mode);set('plane','3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('palette',p.palette);set('highlightNuclide',p.target);set('magicGuides',p.magic);set('magicPoints',p.magic);set('nuclideLabels',true);set('labelValues',true);set('labelBudget',12);set('heatOverlay',true);set('zAspect',.70);set('barWidth',.86);set('sideBasis','nuclear');set('sideMode','heat-value');
   if(p.composite){enableComposite();set('sideMode',p.mode==='scatter'?'scatter':'heat-value');set('sharedLegend',true);}else{set('sideMode','scatter');for(const q of projectionIds)set('side-'+q,true);}
   await refresh();
@@ -827,7 +827,7 @@ function showDetail(){
  if(selected){
   detail.append(mk('p',{text:selected.row.label+(selected.row.state?' ['+selected.row.state+']':'')+' · '+selected.row.source+(selected.row.reference?' · '+selected.row.reference:'')}));
   if(selected.row.publication_status)detail.append(mk('p',{text:selected.row.publication_status==='provisional_compilation'?words('Provisional compilation; consult the cited publication.','暂定汇编值；请查阅原文。'):words('Published table','已发表表格')}));
-  if(selected.row.sourceKind?.startsWith('User-defined hypothetical'))detail.append(mk('p',{text:words('User-defined hypothetical input — not a measurement; original evaluation unchanged.','用户假设输入，非实测；原始评价值保持不变。')}));
+  if(selected.row.sourceKind?.startsWith('User-defined hypothetical')){detail.append(mk('p',{text:words('User-defined hypothetical input — not a measurement; original evaluation unchanged.','用户假设输入，非实测；原始评价值保持不变。')}));if(selected.row.evaluatedValueRaw)detail.append(mk('p',{text:words('Evaluated baseline: ','原始评价值：')+selected.row.evaluatedValueRaw+' ± '+selected.row.evaluatedSigmaRaw+' keV · Δ = '+selected.row.scenarioShift+' keV'}));}
   if(selected.row.assignment_status)detail.append(mk('p',{text:words('State assignment: ','核态归属：')+selected.row.assignment_status}));
   const p=prepared[active];if(p){const d=plotViewData(p,selectedView);const hit=d.prep.points.find(q=>q.row===selected.row)||selected;for(let i=0;i<3;i++){const value=hit.ds[i];detail.append(mk('p',{text:d.labels[i]+(d.units[i]?' ('+d.units[i]+')':'')+': '+formatD(value)+(value?.basis?' · '+value.basis:'')}));}}
   openCard.disabled=!Number.isInteger(selected.row.Z)||!Number.isInteger(selected.row.N);
@@ -1010,7 +1010,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!prepared.length&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-host.dataset.studioVersion='20261212-r11.7-user-scenarios';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+host.dataset.studioVersion='20261212-r11.8-user-scenario-guards';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}

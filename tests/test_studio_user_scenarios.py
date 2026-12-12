@@ -31,6 +31,7 @@ def test_user_scenarios():
         for a, b in zip(before, after):
             assert b["evaluated_value"] == a["value_raw"]
             assert b["evaluated_value_sigma"] == a["sigma_raw"]
+            assert b["quantity"] == s["quantity"] and b["scenario_id"] == p["id"]
             if a["nuclide"] != p["target"] or a["state"] != s["state"]:
                 assert {k: b[k] for k in a} == a
                 assert b["scenario_shift"] == "0"

@@ -4,7 +4,7 @@ import argparse, csv, io, json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = Path("static/data/examples/nudat3")
-EXTRA = ["evaluated_value", "evaluated_value_sigma", "scenario_shift"]
+EXTRA = ["evaluated_value", "evaluated_value_sigma", "scenario_shift", "quantity", "scenario_id"]
 
 def generate(root=ROOT):
     folder = root / FOLDER
@@ -26,7 +26,8 @@ def generate(root=ROOT):
         assert [target["value_raw"], target["sigma_raw"]] == [str(x) + "#" for x in s["baseline"]]
         assert [float(target["value"]), float(target["sigma"])] == s["baseline"]
         for r in rows:
-            r.update(evaluated_value=r["value_raw"], evaluated_value_sigma=r["sigma_raw"], scenario_shift="0")
+            r.update(evaluated_value=r["value_raw"], evaluated_value_sigma=r["sigma_raw"], scenario_shift="0",
+                     quantity=s["quantity"], scenario_id=p["id"])
         target.update(
             value=str(p["expected"][0]), sigma=str(p["expected"][1]),
             value_raw=str(p["expected"][0]), sigma_raw=str(p["expected"][1]),
