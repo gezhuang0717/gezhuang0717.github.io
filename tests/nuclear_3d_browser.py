@@ -535,13 +535,27 @@ with sync_playwright() as pw:
             loc("exportView").select_option("main")
             vector=receipt(page,action("svg"))
             assert all(('data-studio-layer="'+q+'"').encode() in vector for q in ["main","xy","xz","yz"]),vector[:500]
-            saved=receipt(page,action("save-settings"));assert b"layer-dx-xy" in saved and b"compositeLayout" in saved
+            # Drag a visible projection and preserve the current composite viewport in SVG.
+            loc("dragTarget").select_option("xy");loc("dragLayers").check()
+            main_canvas.scroll_into_view_if_needed();box=main_canvas.bounding_box();assert box and box["width"]>0
+            old_x=float(loc("layer-dx-xy").input_value());page.mouse.move(box["x"]+box["width"]*.5,box["y"]+min(box["height"]*.4,100));page.mouse.down();page.mouse.move(box["x"]+box["width"]*.55,box["y"]+min(box["height"]*.4,100)+10,steps=4);page.mouse.up()
+            page.wait_for_function("(x)=>Number(document.querySelector(\'[data-studio=layer-dx-xy]\').value)>x",arg=old_x,timeout=30000)
+            dragged_x=loc("layer-dx-xy").input_value();loc("dragLayers").uncheck();loc("sharedLegend").check()
+            page.wait_for_function("()=>Object.values(JSON.parse(document.querySelector(\'[data-studio-canvas=\\\"0\\\"]\').dataset.compositeLegendOwners||\'{}\')).length===4",timeout=30000)
+            assert set(json.loads(main_canvas.get_attribute("data-composite-legend-owners")).values())=={"main"}
+            same_view=receipt(page,action("svg"));assert all((\'data-studio-layer="\'+q+\'"\').encode() in same_view for q in ["main","xy","xz","yz"])
+            saved=receipt(page,action("save-settings"));assert b"layer-dx-xy" in saved and b"compositeLayout" in saved and b"sharedLegend" in saved
             old=revision(studio);loc("settings-file").set_input_files({"name":"r114-composite.txt","mimeType":"text/plain","buffer":saved});ready(page,144,source=example_id,after=old)
-            assert loc("layer-dx-xy").input_value()=="10" and loc("compositeLayout").input_value()=="free"
+            assert loc("layer-dx-xy").input_value()==dragged_x and loc("compositeLayout").input_value()=="free" and loc("sharedLegend").is_checked()
             old=revision(studio);loc("examplePreset").select_option("e2walls");action("apply-example-preset").click();ready(page,144,source=example_id,mode="hist3d",plane="3d",after=old)
             page.wait_for_function("()=>{const a=JSON.parse(document.querySelector('[data-studio-canvas=\"0\"]').dataset.projectedPointsByPlane||'{}');return a.xy===144&&a.xz===144&&a.yz===144;}",timeout=30000)
             walls=json.loads(main_canvas.get_attribute("data-wall-positions"));assert [round(walls[q]["offset"],2) for q in ["xy","xz","yz"]]==[.05,.12,.19]
             main_canvas.screenshot(path=str(evdir/(stem+"_walls.png")),animations="disabled")
+            old=revision(studio);loc("wall-size-xy").fill("3");loc("wall-size-xy").press("Tab");loc("wall-shape-xy").select_option("square");loc("wall-front-xy").check();loc("mainGeometry").uncheck();ready(page,144,source=example_id,after=old)
+            page.wait_for_function("()=>JSON.parse(document.querySelector(\'[data-studio-canvas=\\\"0\\\"]\').dataset.wallPositions||\'{}\').xy?.foreground===true",timeout=30000)
+            assert json.loads(main_canvas.get_attribute("data-wall-positions"))["xy"]["markerShape"]=="square"
+            assert studio.get_attribute("data-studio-points")=="144"
+            main_canvas.screenshot(path=str(evdir/(stem+"_walls_only.png")),animations="disabled")
             print("PASS R11.4 combined one-canvas layers, controls, vector export, session and walls",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
