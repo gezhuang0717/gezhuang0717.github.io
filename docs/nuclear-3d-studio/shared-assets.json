@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "13dd5f2a28b06f4bd56a7025c439bb743a4ecca9",
-  "release": "20261212-r7-projections-mobile",
+  "canonical_source_commit": "3545ea662e8113e3b6760bd9430bf5fa1a46cec8",
+  "release": "20261212-r7.1-projections-mobile",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "b9f78eb5de4a24f876de853385991b1ec954feb0",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -26,7 +26,7 @@
     "tests/nuclear_3d_weighted.test.cjs": "74ef317a90a3182f3f40e92db1cb05885fefabe1",
     "tests/nuclear_3d_comparison.test.cjs": "3385692cea2d419c8dc3a3dcb0818c741303d36a",
     "tests/chart_coordinate_gate.test.cjs": "71e2effce141de9eb0d7cdb34b49bf08025d7542",
-    "tests/chart_controls.test.cjs": "e2974902f7d86ef455822655b9ca80ed70990a5e",
+    "tests/chart_controls.test.cjs": "245f61a2fc31ec155817fcbc6780d2ebcd869a5d",
     "tests/chart_source_provenance.test.cjs": "a1885c850c1c236f0783ddcc9ed1d0b67dfc2738",
     "static/css/chart-workspace.css": "502a7a7fa80803d99e56db2318e0830a6ced6ec2",
     "tests/chart_workspace.test.cjs": "7db38226feeedcc26cf5f20b329d77c1c361572b",
