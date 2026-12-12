@@ -134,7 +134,7 @@ function populateColumns(columns,resetAxes=false){
  const previous=Object.fromEntries(['x','y','z','colour','sizecol','weight','extra1','extra2','extra3'].map(k=>[k,v(k)]));
  const has=k=>choices.some(x=>x[0]===k);
  const defX=has('N')?'N':columns[0].key,defY=has('Z')?'Z':columns[Math.min(1,columns.length-1)].key;
- const defZ=has('me')?'me':has('ex')?'ex':has('value')?'value':columns[Math.min(2,columns.length-1)].key;
+ const defZ=has('delta')?'delta':has('me')?'me':has('ex')?'ex':has('value')?'value':columns[Math.min(2,columns.length-1)].key;
  for(const [k,d] of [['x',defX],['y',defY],['z',defZ]])opts(control[k],choices,!resetAxes&&has(previous[k])?previous[k]:d);
  opts(control.colour,[['','Same as panel Z'],...choices],!resetAxes&&has(previous.colour)?previous.colour:'');
  opts(control.sizecol,[['','Fixed size'],...choices],!resetAxes&&has(previous.sizecol)?previous.sizecol:'');
@@ -178,11 +178,41 @@ async function loadExample(id){
  }
  return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||''};
 }
+
+const comparisonSpec={
+ 'NuDat3_ground_state_mass_excess.csv':['me','keV',1000],
+ 'NuDat3_binding_energy_per_nucleon.csv':['bea','keV/nucleon',1000],
+ 'NuDat3_neutron_separation_energy.csv':['sn','keV',1000],
+ 'NuDat3_two_neutron_separation_energy.csv':['s2n','keV',1000],
+ 'NuDat3_proton_separation_energy.csv':['sp','keV',1000],
+ 'NuDat3_two_proton_separation_energy.csv':['s2p','keV',1000],
+ 'NuDat3_Q_beta_minus.csv':['qbm','keV',1000],
+ 'NuDat3_Q_electron_capture.csv':['qec','keV',1000],
+ 'NuDat3_Q_alpha.csv':['qa','keV',1000],
+ 'NuDat3_Q_double_beta_minus.csv':['q2bm','keV',1000],
+ 'NuDat3_Q_double_EC.csv':['q2ec','keV',1000],
+ 'JYFLTRAP_2021_2026_mass_excess.csv':['me','keV',1000],
+ 'JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv':['me','keV',1000]
+};
+async function loadComparison(id){
+ const name=id.slice('compare:'.length),spec=comparisonSpec[name],p=exampleMap.get('example:'+name);
+ if(!spec||!p)throw Error('Comparison source unavailable');
+ const [k,unit,factor]=spec,external=await loadExample('example:'+name);
+ const col=external.columns.find(c=>(c.label==='value'||c.label==='value ['+unit+']')&&c.unit===unit);
+ if(!col)throw Error('Comparison units or value column do not match the reviewed mapping: '+unit);
+ const ref=await api.read('ame',['Z','N','A',k],[]);
+ if(k!=='me'&&ref.availability!=='ready')throw Error('Wait for the evaluated reaction table, then refresh this comparison');
+ const referenceColumn=ref.columns.find(c=>c.key===k);
+ if(!referenceColumn||referenceColumn.unit!==(unit==='keV/nucleon'?'MeV/nucleon':'MeV'))throw Error('Reference quantity unit mismatch');
+ const edition=ref.edition,joined=C.compareRows(ref.rows,external.rows,{referenceKey:k,externalKey:col.key,referenceFactor:factor,edition,externalLabel:p.label,unit,allowCoordinate:name.startsWith('NuDat3_')});
+ return {...joined,source:id,edition,precision:'full source values',availability:'matched ground-state coordinates',note:'External − reference; cross-source covariance not supplied. Marginal uncertainties remain separate. Matching counts: '+JSON.stringify(joined.counts)+'; '+(p.note||''),reference:p.source||''};
+}
+
 async function changeSource(resetAxes=true){
  const token=++seq,id=values();loading=true;state('loading',sourceLabel());selected=null;selectedBin=null;prepared=[];scenes=[];plotHost.replaceChildren();
  try{
   if(id==='local'){if(!localData)throw Error('Apply a local table first');dataset=localData;}
-  else if(id.startsWith('example:')){const d=await loadExample(id);if(token!==seq)return;dataset=d;}
+  else if(id.startsWith('example:')||id.startsWith('compare:')){const d=await (id.startsWith('compare:')?loadComparison(id):loadExample(id));if(token!==seq)return;dataset=d;}
   else dataset={columns:api.columns(id),rows:[],source:id};
   if(token!==seq)return;
   dataset={...dataset,selectionId:id};populateColumns(dataset.columns,resetAxes);loading=false;await refresh();
@@ -192,7 +222,7 @@ async function refresh(){
  if(!ready||!dataset||loading)return;
  const token=++seq,id=values(),keys=allKeys();if(!keys.length)return;loading=true;state('loading',sourceLabel());
  try{
-  if(id!=='local'&&!id.startsWith('example:')){const d=await api.read(id,keys,activeOverlays());if(token!==seq)return;dataset={...d,selectionId:id};}
+  if(id!=='local'&&!id.startsWith('example:')&&!id.startsWith('compare:')){const d=await api.read(id,keys,activeOverlays());if(token!==seq)return;dataset={...d,selectionId:id};}
   if(token!==seq)return;
   const limits=['x','y','z'].map(k=>[C.number(v(k+'min')),C.number(v(k+'max'))]);
   if(limits.some(([a,b])=>a!==null&&b!==null&&a>b))throw Error('Minimum must not exceed maximum');
@@ -302,7 +332,7 @@ async function init(){
   sourceList=await api.sources();
   const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;
   if(base)try{const url=new URL('catalogue.csv',new URL(base,document.baseURI)),res=await fetch(url);if(!res.ok)throw Error('catalogue');const c=C.readTable(await res.text());catalogueList=c.rows.map(r=>Object.fromEntries(c.header.map((h,i)=>[h,r[i]]))).filter(p=>/^[A-Za-z0-9_]+\.csv$/.test(p.filename));for(const p of catalogueList)exampleMap.set('example:'+p.filename,p);}catch(e){sourceInfo.textContent='Example catalogue unavailable; other datasets remain available.';}
-  opts(control.source,sourceList.map(s=>[s.id,s.label]).concat(catalogueList.map(p=>['example:'+p.filename,p.label]),[['local',t(36)]]),'ame');
+  opts(control.source,sourceList.map(s=>[s.id,s.label]).concat(catalogueList.map(p=>['example:'+p.filename,p.label]),catalogueList.filter(p=>comparisonSpec[p.filename]).map(p=>['compare:'+p.filename,p.label+' ↔ '+(root.dataset.activeEvaluation==='2020'?'AME2020':'AME2026')]),[['local',t(36)]]),'ame');
   ready=true;loading=false;syncSigma();await changeSource(true);
  }catch(e){fail(e);}
 }

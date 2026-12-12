@@ -40,3 +40,13 @@ test('14 binned statistics preserve missing values',()=>{
  const s=C.summarize([1,2,3]);assert.equal(s.mean,2);assert.equal(s.median,2);assert.equal(s.std,1);
  assert.equal(C.summarize([1]).std,null);assert.equal(s.min,1);assert.equal(s.max,3);
 });
+
+test('15 exact state-aware source comparison, no invented uncertainty',()=>{
+ const row=(Z,N,state,source,value,sigma,id)=>({Z,N,A:Z+N,state,source,id,label:'X',values:{v:C.datum(value,sigma)}});
+ const ref=[row(13,9,'g','AME2026',-13.734798,.054027,'r'),row(14,9,'g','NUBASE2026',-12,.1,'fallback')];
+ const ext=[row(13,9,'coordinate','NuDat',-15439,641,'e'),row(13,9,'m','NuDat',-15000,100,'isomer'),row(14,9,'g','NuDat',-13000,100,'other')];
+ const d=C.compareRows(ref,ext,{referenceKey:'v',externalKey:'v',referenceFactor:1000,edition:'AME2026',externalLabel:'NuDat',allowCoordinate:true});
+ assert.equal(d.rows.length,1);assert.ok(Math.abs(d.rows[0].values.delta.v-(-1704.202))<1e-8);
+ assert.equal(d.rows[0].values.delta.s,null);assert.equal(d.rows[0].values.externalSigma.v,641);
+ assert.equal(d.counts.invalidState,1);assert.equal(d.counts.unmatched,1);
+});

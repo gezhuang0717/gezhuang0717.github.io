@@ -107,6 +107,33 @@ function mesh(points){
 }
 
 
+
+/* Exact coordinate matching of explicitly compatible ground-state observables.
+   External rows are never averaged; different measurement IDs remain distinct.
+   A source-pair covariance is not inferred from two marginal uncertainties. */
+function compareRows(reference,external,options){
+ const {referenceKey,externalKey,referenceFactor=1,externalFactor=1,edition='AME',externalLabel='External',unit='keV',allowCoordinate=false}=options;
+ const idx=new Map(),ambiguous=new Set(),id=r=>Number.isInteger(r.Z)&&Number.isInteger(r.N)&&r.Z>=0&&r.N>=0&&r.Z+r.N>0&&r.A===r.Z+r.N?r.Z+','+r.N:null;
+ for(const r of reference){const k=id(r),d=field(r,referenceKey);if(!k||r.state!=='g'||!d||!finite(d.v)||!String(r.source).startsWith(edition))continue;if(idx.has(k))ambiguous.add(k);else idx.set(k,r);}
+ const counts={matched:0,unmatched:0,invalidState:0,missing:0,ambiguous:0};
+ const rows=[];
+ const converted=(d,f)=>datum(d.v*f,d.s===null?null:Math.abs(f)*d.s,d.estimated,d.sigmaEstimated,d.basis);
+ for(const [i,e] of external.entries()){
+  const k=id(e);if(!k||!(e.state==='g'||allowCoordinate&&e.state==='coordinate')){counts.invalidState++;continue;}
+  if(ambiguous.has(k)){counts.ambiguous++;continue;}const r=idx.get(k);if(!r){counts.unmatched++;continue;}
+  const a=field(r,referenceKey),b=field(e,externalKey);if(!b||!finite(b.v)){counts.missing++;continue;}
+  const x=converted(a,referenceFactor),y=converted(b,externalFactor);if(!x||!y){counts.missing++;continue;}
+  const delta=datum(y.v-x.v,null,x.estimated||y.estimated,x.sigmaEstimated||y.sigmaEstimated,'Cross-source covariance unavailable; no significance inferred');
+  const values={Z:datum(e.Z,0),N:datum(e.N,0),A:datum(e.A,0),reference:x,external:y,delta,
+    referenceSigma:datum(x.s,null,x.sigmaEstimated),externalSigma:datum(y.s,null,y.sigmaEstimated),
+    absDelta:datum(Math.abs(delta.v),null,delta.estimated,delta.sigmaEstimated,delta.basis)};
+  rows.push({id:'comparison:'+i+':'+e.id,Z:e.Z,N:e.N,A:e.A,state:'g',label:e.label||r.label,source:externalLabel+' vs '+edition,reference:e.reference||externalLabel,catalogueState:r.catalogueState||null,values});
+  counts.matched++;
+ }
+ const columns=[{key:'Z',label:'Z',unit:''},{key:'N',label:'N',unit:''},{key:'A',label:'A',unit:''},{key:'reference',label:edition,unit},{key:'external',label:externalLabel,unit},{key:'delta',label:'External − '+edition,unit},{key:'referenceSigma',label:'σ('+edition+')',unit},{key:'externalSigma',label:'σ(external)',unit},{key:'absDelta',label:'|External − '+edition+'|',unit}];
+ return {rows,columns,counts};
+}
+
 function difference(a,sa,b,sb,rho=null){
  if(!finite(a)||!finite(b))return null;
  const value=a-b;
@@ -221,5 +248,5 @@ function xlsx(rows){
 }
 function validatedSettings(raw,keys){const o=raw&&typeof raw==='object'?raw:{};const axis=Array.isArray(o.keys)&&o.keys.length===3&&o.keys.every(k=>keys.includes(k))?o.keys.slice():null,scales=Array.isArray(o.scales)&&o.scales.length===3&&o.scales.every(k=>['linear','log','symlog'].includes(k))?o.scales.slice():['linear','linear','linear'],num=(x,d,lo,hi)=>finite(x)?Math.max(lo,Math.min(hi,x)):d;return {keys:axis,scales,camera:{az:num(o.camera?.az,38,-180,180),el:num(o.camera?.el,26,-85,85),zoom:num(o.camera?.zoom,1,.25,5),panX:num(o.camera?.panX,0,-2000,2000),panY:num(o.camera?.panY,0,-2000,2000)},mode:['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','hist1d'].includes(o.mode)?o.mode:'scatter',plane:['3d','xy','xz','yz'].includes(o.plane)?o.plane:'3d',palette:Object.hasOwn(palettes,o.palette)?o.palette:'viridis'};}
 
-return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
