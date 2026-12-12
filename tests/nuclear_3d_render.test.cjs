@@ -15,3 +15,24 @@ test('independent markers, errors, deterministic sampling and pure render',()=>{
  assert.equal(s.rendered,2);assert.ok(s.note.includes('sample'));assert.equal(JSON.stringify(p),before);assert.equal(R.build(p,{...opts,mode:'scatter',errorMode:'none'}).errorBars,0);assert.ok(R.build(p,{...opts,mode:'scatter',errorMode:'z'}).errorBars>0);
 });
 test('empty data and XML escaping remain valid',()=>{const e=R.build({points:[],domains:[null,null,null]},{emptyText:'<not & present>'});assert.equal(e.rendered,0);assert.match(R.svg(e),/&lt;not &amp; present&gt;/);});
+
+test('reserved bands and responsive geometry across fourteen styles, four projections, rotations and three passes',()=>{
+ const modes=['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','hist1d'];
+ const title='AME2026 / NUBASE2026 — measured ground-state nuclear data and reference mass excess';
+ for(let pass=0;pass<3;pass++)for(const [w,h] of [[320,440],[390,470],[900,620]])for(const mode of modes)for(const plane of ['3d','xy','xz','yz']){
+   const s=R.build(p,{...opts,title,labels:['Neutron number (N)','Proton number (Z)','Mass excess of nuclear ground state'],colourLabel:'Mass excess, evaluated full precision (keV)',mode,plane,padding:11+pass*5,camera:{az:[38,133,-75][pass],el:[26,65,-40][pass],zoom:1}},w,h);
+   assert.ok(s.layout.frame.bottom>s.layout.frame.top,mode);
+   for(const b of s.textBoxes)assert.ok(b.left>=7.9&&b.right<=s.width-7.9&&b.top>=7.9&&b.bottom<=s.height-7.9,JSON.stringify(b));
+   for(let i=0;i<s.textBoxes.length;i++)for(let j=i+1;j<s.textBoxes.length;j++){
+    const a=s.textBoxes[i],b=s.textBoxes[j];
+    if(['tick','axis','selected'].includes(b.role)||['tick','axis','selected'].includes(a.role))assert.ok(!R.overlaps(a,b,0),JSON.stringify({mode,plane,a,b}));
+   }
+   for(const q of s.picks)assert.ok(q.x>=0&&q.x<=s.width&&q.y>=s.layout.frame.top-1&&q.y<=s.layout.frame.bottom+1,JSON.stringify({mode,plane,q}));
+   assert.doesNotMatch(R.svg(s,2400),/\b(?:NaN|Infinity|undefined)\b/);
+   assert.match(R.svg(s,2400),/width="2400"/);
+ }
+});
+test('camera fit, clip and layout do not change numerical records',()=>{
+ const before=JSON.stringify(p),s=R.build(p,{...opts,padding:22,camera:{az:120,el:80,zoom:5,panX:200,panY:100}},320,440);
+ assert.equal(JSON.stringify(p),before);assert.ok(s.shapes.some(x=>x.clip));assert.match(R.svg(s),/clipPath id="studio-plot-clip"/);
+});
