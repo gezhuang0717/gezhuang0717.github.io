@@ -111,7 +111,7 @@ function build(prep,opt={},width=960,height=560){
  const w=Math.max(300,width),h=Math.max(340,height,Math.ceil(155+safe(opt.font,9,24,12)*11)),shapes=[],picks=[],bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb';
  const camera=opt.camera||{az:38,el:26,zoom:1},mode=opt.mode||'scatter',plane=opt.plane||'3d',scales=opt.scales||['linear','linear','linear'],labels=opt.labels||['X','Y','Z'],units=opt.units||['','',''];
  const style={palette:opt.palette||'viridis',marker:opt.marker||'circle',opacity:safe(opt.opacity,.1,1,.85),size:safe(opt.size,1,14,3.8),line:safe(opt.line,.3,5,1.3),font:safe(opt.font,9,24,12)};
- const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,wallMarksByPlane:{xy:0,xz:0,yz:0},projectedPoints:0,colourBar:null,axisOrder:[0,1,2],histBase:opt.histBase||'xy',missingHeight:0,magicMarks:0,highlightMarks:0,pointLabels:0,pointValueLabels:0,compactLabels:0,magicGuideCount:0};
+ const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,wallMarksByPlane:{xy:0,xz:0,yz:0},projectedPoints:0,colourBar:null,axisOrder:[0,1,2],histBase:opt.histBase||'xy',missingHeight:0,magicMarks:0,highlightMarks:0,pointLabels:0,pointValueLabels:0,compactLabels:0,magicGuideCount:0,referenceGuideCount:0,ordinaryLabelBudget:0,projectedPointsByPlane:{xy:0,xz:0,yz:0},wallPositions:{}};
  let clipped=false;const occupied=[];
  const add=(type,a)=>shapes.push({type,...a,...(clipped&&type!=='text'?{clip:true}:{})});
  const text=(x,y,t,align='center',size=style.font,fill=ink,kind='label',extra={})=>{
@@ -160,29 +160,34 @@ function build(prep,opt={},width=960,height=560){
  const magicNumbers=[2,8,20,28,50,82,126],magicSet=new Set(magicNumbers);
  const validNucleus=row=>Number.isSafeInteger(row.N)&&Number.isSafeInteger(row.Z)&&Number.isSafeInteger(row.A)&&row.N>=0&&row.Z>=0&&row.A===row.N+row.Z&&row.A>0;
  const physical2D=(i,j)=>scales[i]==='linear'&&scales[j]==='linear'&&['N','Z','A'].includes(labels[i])&&['N','Z','A'].includes(labels[j])&&labels[i]!==labels[j];
- const magicRow=p=>validNucleus(p.row)&&(magicSet.has(p.row.N)||magicSet.has(p.row.Z));
+ const magicRow=p=>validNucleus(p.row)&&((opt.magicN!==false&&magicSet.has(p.row.N))||(opt.magicZ!==false&&magicSet.has(p.row.Z)));
  const normNuclide=s=>String(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
  const highlightRow=p=>!!normNuclide(opt.highlightNuclide)&&normNuclide(p.row.label)===normNuclide(opt.highlightNuclide);
  const inFrame=q=>{const f=r.layout.frame;return q.x>=f.x&&q.x<=f.x+f.w&&q.y>=f.y&&q.y<=f.y+f.h;};
  const guideColour=opt.dark?'#fbbf24':'#946200',pendingGuideLabels=[];
  const guide2D=(i,j,d0,d1,project)=>{
-  if(!opt.magicGuides||!physical2D(i,j))return;
+  if(!physical2D(i,j))return;
   const names=[labels[i],labels[j]],was=clipped;clipped=true;
-  for(const name of ['N','Z']){
-   const coefficients=names.includes(name)?names.map(x=>+(x===name)):names.map(x=>x==='A'?1:-1);
-   const [a,b]=coefficients;
-   for(const m of magicNumbers){
-    const hits=[],addHit=(x,y)=>{if(x>=d0[0]-1e-8&&x<=d0[1]+1e-8&&y>=d1[0]-1e-8&&y<=d1[1]+1e-8&&!hits.some(q=>Math.hypot(q[0]-x,q[1]-y)<1e-8))hits.push([x,y]);};
-    if(b)for(const x of d0)addHit(x,(m-a*x)/b);
-    if(a)for(const y of d1)addHit((m-b*y)/a,y);
-    if(hits.length!==2)continue;
-    const [u,v]=hits.map(q=>project(q[0],q[1]));if(Math.hypot(u.x-v.x,u.y-v.y)<1e-8)continue;
-    const seg=Math.max(1,Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/9));
-    for(let k=0;k<seg;k+=2){const f=k/seg,g=Math.min(1,(k+1)/seg);line([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f],[u.x+(v.x-u.x)*g,u.y+(v.y-u.y)*g],guideColour,.85,.67);Object.assign(shapes.at(-1),{kind:'magicGuideLine',nuclearAxis:name,magic:m});}
-    r.magicGuideCount++;
-    if(opt.magicGuideLabels!==false){const q=project((hits[0][0]+hits[1][0])/2,(hits[0][1]+hits[1][1])/2);if(inFrame(q))pendingGuideLabels.push({q,name,m});}
-   }
+  const coef=name=>names.includes(name)?names.map(x=>+(x===name)):name==='A'?[1,1]:names.map(x=>x==='A'?1:-1);
+  const draw=(a,b,m,caption,colour,kind,name)=>{
+   const hits=[],addHit=(x,y)=>{if(x>=d0[0]-1e-8&&x<=d0[1]+1e-8&&y>=d1[0]-1e-8&&y<=d1[1]+1e-8&&!hits.some(q=>Math.hypot(q[0]-x,q[1]-y)<1e-8))hits.push([x,y]);};
+   if(b)for(const x of d0)addHit(x,(m-a*x)/b);
+   if(a)for(const y of d1)addHit((m-b*y)/a,y);
+   if(hits.length!==2)return;
+   const [u,v]=hits.map(q=>project(q[0],q[1]));if(Math.hypot(u.x-v.x,u.y-v.y)<1e-8)return;
+   const seg=Math.max(1,Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/9));
+   for(let k=0;k<seg;k+=2){const f=k/seg,g=Math.min(1,(k+1)/seg);line([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f],[u.x+(v.x-u.x)*g,u.y+(v.y-u.y)*g],colour,.85,.67);Object.assign(shapes.at(-1),{kind:kind==='magic'?'magicGuideLine':'referenceGuideLine',nuclearAxis:name,magic:kind==='magic'?m:undefined,reference:kind==='magic'?undefined:caption,coefficients:[a,b],value:m});}
+   if(kind==='magic')r.magicGuideCount++;else r.referenceGuideCount++;
+   if(opt.magicGuideLabels!==false){const q=project((hits[0][0]+hits[1][0])/2,(hits[0][1]+hits[1][1])/2);if(inFrame(q))pendingGuideLabels.push({q,name,m,caption,colour,kind});}
+  };
+  if(opt.magicGuides)for(const name of ['N','Z']){
+   if(name==='N'&&opt.magicN===false||name==='Z'&&opt.magicZ===false)continue;
+   const [a,b]=coef(name);for(const m of magicNumbers)draw(a,b,m,name+'='+m,guideColour,'magic',name);
   }
+  const N=coef('N'),Z=coef('Z'),delta=N.map((v,k)=>v-Z[k]),refColour=opt.dark?'#67e8f9':'#087b8c';
+  if(opt.referenceNZ===true)draw(...delta,0,'N=Z',refColour,'reference','N-Z');
+  if(opt.deltaGuide===true&&finite(opt.deltaNZ)&&!(opt.referenceNZ&&opt.deltaNZ===0))draw(...delta,opt.deltaNZ,'N−Z='+opt.deltaNZ,refColour,'reference','N-Z');
+  if(['N','Z','A'].includes(opt.chainGuide)&&finite(opt.chainNumber))draw(...coef(opt.chainGuide),opt.chainNumber,opt.chainGuide+'='+opt.chainNumber,opt.dark?'#c4b5fd':'#6d28d9','reference',opt.chainGuide);
   clipped=was;
  };
  const annotation2D=(candidates,i,j,k,heat=false)=>{
@@ -206,13 +211,13 @@ function build(prep,opt={},width=960,height=560){
   // The actual lattice can be a narrow strip in a square-aspect N-A/Z-A
   // heatmap. Permit annotations in its surrounding whitespace, not in the
   // title or colour-bar band. Original point coordinates remain unchanged.
-  const f={x:Math.max(8,pad),y:top+pad,w:w-2*Math.max(8,pad),h:Math.max(20,h-top-legendReserve-2*pad)},budget=Math.floor(safe(opt.labelBudget,1,80,24));r.layout.annotationBounds=f;
+  const f={x:Math.max(8,pad),y:top+pad,w:w-2*Math.max(8,pad),h:Math.max(20,h-top-legendReserve-2*pad)},requested=Math.floor(safe(opt.labelBudget,1,80,24)),budget=opt.autoLabelDensity?Math.min(requested,Math.max(3,Math.floor((w-140)/42*Math.max(.7,h/560)*12/style.font))):requested;r.ordinaryLabelBudget=budget;r.layout.annotationBounds=f;
   let ordinary=0,important=0,guidesPlaced=false;
   const guideLabels=()=>{
    if(guidesPlaced)return;guidesPlaced=true;
-   for(const {q,name,m} of pendingGuideLabels)for(const dy of [-3,-17,13,27]){
+   for(const {q,name,m,caption,colour,kind} of pendingGuideLabels)for(const dy of [-3,-17,13,27]){
     if(q.y+dy<f.y+12||q.y+dy>f.y+f.h-5)continue;
-    if(text(q.x,q.y+dy,name+'='+m,'center',Math.max(9,style.font-2),guideColour,'magicGuide',{halo:bg,nuclearAxis:name,magic:m}))break;
+    if(text(q.x,q.y+dy,caption,'center',Math.max(9,style.font-2),colour,kind==='magic'?'magicGuide':'referenceGuide',{halo:bg,nuclearAxis:name,magic:kind==='magic'?m:undefined}))break;
    }
   };
   for(const q of labelsToPlace){
@@ -229,7 +234,8 @@ function build(prep,opt={},width=960,height=560){
     const offsets=q.priority<2?[gap,gap+16,gap+32,gap+55,gap+85]:[gap,gap+10];
     for(const g of offsets){
      if(placed)break;
-     for(const [dx,dy,align] of [[g,-g,'left'],[-g,-g,'right'],[g,g+sz,'left'],[-g,g+sz,'right'],[0,-g-4,'center'],[0,g+sz+4,'center'],[g,0,'left'],[-g,0,'right']]){
+     const offsets0=[[g,-g,'left'],[-g,-g,'right'],[g,g+sz,'left'],[-g,g+sz,'right'],[0,-g-4,'center'],[0,g+sz+4,'center'],[g,0,'left'],[-g,0,'right']],lx=safe(opt.labelOffsetX,-120,120,0),ly=safe(opt.labelOffsetY,-120,120,0);
+     for(const [dx,dy,align] of lx||ly?[...offsets0.map(([a,b,c])=>[a+lx,b+ly,c]),...offsets0]:offsets0){
       const x=q.x+dx,y=q.y+dy,xl=x-(align==='left'?0:align==='right'?ww:ww/2),xr=xl+ww;
       if(xl<f.x+2||xr>f.x+f.w-2||y-sz*1.1<f.y||y+sz*.28>f.y+f.h)continue;
       const kind=q.priority===0?'selectedPointLabel':q.priority===1?'highlight':'nuclideLabel',colour=q.priority<2?'#dc2626':ink;
@@ -283,8 +289,9 @@ function build(prep,opt={},width=960,height=560){
   legend(cd,metric!=='count'?({value:'Single cell value',weightedMean:'Weighted mean',mean:opt.meanLabel||'Mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation',sum:'Sum'}[metric])+' '+labels[k]+(units[k]?' ('+units[k]+')':''):opt.countLabel||'Count',metric==='count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements'+binNote([i,j],bins)+(metric==='weightedMean'?' · Positive finite weights only; no inferred aggregate uncertainty; grey bins have no valid weights':'');return r;
  }
  const histogram=isH3,hb=hBins,dom=histogram?[0,1].map(i=>C.binAxis(pt,domains[i],binN,i,{mode:binOptions.mode,integer:discrete[i],scale:scales[i]}).domain).concat([heightInfo.domain]):domains,showPlane=histogram?'3d':plane;
- const walls=!histogram&&showPlane==='3d'?C.enabledPlanes(opt.wallPlanes):[];
- const fitDom=walls.length?C.wallDomains(dom,walls,safe(opt.wallOffset,0,.25,0)):dom;
+ const walls=showPlane==='3d'?C.enabledPlanes(opt.wallPlanes):[];
+ const offsetFor=q=>safe(opt.wallOffsets?.[q],0,.25,safe(opt.wallOffset,0,.25,0)),opacityFor=q=>safe(opt.wallOpacities?.[q],.05,1,safe(opt.wallOpacity,.05,1,.38));
+ const fitDom=dom.map(d=>d.slice());for(const q of walls){const axis={xy:2,xz:1,yz:0}[q];fitDom[axis][0]=C.wallPosition(dom,q,offsetFor(q));r.wallPositions[q]={normal:axis,value:fitDom[axis][0],offset:offsetFor(q),opacity:opacityFor(q)};}
  const equalAxes=equalNuclearAxes(dom,histogram?[0,1]:showPlane==='3d'?[0,1,2]:planeAxes(showPlane),discrete,scales,opt.equalNuclear===true);
  const displayDom=equalDisplayDomains(fitDom,equalAxes);r.layout.equalNuclear=equalAxes.length>=2;r.layout.equalAxes=equalAxes;r.layout.displayDomains=displayDom;
  const is3=showPlane==='3d',axisN=is3?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]),displayCamera={...camera,zAspect:safe(opt.zAspect,.35,2.5,1)},axes3=is3?exteriorAxes(dom,displayDom,displayCamera):[];
@@ -341,13 +348,31 @@ function build(prep,opt={},width=960,height=560){
   }
  }
 
+ // Wall layers are projections of displayed points, or of defined histogram
+ // bin tops. A count/mean column is not an individual nuclear measurement.
+ const drawWalls=entries=>{
+  for(const q of walls){
+   const ii=planeAxes(q),a=low.slice(),b=low.slice(),c=low.slice(),d=low.slice(),offset=offsetFor(q),alpha=opacityFor(q);
+   b[ii[0]]=high[ii[0]];c[ii[0]]=high[ii[0]];c[ii[1]]=high[ii[1]];d[ii[1]]=high[ii[1]];
+   const project=v=>P(C.projectToPlane(v,dom,q,offset));
+   poly([a,b,c,d].map(v=>coords(project(v))),'none',grid,.8,.65);
+   Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
+   for(const entry of entries){const xy=project(entry.v);
+    if(opt.wallPoints!==false){circle(xy.x,xy.y,Math.max(1,style.size*.48),entry.colour,'none',.6,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
+    if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.65),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
+   }
+   if(opt.wallLabels===true){const at=project(c),caption=ii.map(i=>histogram&&i===2?heightLabel:labels[i]).join(' / '),lx=safe(opt.wallLabelX?.[q],-120,120,0),ly=safe(opt.wallLabelY?.[q],-120,120,0);front(()=>{for(const [dx,dy] of [[lx,ly-8],[lx,ly+16],[0,-8]])if(text(at.x+dx,at.y+dy,caption,'center',Math.max(9,style.font-1),ink,'wallLabel',{halo:bg,wall:q}))break;});}
+   r.note+=(r.note?' · ':'')+q.toUpperCase()+' wall projection ('+(histogram?'defined bin tops':'source rows')+')';
+  }
+ };
  if(histogram){
   const cd=heightInfo.colourDomain,faces=[],labelsToDraw=[];r.histMetric=metric;r.heightDomain=heightInfo.domain.slice();r.missingHeight=heightInfo.missing;
   r.bins=hb.map(b=>({...b,height:finite(b[metric])?b[metric]:null,height_sigma:metric==='value'?b.single_sigma:null,height_statistic:metric,height_label:heightLabel,x0Raw:C.inverse(b.x0,scales[0]),x1Raw:C.inverse(b.x1,scales[0]),y0Raw:C.inverse(b.y0,scales[1]),y1Raw:C.inverse(b.y1,scales[1])}));
+  if(walls.length){const rowsById=new Map(pt.map(p=>[p.row.id,p.row]));drawWalls(r.bins.filter(b=>finite(b.height)).map(b=>({v:[(b.x0+b.x1)/2,(b.y0+b.y1)/2,b.height],colour:C.color(b.height,cd,style.palette),row:b.count===1?rowsById.get(b.single_id):null})));}
   const shade=(hex,k)=>/^#[0-9a-f]{6}$/i.test(hex)?'#'+hex.slice(1).match(/../g).map(v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*k))).toString(16).padStart(2,'0')).join(''):hex;
   const match=(s,t)=>String(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase()===String(t||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
   const barWidth=safe(opt.barWidth,.2,1,.84),barOpacity=safe(opt.columnOpacity,.15,1,.98);
-  if(opt.magicGuides){for(let axis=0;axis<2;axis++){if(!/^(N|Z)$/.test(labels[axis]))continue;for(const magic of [2,8,20,28,50,82,126]){if(magic<dom[axis][0]||magic>dom[axis][1])continue;const other=1-axis,a=[0,0,0],b=[0,0,0];a[axis]=b[axis]=magic;a[other]=dom[other][0];b[other]=dom[other][1];for(let j=0;j<20;j+=2){const u=a.map((x,i)=>x+(b[i]-x)*j/20),v=a.map((x,i)=>x+(b[i]-x)*(j+1)/20);line(p2(u),p2(v),'#a16207',.8,.65);}const p=P(a);if(opt.magicGuideLabels!==false)text(p.x,p.y+style.font*.7,labels[axis]+'='+magic,'center',Math.max(9,style.font-2),'#a16207','magicGuide');}}}
+  if(opt.magicGuides){for(let axis=0;axis<2;axis++){if(!/^(N|Z)$/.test(labels[axis])||labels[axis]==='N'&&opt.magicN===false||labels[axis]==='Z'&&opt.magicZ===false)continue;for(const magic of [2,8,20,28,50,82,126]){if(magic<dom[axis][0]||magic>dom[axis][1])continue;const other=1-axis,a=[0,0,0],b=[0,0,0];a[axis]=b[axis]=magic;a[other]=dom[other][0];b[other]=dom[other][1];for(let j=0;j<20;j+=2){const u=a.map((x,i)=>x+(b[i]-x)*j/20),v=a.map((x,i)=>x+(b[i]-x)*(j+1)/20);line(p2(u),p2(v),'#a16207',.8,.65);}const p=P(a);if(opt.magicGuideLabels!==false)text(p.x,p.y+style.font*.7,labels[axis]+'='+magic,'center',Math.max(9,style.font-2),'#a16207','magicGuide');}}}
   for(const b of r.bins){
    const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2,dx=(b.x1-b.x0)*barWidth/2,dy=(b.y1-b.y0)*barWidth/2,x0=mx-dx,x1=mx+dx,y0=my-dy,y1=my+dy,z1=b.height,clr=C.color(z1,cd,style.palette),base=[[x0,y0,0],[x1,y0,0],[x1,y1,0],[x0,y1,0]].map(P);
    if(opt.histTiles)poly(base.map(coords),clr,bg,.4,.24);
@@ -359,27 +384,17 @@ function build(prep,opt={},width=960,height=560){
    const q=P([mx,my,z1]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h){r.picks.push({...q,bin:b});if(hit&&opt.highlightLabel!==false)labelsToDraw.push([q,b.single_label]);}
   }
   faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,f.stroke,f.sw,f.opacity));
-  for(const [q,caption] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){if(text(q.x+dx,q.y+dy,caption,'center',style.font+1,'#dc2626','highlight')){line([q.x,q.y],[q.x+dx,q.y+dy+4],'#dc2626',1.2);break;}}}
+  for(const [q,caption] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){const x=q.x+dx+safe(opt.labelOffsetX,-120,120,0),y=q.y+dy+safe(opt.labelOffsetY,-120,120,0);if(text(x,y,caption,'center',style.font+1,'#dc2626','highlight')){line([q.x,q.y],[x,y+4],'#dc2626',1.2);break;}}}
   if(opt.histMarkers&&opt.markersOn!==false)for(const p of pt){
    const q=P([p.v[0],p.v[1],0]);(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(q.x,q.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayColours[k]||ink,Math.max(.5,style.line*.7),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
   }
   finishAxes();legend(cd,heightLabel,metric==='count');r.rendered=heightInfo.valid;
-  r.note='3D columns: '+heightLabel+'; baseline is zero; '+heightInfo.missing+' occupied bins without a defined height. '+binNote([0,1],hb)+(opt.histMarkers?' · exact overlay coordinates on baseline':'');
+  r.note+=(r.note?' · ':'')+'3D columns: '+heightLabel+'; baseline is zero; '+heightInfo.missing+' occupied bins without a defined height. '+binNote([0,1],hb)+(opt.histMarkers?' · exact overlay coordinates on baseline':'');
   return r;
  }
  let points=pt,limit=Math.max(1,Math.floor(opt.renderLimit||pt.length));if(pt.length>limit){const stride=pt.length/limit;points=Array.from({length:limit},(_,i)=>pt[Math.floor(i*stride)]);r.note='Deterministic display sample; exports include every filtered point';}
  const screen=points.map(point=>({...P(point.v),point})).sort((a,b)=>b.depth-a.depth),colourValue=v=>opt.colourMap?C.mappedColor(v,opt.colourMap,style.palette):C.color(v,prep.colourDomain,style.palette),clr=p=>colourValue(p.colour);
- // Project actual data rows onto selected low-coordinate planes; walls are guides, not new records.
- if(showPlane==='3d')for(const plane of walls){
-  const normal={xy:2,xz:1,yz:0}[plane],a=low.slice(),b=low.slice(),c=low.slice(),d=low.slice(),ii=planeAxes(plane);
-  b[ii[0]]=high[ii[0]];c[ii[0]]=high[ii[0]];c[ii[1]]=high[ii[1]];d[ii[1]]=high[ii[1]];
-  const offset=safe(opt.wallOffset,0,.25,0),wallOpacity=safe(opt.wallOpacity,.05,1,.38);
-  poly([a,b,c,d].map(v=>p2(C.projectToPlane(v,dom,plane,offset))),'none',grid,.8,.65);
-  for(const q of screen){const p=q.point,v=C.projectToPlane(p.v,dom,plane,offset),xy=P(v);
-   if(opt.wallPoints!==false){circle(xy.x,xy.y,Math.max(1,style.size*.48),clr(p),'none',.6,wallOpacity);r.projectedPoints++;}
-   if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(plane)))(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.65),safe(opt.overlayOpacity,.1,1,.75));r.wallMarks++;r.wallMarksByPlane[plane]++;});
-  }r.note+=(r.note?' · ':'')+plane.toUpperCase()+' wall projection (guide)';
- }
+ drawWalls(screen.map(q=>({v:q.point.v,row:q.point.row,colour:clr(q.point)})));
  if((mode==='surface'||mode==='wireframe')&&showPlane==='3d'){
   const faces=C.mesh(points).map(q=>({q,p:q.map(v=>P(v.v))})).sort((a,b)=>mean(b.p.map(v=>v.depth))-mean(a.p.map(v=>v.depth)));
   for(const {q,p} of faces){const vals=q.map(x=>x.colour).filter(finite),colour=vals.length?colourValue(mean(vals)):'#9ca3af';poly(p.map(coords),mode==='wireframe'?'none':colour,colour,style.line,mode==='wireframe'?.75:.46);}
@@ -406,7 +421,7 @@ function build(prep,opt={},width=960,height=560){
    }
    const marked=(opt.markersOn===false?[]:opt.overlayKeys||[]).filter(k=>point.row.overlays?.includes(k));
    if(is3){marked.forEach((k,i)=>{circle(q.x,q.y,sz+safe(opt.overlayScale,.3,2,1)*(1.1+i*1.4),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.75),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
-   if(selected){circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false)text(q.x+sz+7,q.y-7,point.row.label+' '+(point.row.state||''),'left');}}
+   if(selected){circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false)text(q.x+sz+7+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),point.row.label+' '+(point.row.state||''),'left');}}
    q.radius=sz;
    if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h)r.picks.push({...q,radius:sz});
   }
@@ -427,9 +442,72 @@ function standaloneColourBar(meta,vertical=false){
  return {width:w,height:h,bg,shapes,colourBar:meta,ticks};
 }
 
+/* R11.4 composite. Layer placements are display coordinates, not nuclear
+ * coordinates. Scientific bins/picks of the main scene remain authoritative.
+ * Orthogonal 3D walls and independent physical nuclear views are distinct. */
+function compositeLayout(width,height,ids,opt={}){
+ const w=Math.max(300,Math.round(width)),h=Math.max(340,Math.round(height)),gap=8,main=opt.mainVisible!==false,free=opt.layout==='free',boxes={};let H=h;
+ if(free){
+  if(main)boxes.main={x:0,y:0,w,h};
+  const defaults=[[.02,.04],[.65,.04],[.65,.53]];
+  ids.forEach((id,i)=>{const [x,y]=defaults[i%3];boxes[id]={x:x*w,y:y*h,w:.33*w,h:.43*h};});
+ }else if(w>=900&&main&&ids.length){
+  const right=Math.max(300,Math.round(w*.34)),left=w-right-gap*3,sh=Math.max(340,Math.ceil((h-gap*(ids.length+1))/ids.length));
+  H=Math.max(h,sh*ids.length+gap*(ids.length+1));
+  boxes.main={x:gap,y:gap,w:left,h:H-gap*2};
+  ids.forEach((id,i)=>boxes[id]={x:left+gap*2,y:gap+i*(sh+gap),w:right,h:sh});
+ }else if(!main&&w>=900&&ids.length){
+  const cols=Math.min(3,ids.length),sw=(w-gap*(cols+1))/cols,sh=Math.max(340,Math.round(sw*.75));H=Math.max(h,sh+gap*2);
+  ids.forEach((id,i)=>boxes[id]={x:gap+i*(sw+gap),y:gap,w:sw,h:sh});
+ }else{
+  let y=gap;if(main){boxes.main={x:gap,y,w:w-gap*2,h};y+=h+gap;}
+  const sh=Math.max(340,Math.round((w-gap*2)*.7));
+  ids.forEach(id=>{boxes[id]={x:gap,y,w:w-gap*2,h:sh};y+=sh+gap;});
+  H=Math.max(h,y);
+ }
+ for(const [id,b] of Object.entries(boxes)){
+  const s=opt.positions?.[id]||{},factor=Math.min(safe(s.scale,.25,2.5,1),w/b.w,H/b.h),bw=b.w*factor,bh=b.h*factor;
+  b.x=Math.max(0,Math.min(w-bw,b.x+(b.w-bw)/2+w*safe(s.dx,-100,100,0)/100));
+  b.y=Math.max(0,Math.min(H-bh,b.y+(b.h-bh)/2+H*safe(s.dy,-100,100,0)/100));
+  b.w=bw;b.h=bh;b.opacity=safe(s.opacity,.05,1,1);b.background=safe(s.background,0,1,free&&id!=='main'?.82:1);
+ }
+ return {width:w,height:H,boxes};
+}
+function compose(main,projections,width=960,height=560,opt={}){
+ const ids=projections.map(x=>x.id);
+ if(ids.some(x=>!['xy','xz','yz'].includes(x))||new Set(ids).size!==ids.length)throw Error('Invalid composite views');
+ const layout=compositeLayout(width,height,ids,opt),layers=[];
+ const buildLayer=(spec,id)=>{
+  const box=layout.boxes[id];if(!box)return null;
+  const scene=build(spec.prep,spec.opt,Math.max(300,Math.round(box.w)),Math.max(340,Math.round(box.h)));
+  const scale=Math.min(box.w/scene.width,box.h/scene.height),w=scene.width*scale,h=scene.height*scale;
+  const layer={id,scene,x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h,scale,opacity:box.opacity,background:box.background};
+  layers.push(layer);return scene;
+ };
+ const base=buildLayer(main,'main')||build(main.prep,main.opt,width,height);
+ for(const spec of projections)buildLayer(spec,spec.id);
+ const frames=layers.map(({id,x,y,w,h,scale,opacity,background,scene})=>({id,x,y,w,h,scale,opacity,background,mode:scene.mode,rendered:scene.rendered,pointLabels:scene.pointLabels}));
+ return {...base,width:layout.width,height:layout.height,composition:{layers,layout:opt.layout||'arranged'},layout:{...base.layout,composite:{frames,width:layout.width,height:layout.height}},note:base.note+' · '+layers.length+' visual layers; one source cohort, no repeated scientific rows'};
+}
+function hitTest(scene,x,y,radius=14){
+ if(!scene)return null;
+ if(!scene.composition){const p=C.nearest(scene.picks,x,y,radius);return p?{...p,view:'main'}:null;}
+ for(const layer of scene.composition.layers.slice().reverse()){
+  if(x<layer.x||x>layer.x+layer.w||y<layer.y||y>layer.y+layer.h)continue;
+  const p=C.nearest(layer.scene.picks,(x-layer.x)/layer.scale,(y-layer.y)/layer.scale,radius/layer.scale);
+  // A topmost inset owns its viewport even when its background is transparent.
+  return p?{...p,view:layer.id}:null;
+ }
+ return null;
+}
+
 function canvas(scene,c,scale=1){
  c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,scene.width,scene.height);
- for(const a of scene.shapes){c.save();if(a.clip&&scene.layout?.frame){const b=scene.layout.frame;c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();}c.globalAlpha=a.opacity??1;c.lineWidth=a.sw||1;c.strokeStyle=a.stroke==='none'?'transparent':a.stroke||'#000';c.fillStyle=a.fill==='none'?'transparent':a.fill||'#000';
+ if(scene.composition){c.save();c.fillStyle=scene.bg;c.fillRect(0,0,scene.width,scene.height);c.restore();for(const layer of scene.composition.layers){c.save();c.translate(layer.x,layer.y);c.scale(layer.scale,layer.scale);c.beginPath();c.rect(0,0,layer.scene.width,layer.scene.height);c.clip();drawShapes(layer.scene,c,layer.opacity,layer.background);c.restore();}return;}
+ drawShapes(scene,c);
+}
+function drawShapes(scene,c,alpha=1,background=1){
+ for(const [index,a] of scene.shapes.entries()){c.save();if(a.clip&&scene.layout?.frame){const b=scene.layout.frame;c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();}c.globalAlpha=(a.opacity??1)*(index===0&&a.type==='rect'&&a.x===0&&a.y===0&&a.width===scene.width&&a.height===scene.height?background:alpha);c.lineWidth=a.sw||1;c.strokeStyle=a.stroke==='none'?'transparent':a.stroke||'#000';c.fillStyle=a.fill==='none'?'transparent':a.fill||'#000';
   if(a.type==='text'){c.font=(a.size||12)+'px Arial, Helvetica, sans-serif';c.textAlign=a.align||'center';c.textBaseline='alphabetic';if(a.halo){c.strokeStyle=a.halo;c.lineWidth=2.5;c.lineJoin='round';c.strokeText(a.text,a.x,a.y);}c.fillText(a.text,a.x,a.y);}
   else if(a.type==='line'){c.beginPath();c.moveTo(...a.a);c.lineTo(...a.b);c.stroke();}
   else if(a.type==='rect'){if(a.fill!=='none')c.fillRect(a.x,a.y,a.width,a.height);if(a.stroke&&a.stroke!=='none')c.strokeRect(a.x,a.y,a.width,a.height);}
@@ -439,14 +517,20 @@ function canvas(scene,c,scale=1){
 }
 function svg(scene){
  const esc=s=>String(s??'').replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[x]));
- const n=x=>Number(x.toFixed(5)),clip=scene.layout?.frame,sty=a=>' fill="'+esc(a.fill||'none')+'" stroke="'+esc(a.stroke||'none')+'" stroke-width="'+n(a.sw||1)+'" opacity="'+n(a.opacity??1)+'"'+(a.clip&&clip?' clip-path="url(#studio-data-frame)"':'');
- return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'" viewBox="0 0 '+scene.width+' '+scene.height+'"><title>Nuclear Data 3D Studio</title>'+(clip?'<defs><clipPath id="studio-data-frame"><rect x="'+n(clip.x)+'" y="'+n(clip.y)+'" width="'+n(clip.w)+'" height="'+n(clip.h)+'"/></clipPath></defs>':'')+scene.shapes.map(a=>{
-  if(a.type==='text')return '<text x="'+n(a.x)+'" y="'+n(a.y)+'" font-family="Arial,Helvetica,sans-serif" font-size="'+a.size+'" text-anchor="'+({left:'start',right:'end',center:'middle'}[a.align]||'middle')+'" fill="'+esc(a.fill)+'"'+(a.halo?' stroke="'+esc(a.halo)+'" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill"':'')+'>'+esc(a.text)+'</text>';
-  if(a.type==='line')return '<line x1="'+n(a.a[0])+'" y1="'+n(a.a[1])+'" x2="'+n(a.b[0])+'" y2="'+n(a.b[1])+'"'+sty(a)+'/>';
-  if(a.type==='rect')return '<rect x="'+n(a.x)+'" y="'+n(a.y)+'" width="'+n(a.width)+'" height="'+n(a.height)+'"'+sty(a)+'/>';
-  if(a.type==='circle')return '<circle cx="'+n(a.x)+'" cy="'+n(a.y)+'" r="'+n(a.r)+'"'+sty(a)+'/>';
-  if(a.type==='poly')return '<polygon points="'+a.points.map(p=>p.map(n).join(',')).join(' ')+'"'+sty(a)+'/>';return '';
- }).join('')+'</svg>';
+ const n=x=>Number(x.toFixed(5));
+ const content=(s,clipId,alpha=1,background=1)=>{
+  const clip=s.layout?.frame,sty=(a,opacity)=>' fill="'+esc(a.fill||'none')+'" stroke="'+esc(a.stroke||'none')+'" stroke-width="'+n(a.sw||1)+'" opacity="'+n(opacity)+'"'+(a.clip&&clip?' clip-path="url(#'+clipId+')"':'');
+  return (clip?'<defs><clipPath id="'+clipId+'"><rect x="'+n(clip.x)+'" y="'+n(clip.y)+'" width="'+n(clip.w)+'" height="'+n(clip.h)+'"/></clipPath></defs>':'')+s.shapes.map((a,index)=>{
+   const opacity=(a.opacity??1)*(index===0&&a.type==='rect'&&a.x===0&&a.y===0&&a.width===s.width&&a.height===s.height?background:alpha);
+   if(a.type==='text')return '<text x="'+n(a.x)+'" y="'+n(a.y)+'" font-family="Arial,Helvetica,sans-serif" font-size="'+a.size+'" text-anchor="'+({left:'start',right:'end',center:'middle'}[a.align]||'middle')+'" fill="'+esc(a.fill)+'"'+(opacity!==1?' opacity="'+n(opacity)+'"':'')+(a.halo?' stroke="'+esc(a.halo)+'" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke fill"':'')+'>'+esc(a.text)+'</text>';
+   if(a.type==='line')return '<line x1="'+n(a.a[0])+'" y1="'+n(a.a[1])+'" x2="'+n(a.b[0])+'" y2="'+n(a.b[1])+'"'+sty(a,opacity)+'/>';
+   if(a.type==='rect')return '<rect x="'+n(a.x)+'" y="'+n(a.y)+'" width="'+n(a.width)+'" height="'+n(a.height)+'"'+sty(a,opacity)+'/>';
+   if(a.type==='circle')return '<circle cx="'+n(a.x)+'" cy="'+n(a.y)+'" r="'+n(a.r)+'"'+sty(a,opacity)+'/>';
+   if(a.type==='poly')return '<polygon points="'+a.points.map(p=>p.map(n).join(',')).join(' ')+'"'+sty(a,opacity)+'/>';return '';
+  }).join('');
+ };
+ const body=scene.composition?'<rect width="'+scene.width+'" height="'+scene.height+'" fill="'+esc(scene.bg)+'"/>'+scene.composition.layers.map((l,i)=>'<svg data-studio-layer="'+l.id+'" x="'+n(l.x)+'" y="'+n(l.y)+'" width="'+n(l.w)+'" height="'+n(l.h)+'" viewBox="0 0 '+l.scene.width+' '+l.scene.height+'" overflow="hidden">'+content(l.scene,'studio-data-frame-'+i,l.opacity,l.background)+'</svg>').join(''):content(scene,'studio-data-frame');
+ return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'" viewBox="0 0 '+scene.width+' '+scene.height+'"><title>Nuclear Data 3D Studio</title>'+body+'</svg>';
 }
-return Object.freeze({build,canvas,svg,standaloneColourBar,colourBarTable,planeAxes,textWidth,wrapText,fittedProjection,equalNuclearAxes,equalDisplayDomains,equalAspectFrame});
+return Object.freeze({build,compose,compositeLayout,hitTest,canvas,svg,standaloneColourBar,colourBarTable,planeAxes,textWidth,wrapText,fittedProjection,equalNuclearAxes,equalDisplayDomains,equalAspectFrame});
 });

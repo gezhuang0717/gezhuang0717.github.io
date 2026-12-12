@@ -519,6 +519,30 @@ with sync_playwright() as pw:
                 page.wait_for_function("(q)=>{const e=document.querySelector('[data-studio-projection=\"0-'+q+'\"]');return e&&+e.dataset.highlightMarks===1&&+e.dataset.magicMarks>0&&+e.dataset.pointLabels>0;}",arg=q,timeout=30000)
                 side.screenshot(path=str(evdir/(stem+"_cell_labels_"+q+".png")),animations="disabled")
             print("PASS R11.3 physical plane annotations, independent switches, scatter and cell demos",path,width,flush=True)
+            # R11.4: main canvas composition, real 3D walls, independent controls and vector export.
+            old=revision(studio);loc("examplePreset").select_option("e2composite");action("apply-example-preset").click()
+            ready(page,144,source=example_id,mode="hist3d",plane="3d",after=old)
+            page.wait_for_function("()=>{const e=document.querySelector('[data-studio-canvas=\"0\"]');return e&&e.dataset.composite==='true'&&JSON.parse(e.dataset.compositeLayers||'[]').length===4;}",timeout=30000)
+            frames=json.loads(main_canvas.get_attribute("data-composite-layers"));assert [f["id"] for f in frames]==["main","xy","xz","yz"]
+            main_canvas.screenshot(path=str(evdir/(stem+"_composite_arranged.png")),animations="disabled")
+            baseline_n=studio.get_attribute("data-studio-points")
+            old=revision(studio);loc("composite-xz").uncheck();ready(page,144,source=example_id,after=old)
+            assert [f["id"] for f in json.loads(main_canvas.get_attribute("data-composite-layers"))]==["main","xy","yz"]
+            old=revision(studio);loc("composite-xz").check();loc("compositeLayout").select_option("free");loc("layer-dx-xy").fill("10");loc("layer-dx-xy").press("Tab");loc("layer-bg-xy").fill("0.5");loc("layer-bg-xy").press("Tab")
+            page.wait_for_function("()=>{const a=JSON.parse(document.querySelector('[data-studio-canvas=\"0\"]').dataset.compositeLayers||'[]');return a.length===4&&a.find(x=>x.id==='xy')?.background===0.5;}",timeout=30000)
+            assert studio.get_attribute("data-studio-points")==baseline_n
+            main_canvas.screenshot(path=str(evdir/(stem+"_composite_free.png")),animations="disabled")
+            loc("exportView").select_option("main")
+            vector=receipt(page,action("export-svg"))
+            assert all(('data-studio-layer="'+q+'"').encode() in vector for q in ["main","xy","xz","yz"]),vector[:500]
+            saved=receipt(page,action("save-settings"));assert b"layer-dx-xy" in saved and b"compositeLayout" in saved
+            old=revision(studio);loc("settings-file").set_input_files({"name":"r114-composite.txt","mimeType":"text/plain","buffer":saved});ready(page,144,source=example_id,after=old)
+            assert loc("layer-dx-xy").input_value()=="10" and loc("compositeLayout").input_value()=="free"
+            old=revision(studio);loc("examplePreset").select_option("e2walls");action("apply-example-preset").click();ready(page,144,source=example_id,mode="hist3d",plane="3d",after=old)
+            page.wait_for_function("()=>{const a=JSON.parse(document.querySelector('[data-studio-canvas=\"0\"]').dataset.projectedPointsByPlane||'{}');return a.xy===144&&a.xz===144&&a.yz===144;}",timeout=30000)
+            walls=json.loads(main_canvas.get_attribute("data-wall-positions"));assert [round(walls[q]["offset"],2) for q in ["xy","xz","yz"]]==[.05,.12,.19]
+            main_canvas.screenshot(path=str(evdir/(stem+"_walls.png")),animations="disabled")
+            print("PASS R11.4 combined one-canvas layers, controls, vector export, session and walls",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)
