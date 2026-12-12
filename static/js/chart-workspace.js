@@ -87,7 +87,7 @@ function commandForText(commands,text){
  const k=normalizeShortcut(text);if(!k)return null;
  return commands.find(c=>[c.key,...(c.aliases||[])].some(x=>normalizeShortcut(x)===k))||commands.find(c=>normalizeShortcut(c.id)===k||normalizeShortcut(c.label)===k)||null;
 }
-function tapRecognizer(delay=500,radius=34,maxMove=12){
+function tapRecognizer(delay=450,radius=34,maxMove=12){
  const active=new Map();let last=null,multi=false;
  const start=(id,x,y,t)=>{if(active.has(id))return;active.set(id,{x,y,t,moved:false});if(active.size>1){multi=true;last=null;}};
  const move=(id,x,y)=>{const a=active.get(id);if(a&&Math.hypot(x-a.x,y-a.y)>maxMove)a.moved=true;};

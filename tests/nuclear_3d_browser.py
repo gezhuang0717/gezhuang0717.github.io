@@ -239,9 +239,11 @@ with sync_playwright() as pw:
                 action("quick-fit").click()
                 print("PASS real two-finger pinch and pan",path,flush=True)
             # Spacing and exports: same raw points after changing margins and view.
+            old=revision(studio)
             loc("padding").fill("20");loc("padding").press("Tab")
             loc("font").fill("24");loc("font").press("Tab")
-            ready(page,3)
+            ready(page,3,after=old)
+            page.wait_for_function("document.querySelector('canvas[data-studio-canvas]')?.dataset.plotMargin==='20'",timeout=30000)
             boxes=json.loads(studio_canvas.get_attribute("data-plot-text-boxes"))
             frame=json.loads(studio_canvas.get_attribute("data-plot-frame"))
             assert frame["bottom"]>frame["top"] and boxes
