@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real browser acceptance of the shared 3D Studio, on a built tree or deployed site."""
-import argparse, csv, io, json, mimetypes, tempfile, zipfile
+import argparse, csv, io, json, mimetypes, tempfile, time, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright
@@ -38,18 +38,29 @@ def diagnostics(page):
     }""")
 
 def ready(page, count=None, panels=None):
-    try:
-        page.wait_for_function("""({count,panels})=>{
-      const h=document.querySelector('[data-nc-studio]');
-      return h?.dataset.studioState==='error' || (h?.dataset.studioState==='ready' && Number(h.dataset.studioPoints)>0
-        && (count===null||Number(h.dataset.studioPoints)===count)
-        && (panels===null||Number(h.dataset.studioPanels)===panels));
-    }""",arg={"count":count,"panels":panels},timeout=120000)
-    except Exception:
-        print('STUDIO WAIT DIAGNOSTICS',json.dumps(diagnostics(page),ensure_ascii=False),flush=True)
-        raise
-    receipt=diagnostics(page)
-    assert receipt['studio']['studioState']=='ready',receipt
+    """Poll the observable committed UI state, not the browser animation clock.
+
+    Optional expected counts are checked in Python; an error state fails immediately.
+    Requiring positive rendered points prevents an empty panel from passing.
+    """
+    deadline = time.monotonic() + 120.0
+    while True:
+        evidence = diagnostics(page)
+        state = evidence.get("studio") or {}
+        if state.get("studioState") == "error":
+            raise AssertionError(evidence)
+        points = int(state.get("studioPoints") or 0)
+        actual_panels = int(state.get("studioPanels") or 0)
+        rendered = int(state.get("studioRendered") or 0)
+        if (state.get("studioState") == "ready" and points > 0
+                and rendered > 0 and actual_panels > 0
+                and (count is None or points == count)
+                and (panels is None or actual_panels == panels)):
+            return evidence
+        if time.monotonic() >= deadline:
+            print("STUDIO WAIT DIAGNOSTICS", json.dumps(evidence, ensure_ascii=False), flush=True)
+            raise AssertionError("Studio readiness criteria not met")
+        time.sleep(0.1)
 
 def receipt(page, action):
     with page.expect_download(timeout=60000) as ev:action.click()
