@@ -103,6 +103,19 @@ for(const [k,n] of overlayKeys)check('ov-'+k,n,false,overlay);
 overlay.append(mk('small',{text:words('Boundaries require an actual neighbouring sign change; missing values are gaps. Process paths are the existing chart reference paths, not new network predictions.','边界须有相邻点符号变化；缺失值保留间断。过程路径来自现有核素图，并非新的反应网络计算。')}));
 const cameraControls=section(words('Rotation, pan and zoom','旋转、平移及缩放'));
 num('az',t(53),38,-180,180,1,cameraControls);num('el',t(54),26,-85,85,1,cameraControls);num('zoom',t(55),1,.25,5,.05,cameraControls);
+const studioTouch=mk('div',{class:'ns-touch'});content.append(studioTouch);
+const studioKeyNames={g:'Reset camera',p:'Cycle projection',m:'Cycle plot style',e:'Cycle error bars',l:'Toggle chain lines',a:'Toggle axes',b:'Toggle grid',u:'Toggle uncertainty text',v:'Toggle uncertainty notation',c:'Cycle colour palette','+':'Zoom in','-':'Zoom out',home:'Reset camera',arrowleft:'Rotate left',arrowright:'Rotate right',arrowup:'Rotate up',arrowdown:'Rotate down'};
+function studioKey(k){
+ const toggle=id=>{set(id,!on(id));control[id].onchange?.();};
+ const cycle=id=>{const a=control[id];a.selectedIndex=(a.selectedIndex+1)%a.options.length;a.onchange?.();};
+ if(k==='g'||k==='home')camera={...defaults.camera};
+ else if(k==='p')cycle('plane');else if(k==='m')cycle('mode');else if(k==='e')cycle('errorMode');else if(k==='c')cycle('palette');
+ else if(k==='l')toggle('connect');else if(k==='a')toggle('axes');else if(k==='b')toggle('grid');else if(k==='u')toggle('showSigma');else if(k==='v'){if(on('showSigma'))cycle('notation');}
+ else if(k==='+')camera.zoom=Math.min(5,camera.zoom*1.1);else if(k==='-')camera.zoom=Math.max(.25,camera.zoom/1.1);
+ else if(k==='arrowleft'||k==='arrowright')camera.az=((camera.az+(k==='arrowleft'?-5:5)+540)%360)-180;else if(k==='arrowup'||k==='arrowdown')camera.el=Math.max(-85,Math.min(85,camera.el+(k==='arrowup'?5:-5)));
+ syncCamera();scheduleRender();
+}
+const studioKeyboard=window.ZGChartWorkspace?.touchKeys?.(studioTouch,Object.entries(studioKeyNames).map(([k,n])=>[k,n,({arrowleft:'←',arrowright:'→',arrowup:'↑',arrowdown:'↓',home:'Fit'})[k]||k]),studioKey);
 const plotHost=mk('div',{class:'ns-panels','data-studio-panels':''});content.append(plotHost);
 const detail=mk('div',{class:'ns-detail','data-studio-detail':'','aria-live':'polite'});content.append(detail);
 const detailBar=mk('div',{class:'ns-bar'});content.append(detailBar);
@@ -259,7 +272,7 @@ function rebuildPanels(){
  prepared.forEach((p,i)=>{
   const panel=mk('div',{class:'ns-panel'}),title=mk('div',{class:'ns-panel-title',text:t(65)+' '+(i+1)+' · '+label(p.keys[2])}),canvas=mk('canvas',{width:960,height:560,tabindex:'0','aria-label':t(65)+' '+(i+1)+' '+label(p.keys[2]),'data-studio-canvas':i});
   panel.append(title,canvas,mk('p',{class:'ns-panel-note zg-small','data-studio-note':i}));plotHost.append(panel);
-  attachPointer(canvas,i);
+  attachPointer(canvas,i);studioKeyboard?.attach(canvas);
  });
 }
 function render(){
@@ -300,7 +313,7 @@ function attachPointer(canvas,i){
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;drag.lastX=e.clientX;drag.lastY=e.clientY;if((v('mode').startsWith('heat-')||v('mode')==='hist1d'))return;if((v('plane')==='3d'||v('mode')==='hist3d')&&!(v('mode').startsWith('heat-')||v('mode')==='hist1d')&&!e.shiftKey){camera.az=((camera.az+dx*.5+540)%360)-180;camera.el=Math.max(-85,Math.min(85,camera.el-dy*.5));}else{camera.panX+=dx;camera.panY+=dy;}syncCamera();scheduleRender();});
  canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved)selectPick(canvas,i,e);drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
  canvas.addEventListener('wheel',e=>{if((v('mode').startsWith('heat-')||v('mode')==='hist1d'))return;e.preventDefault();camera.zoom=Math.max(.25,Math.min(5,camera.zoom*Math.exp(-e.deltaY*.001)));syncCamera();scheduleRender();},{passive:false});
- canvas.addEventListener('keydown',e=>{const k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(k))return;e.preventDefault();if(k==='Home')camera={...defaults.camera};else if(k==='+'||k==='=')camera.zoom=Math.min(5,camera.zoom*1.1);else if(k==='-')camera.zoom=Math.max(.25,camera.zoom/1.1);else if(k==='ArrowLeft'||k==='ArrowRight')camera.az=((camera.az+(k==='ArrowLeft'?-5:5)+540)%360)-180;else camera.el=Math.max(-85,Math.min(85,camera.el+(k==='ArrowUp'?5:-5)));syncCamera();scheduleRender();});
+ canvas.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;const k=e.key==='='?'+':e.key.toLowerCase();if(!Object.hasOwn(studioKeyNames,k))return;e.preventDefault();studioKey(k);});
 }
 function save(blob,name){window.zgExport.save(blob,'nuclide-studio-'+name);}
 function exportedScene(){if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}const p=prepared[active];if(!p||dirty||loading)throw Error('No prepared panel');const w=cap('width',2400,600,6000),h=Math.round(w/cap('ratio',1.7,.8,3));const base=scenes[active];if(!base)throw Error('No visible figure');return {scene:base,w,h};}
