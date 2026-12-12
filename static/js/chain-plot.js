@@ -138,7 +138,51 @@
   function paintMarker(c,shape,x,y,r,color,open=false,background='#fff'){
     markerPath(c,shape,x,y,r);c.fillStyle=open?background:color;c.strokeStyle=color;c.fill();c.stroke();
   }
-  const api = { chainExtent, geometry, nearest, connects, lineSegments, revisedSegments, seriesShift, mergeDuplicateInputs, rangeFor, zoomExtent, panExtent, chartFit, composition, experimentalFilter, experimentalBands, residualStyle, markers, markerPath, paintMarker };
+
+  const gateKeys=['nMin','nMax','zMin','zMax'];
+  function coordinateGate(enabled,raw={}){
+    const gate={enabled:!!enabled,nMin:null,nMax:null,zMin:null,zMax:null};
+    if(!gate.enabled)return gate;
+    for(const k of gateKeys){
+      const x=raw[k];if(x===null||x===undefined||String(x).trim()==='')continue;
+      if(typeof x!=='number'&&!/^\d+$/.test(String(x).trim()))throw Error('Use integer N/Z limits (0–999), or leave blank.');
+      const v=Number(x);if(!Number.isInteger(v)||v<0||v>999)throw Error('Use integer N/Z limits (0–999), or leave blank.');gate[k]=v;
+    }
+    if(gate.nMin!==null&&gate.nMax!==null&&gate.nMin>gate.nMax||gate.zMin!==null&&gate.zMax!==null&&gate.zMin>gate.zMax)throw Error('Minimum must not exceed maximum.');
+    return gate;
+  }
+  function inCoordinateGate(g,z,n){
+    if(!g||!g.enabled)return true;
+    return Number.isInteger(z)&&Number.isInteger(n)&&z>=0&&n>=0&&
+      (g.nMin===null||n>=g.nMin)&&(g.nMax===null||n<=g.nMax)&&(g.zMin===null||z>=g.zMin)&&(g.zMax===null||z<=g.zMax);
+  }
+  function coordinateGateFit(g,rows,w,h){
+    if(!g?.enabled)return chartFit(rows,w,h);
+    const inside=rows.filter(r=>inCoordinateGate(g,r[0],r[1]));
+    let z0=Infinity,z1=-Infinity,n0=Infinity,n1=-Infinity;
+    for(const [z,n] of inside){z0=Math.min(z0,z);z1=Math.max(z1,z);n0=Math.min(n0,n);n1=Math.max(n1,n);}
+    z0=g.zMin??(Number.isFinite(z0)?z0:g.zMax??0);z1=g.zMax??(Number.isFinite(z1)?z1:z0);
+    n0=g.nMin??(Number.isFinite(n0)?n0:g.nMax??0);n1=g.nMax??(Number.isFinite(n1)?n1:n0);
+    const s=Math.max(.15,Math.min(80,w/(n1-n0+3),h/(z1-z0+3)));
+    return {s,x:(w-(n1-n0+1)*s)/2-n0*s,y:(h-(z1-z0+1)*s)/2-z0*s};
+  }
+  function coordinateGateClip(g,v,w,h){
+    if(!g?.enabled)return {x:0,y:0,w,h};
+    const left=Math.max(0,Math.min(w,g.nMin===null?0:v.x+g.nMin*v.s));
+    const right=Math.max(0,Math.min(w,g.nMax===null?w:v.x+(g.nMax+1)*v.s));
+    const top=Math.max(0,Math.min(h,g.zMax===null?0:h-v.y-(g.zMax+1)*v.s));
+    const bottom=Math.max(0,Math.min(h,g.zMin===null?h:h-v.y-g.zMin*v.s));
+    return {x:left,y:top,w:Math.max(0,right-left),h:Math.max(0,bottom-top)};
+  }
+  // Missing values and valid special categories (including zero) must not be conflated.
+  function chartCellVisible({inside=true,selected=true,dim=false,mine=false,hasImported=false,missing=false,background=true,showMissing=true}={}){
+    if(!inside||!selected&&!dim)return false;
+    if(mine&&!hasImported&&!background)return false;
+    if(missing&&!showMissing)return false;
+    return true;
+  }
+
+  const api = { coordinateGate, inCoordinateGate, coordinateGateFit, coordinateGateClip, chartCellVisible, chainExtent, geometry, nearest, connects, lineSegments, revisedSegments, seriesShift, mergeDuplicateInputs, rangeFor, zoomExtent, panExtent, chartFit, composition, experimentalFilter, experimentalBands, residualStyle, markers, markerPath, paintMarker };
   host.ZGChainPlot = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

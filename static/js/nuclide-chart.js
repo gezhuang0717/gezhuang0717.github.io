@@ -459,12 +459,16 @@
     unb: [T.fl_unb || "particle-unbound (Sₙ or Sₚ < 0)", r => { const d = derived(r); return (d.sn && d.sn.v < 0) || (d.sp && d.sp.v < 0); }],
     lowq: [T.fl_lowq || "Q(β) < 1 MeV", r => { const d = derived(r); return (d.qbm && d.qbm.v > 0 && d.qbm.v < 1000) || (d.qec && d.qec.v > 0 && d.qec.v < 1000); }],
   };
-  const pass = r => (r.mo ? filt === "all" : FILTERS[filt][1](r)) && CL.parityOk(r[0], zpar) && CL.parityOk(r[1], npar);
+  // A hard coordinate gate, unlike dimmed category filters, excludes off-range cells.
+  let nzGate=CP.coordinateGate(false),gateRevision=0;
+  const gateAllows=(z,n)=>CP.inCoordinateGate(nzGate,z,n);
+  const backgroundOn=()=>root.querySelector('[name=nc-mass-background]')?.checked!==false;
+  const missingOn=()=>root.querySelector('[name=nc-missing-boxes]')?.checked!==false;
+  const dripOn=()=>root.querySelector('[name=nc-drip-master]')?.checked!==false;
+  const pass = r => gateAllows(r[0],r[1]) && (r.mo ? filt === "all" : FILTERS[filt][1](r)) && CL.parityOk(r[0], zpar) && CL.parityOk(r[1], npar);
   const allRows = () => src === "ame" ? rows : rows.concat(extraRows);
-  function updateChartCount(list=allRows().filter(pass)){
-    const el=root.querySelector(".nc-fcount");if(!el)return;
-    const m=MODES[mode],iso=activeIso();
-    const classify=r=>{
+  function chartCoverageClass(r){
+      const m=MODES[mode];
       // Match the actual chart renderer: model-only cells in discrete modes are placeholders.
       if(r.mo&&(mode==='decay'||m.f))return 'missing';
       if(m.precision){const v=precisionStatus(r);return v==='extrap'?'special':v?'missing':Number.isFinite(r[4])?'available':'missing';}
@@ -475,8 +479,12 @@
       if(mode==='est')return Number.isFinite(r[3])?'available':'missing';
       if(mode==='decay')return decayClass(r)==='other'?'missing':'available';
       return m.f&&m.f(r)?'available':'missing';
-    };
-    const c=window.ZGChartStats.colourCoverage(list,classify,r=>!iso||iso.has(classOf(r)));
+  }
+  function updateChartCount(list=allRows().filter(pass)){
+    const el=root.querySelector(".nc-fcount");if(!el)return;
+    const m=MODES[mode],iso=activeIso();
+
+    const c=window.ZGChartStats.colourCoverage(list,chartCoverageClass,r=>!iso||iso.has(classOf(r)));
     const lang=(document.documentElement?.lang||'en').split('-')[0];
     const w=({
       en:['Colour (z)','nuclides with colour data','selected','special / outside scale','no data','Full filtered selection; independent of viewport zoom.'],
@@ -526,6 +534,7 @@
     for(const box of active){
       const d=box.dataset;
       if(d.drip){
+        if(!dripOn())continue;
         const q=d.drip,name='S'+(q.startsWith('s2')?'₂':'')+(q.endsWith('n')?'ₙ':'ₚ');
         const n=chartReady&&(src==='ame'||MOD[src])?dripLine(q).length:null;
         parts.push(name+' = 0: '+(n==null?'…':n+' '+labels[9])+(n===0?' ('+labels[10]+')':''));
@@ -536,8 +545,10 @@
     if(officialPrecision())parts.push('NUBASE2026 Fig. 1 · DOI 10.1088/1674-1137/aebced');
     const overlayText=parts.join(' · ');
     if(node){const coverage=info.coverage+' ('+rows.length+(src==='ame'?'':' + '+extraRows.length+' *')+')';const next=labels[1]+': '+info.color+' | '+labels[2]+': '+coverage+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+layerNote;if(node.textContent!==next)node.textContent=next;}
+    const gateNote=nzGate.enabled?' | N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…'):'';
+    const layerVisibility=' | '+(mode==='mine'?'Mass background '+(backgroundOn()?'on':'off')+' · ':'')+'No-value boxes '+(missingOn()?'on':'off')+' · Drips '+(dripOn()?'enabled':'hidden');
     const massNote=['precb','dme','me'].includes(mode)?' | '+EDITION.ame+' · ME keV · '+(DISPLAY.show?(DISPLAY.notation==='parentheses'?T.mine_parentheses:T.mine_plusminus):T.mine_show_uncertainty+' = off')+' · # = extrapolated':'';
-    return labels[1]+': '+info.color+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+massNote+layerNote;
+    return labels[1]+': '+info.color+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+massNote+layerNote+gateNote+layerVisibility;
   }
 
 
@@ -732,11 +743,17 @@
     // The scientific paths and selection outlines are drawn last below.
     const foreground=theoryForeground(),opacity=theoryOpacity();
     const paintRows=src==='ame'?rows:[...extraRows,...rows];
+    const background=backgroundOn(),showMissing=missingOn();
+    const counts={cells:0,imported:0,background:0,missing:0};
     for (const r of paintRows) {
+      if(!gateAllows(r[0],r[1]))continue;
       const [x, y] = P(r[0], r[1]);
       if (x < -s || y < -s || x > Wd || y > Hd) continue;
       const ok = pass(r) && (!iso || iso.has(classOf(r)));
-      if(!ok&&!dimExcluded)continue;
+      const hasImported=mode==='mine'&&USER.map.has(key(r[0],r[1]));
+      const missing=mode==='mine'?!hasImported:(!showMissing&&chartCoverageClass(r)==='missing');
+      if(!CP.chartCellVisible({inside:true,selected:ok,dim:dimExcluded,mine:mode==='mine',hasImported,missing,background,showMissing}))continue;
+      counts.cells++;if(hasImported)counts.imported++;if(mode==='mine'&&!hasImported)counts.background++;if(missing)counts.missing++;
       c.globalAlpha = chartLayerAlpha(ok,!!r.mo,foreground,opacity);
       const fill = r.mo && (mode === "decay" || MODES[mode].f) ? "#cbd5e1" : colour(r); c.fillStyle = fill; c.fillRect(x, y, s - (s > 3 ? sc : 0.3), s - (s > 3 ? sc : 0.3));
       if (isoMark && ok && r[11].length && s >= 5 * sc) { const t = Math.min(s * 0.38, 9 * sc), e = s > 3 ? sc : 0.3; c.fillStyle = "#7c3aed"; c.beginPath(); c.moveTo(x + s - e - t, y); c.lineTo(x + s - e, y); c.lineTo(x + s - e, y + t); c.closePath(); c.fill(); }
@@ -755,10 +772,14 @@
       }
     }
     c.globalAlpha = 1;
+    c.save();
+    if(nzGate.enabled){const b=CP.coordinateGateClip(nzGate,v,Wd,Hd);c.beginPath();c.rect(b.x,b.y,b.w,b.h);c.clip();}
     drawGeometryOverlays(c, v, Wd, Hd, sc);
     drawOverlays(c, v, Hd, sc);
-    if(c===g){cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(80,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
-    [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
+    c.restore();
+    if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.renderedDrips=dripOn()?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(','):'';
+      cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(80,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
+    [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover || !gateAllows(r[0],r[1]) || (mode==='mine'&&!USER.map.has(key(r[0],r[1]))&&(!background||!showMissing)) || (!showMissing&&chartCoverageClass(r)==='missing')) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
     drawChartAxes(c,v,Wd,Hd,sc);
   }
@@ -893,7 +914,7 @@
   }
   function drawOverlays(c, v, Hd, sc) {
     if (!ovl) return; const s = v.s, xN = N => v.x + N * s, yZ = Z => Hd - v.y - Z * s;
-    [...ovl.querySelectorAll("input[data-drip]:checked")].sort((a,b)=>DRIP[a.dataset.drip][1].length-DRIP[b.dataset.drip][1].length).forEach(cb => {
+    (dripOn()?[...ovl.querySelectorAll("input[data-drip]:checked")]:[]).sort((a,b)=>DRIP[a.dataset.drip][1].length-DRIP[b.dataset.drip][1].length).forEach(cb => {
       const q = cb.dataset.drip; if (src !== "ame" && !MOD[src]) return;
       const [col, dash] = DRIP[q], pts = dripLine(q), nType = q === "sn" || q === "s2n";
       c.strokeStyle = col; c.lineWidth = Math.max((dash.length ? .85 : 1.15)*sc, Math.min(lineWidth() * sc, 0.3 * s)); c.lineJoin = "round"; c.lineCap = "round"; c.setLineDash(dash.map(d => d * sc)); c.beginPath();
@@ -982,7 +1003,7 @@
   }
   let chartFitted=true;
   const W = () => cv._cw, H = () => cv._ch;
-  function fit() { cancelAnimationFrame(anim); chartFitted=true;view = CP.chartFit(allRows(), W(), H()); draw(); }
+  function fit() { cancelAnimationFrame(anim); chartFitted=true;view = CP.coordinateGateFit(nzGate,allRows(), W(), H()); draw(); }
   function zoomTo(r, s = 34, done, immediate=false) {
     chartFitted=false;
     const wide = cv.getBoundingClientRect().width > 640, cxp = wide ? W() * 0.3 : W() / 2;
@@ -994,8 +1015,58 @@
   }
   function at(ev) {
     const b = cv.getBoundingClientRect(), x = (ev.clientX - b.left) * W() / b.width, y = (ev.clientY - b.top) * H() / b.height;
-    const k = key(Math.floor((H() - view.y - y) / view.s), Math.floor((x - view.x) / view.s));
-    return M.get(k) || (src !== "ame" && extraRows.find(r => key(r[0], r[1]) === k)) || null;
+    const z=Math.floor((H()-view.y-y)/view.s),n=Math.floor((x-view.x)/view.s);
+    if(z<0||n<0||n>=1000||!gateAllows(z,n))return null;
+    const k=key(z,n),r=M.get(k)||(src!=='ame'&&extraRows.find(r=>key(r[0],r[1])===k))||null;
+    if(!r)return null;
+    const mine=mode==='mine',hasImported=mine&&USER.map.has(k),missing=mine?!hasImported:(!missingOn()&&chartCoverageClass(r)==='missing');
+    return CP.chartCellVisible({mine,hasImported,missing,background:backgroundOn(),showMissing:missingOn()})?r:null;
+  }
+
+
+  {
+    const enabled=root.querySelector('[name=nc-nz-gate]'),message=root.querySelector('[data-nc-nz-status]');
+    const inputs=Object.fromEntries(['nMin','nMax','zMin','zMax'].map(k=>[k,root.querySelector('[name=nc-gate-'+k.toLowerCase()+']')]));
+    const zh=()=>document.documentElement.lang.startsWith('zh');
+    const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,e])=>[k,e?.value??'']));
+    function applyGate(on,raw,write=false){
+      let next;
+      try{
+        if(on&&!write&&Object.values(inputs).some(e=>e?.validity?.badInput))throw Error('Invalid N/Z integer');
+        next=CP.coordinateGate(on,raw);
+      }catch(e){
+        if(message){message.textContent=(zh()?'无效范围；保留上次有效范围。':'Invalid range; previous valid gate retained.');message.dataset.state='invalid';}
+        return false;
+      }
+      if(write){if(enabled)enabled.checked=!!on;if(on)for(const [k,e] of Object.entries(inputs))if(e)e.value=next[k]??'';}
+      nzGate=next;gateRevision++;autoCache.clear();isolate.clear();isolateMode='';
+      if(message){
+        message.dataset.state=on?'active':'off';message.dataset.gate=JSON.stringify(nzGate);
+        message.textContent=on?'N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…')+(zh()?'（包含端点）':' (inclusive)'):(zh()?'范围关闭：原有完整核素图。':'Gate off: original full chart.');
+      }
+      for(const e of Object.values(inputs))if(e)e.disabled=!on;
+      root.dataset.nzGate=JSON.stringify(nzGate);root.dataset.nzGateRevision=String(gateRevision);
+      if(chartReady){
+        if(pin&&!gateAllows(pin[0],pin[1])){pin=null;selectedState=null;showCard(null);}
+        if(hover&&!gateAllows(hover[0],hover[1]))hover=null;
+        if(chain&&!gateAllows(chain[0],chain[1])){const inside=rows.filter(r=>gateAllows(r[0],r[1]));if(inside.length)chain=inside.find(r=>r[0]===chain[0])||inside[0];}
+        drawLegend();fit();syncColourControls();plotChain();reportOverlays();
+      }
+      root.dispatchEvent(new CustomEvent('zg-nz-gate-change',{detail:{...nzGate}}));
+      return true;
+    }
+    root.zgGetCoordinateGate=()=>({...nzGate});
+    root.zgSetCoordinateGate=(on,raw={})=>applyGate(on,raw,true);
+    if(enabled){
+      enabled.onchange=()=>{if(enabled.checked)for(const e of Object.values(inputs))if(e)e.disabled=false;applyGate(enabled.checked,read());};
+      for(const e of Object.values(inputs))if(e)e.onchange=()=>applyGate(enabled.checked,read());
+      root.querySelector('[data-nc-gate-apply]')?.addEventListener('click',()=>applyGate(enabled.checked,read()));
+      root.querySelector('[data-nc-gate-reset]')?.addEventListener('click',()=>{for(const e of Object.values(inputs))if(e)e.value='';applyGate(false,{},true);});
+      root.dataset.nzGate=JSON.stringify(nzGate);
+    }
+    for(const name of ['nc-mass-background','nc-missing-boxes','nc-drip-master']){
+      root.querySelector('[name='+name+']')?.addEventListener('change',()=>{if(chartReady){draw();reportOverlays();}});
+    }
   }
 
   /* ---------- source/state presentation (pure; no mass recalculation) ---------- */
@@ -1549,7 +1620,7 @@
     const xlo=on?axisNumber('x0'):null,xhi=on?axisNumber('x1'):null;
     const first=Math.max(0,Math.ceil(Math.min(cfrom,cto))),last=Math.min(400,Math.floor(Math.max(cfrom,cto))),total=Math.max(0,last-first+1),shown=Math.min(total,40);
     const group=(z,n)=>ch==='Z'?z:ch==='N'?n:z+n, xv=(z,n)=>ch==='Z'?n:z;
-    const belongs=(z,n)=>group(z,n)>=first&&group(z,n)<first+shown;
+    const belongs=(z,n)=>gateAllows(z,n)&&group(z,n)>=first&&group(z,n)<first+shown;
     const inX=(z,n)=>(xlo==null||xv(z,n)>=xlo)&&(xhi==null||xv(z,n)<=xhi);
     const advanced=shown<=6,filter=chainInput('exp-filter').value,maxSigma=axisNumber('max-sigma');
     const ownMatches=!!USER.typed&&(USER.typed.quantity==='custom'?'mine':USER.typed.quantity)===pq.value;
@@ -1892,7 +1963,7 @@
       + `<span class="nc-pt-note" style="grid-row:8;grid-column:3/19">${T.ptnote}</span>`;
     ptab.addEventListener("click", e => {
       const b = e.target.closest("[data-z]"); if (!b) return;
-      const Z = +b.dataset.z, iso = rows.filter(r => r[0] === Z), st = iso.find(r => r[6] === 99) || iso[Math.floor(iso.length / 2)];
+      const Z = +b.dataset.z, iso = rows.filter(r => r[0] === Z&&gateAllows(r[0],r[1])), st = iso.find(r => r[6] === 99) || iso[Math.floor(iso.length / 2)];
       if (st) { pin = st; zoomTo(st, 22); showCard(st); pchain.value = "Z"; plotChain(st); cv.scrollIntoView({ behavior: "smooth", block: "center" }); }
     });
   }
@@ -1934,7 +2005,7 @@
     for(const cb of ovl?.querySelectorAll('input[data-drip]:checked,input[data-opt]:checked,input[data-path]:checked')||[]){
       const d=cb.dataset;
       if(d.drip){
-        if(src!=='ame'&&!MOD[src]||!dripLine(d.drip).length)continue;
+        if(!dripOn()||src!=='ame'&&!MOD[src]||!dripLine(d.drip).length)continue;
         const [color,dash]=DRIP[d.drip],q=d.drip;
         items.push([color,'S'+(q.startsWith('s2')?'₂':'')+(q.endsWith('n')?'ₙ':'ₚ')+' = 0',{kind:'line',dash}]);
       }else if(d.opt==='nz')items.push(['#8e4ec6','N = Z',{kind:'line',dash:[5,5]}]);
@@ -1968,7 +2039,7 @@
     }
     return o;
   }, "chart-of-nuclides-"+EDITION.year, 6);
-  root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity"], allRows().filter(pass).map(r=>[...csvRow(r),mode,chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
+  root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity","nz_gate_enabled","gate_N_min","gate_N_max","gate_Z_min","gate_Z_max"], allRows().filter(pass).map(r=>[...csvRow(r),mode,chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1,nzGate.enabled,nzGate.nMin??"",nzGate.nMax??"",nzGate.zMin??"",nzGate.zMax??""]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
   root.querySelector("[data-nc=video]").onclick = e => {
     const b = e.currentTarget, tour = [rows.find(r => r[0] === 50 && r[1] === 50), rows.find(r => r[0] === 55 && r[1] === 78), rows.find(r => r[0] === 82 && r[1] === 126)].filter(Boolean);
     const keep = [cv._cw, cv._ch], hi = () => { cv.width = Math.round(cv._cw * 3); cv.height = Math.round(cv._ch * 3); draw(); };
@@ -2484,7 +2555,7 @@
   const ovlFeedback=root.querySelector('[data-nc-overlay-feedback]');
   const reportOverlays=()=>{
     if(!ovl||!ovlFeedback)return;
-    const active=[...ovl.querySelectorAll('input[data-drip]:checked,input[data-opt]:checked,input[data-path]:checked')];
+    const active=[...ovl.querySelectorAll('input[data-drip]:checked,input[data-opt]:checked,input[data-path]:checked')].filter(b=>!b.dataset.drip||dripOn());
     const zh=document.documentElement.lang.startsWith('zh');
     const total=active.length,parts=[];
     for(const cb of active){
@@ -2541,6 +2612,7 @@
     try {
       const state=lookupDisplayState(catalog,search.value);
       const r=state&&M.get(key(state.Z,state.N));if(!r)throw new Error(T.notfound);
+      if(!gateAllows(r[0],r[1]))throw new Error(document.documentElement.lang.startsWith('zh')?'该核素在 N/Z 范围之外。请调整或关闭范围。':'Nuclide is outside the N/Z gate. Adjust or disable it.');
       selectedState=state.id;pin=r;
       search.blur();zoomTo(r,Math.max(34,view.s),undefined,true);showCard(r);
       // Explicit nuclide search must select its chain rather than retain an unrelated manual range.
@@ -2570,7 +2642,7 @@
   };
   root.zgWorkspaceStep=(dz,dn)=>{
     if(!chartReady||!Number.isInteger(dz)||!Number.isInteger(dn)||Math.abs(dz)+Math.abs(dn)!==1)return false;
-    const r=pin||chain;if(!r)return false;const next=M.get(key(r[0]+dz,r[1]+dn));if(!next)return false;
+    const r=pin||chain;if(!r)return false;const next=M.get(key(r[0]+dz,r[1]+dn));if(!next||!gateAllows(next[0],next[1]))return false;
     selectedState=null;pin=next;zoomTo(next,Math.max(34,view.s),undefined,true);showCard(next);plotChain(next);return true;
   };
   /* canvases follow the browser window: width of the card, height limited to ~78 % of the window */
@@ -2692,7 +2764,7 @@
     },
     select(row){
       if(!row||!Number.isInteger(row.Z)||!Number.isInteger(row.N))return false;
-      const r=M.get(key(row.Z,row.N));if(!r)return false;
+      const r=M.get(key(row.Z,row.N));if(!r||!gateAllows(row.Z,row.N))return false;
       const s=row.catalogueState&&catalog.states.get(row.catalogueState);
       if(row.state&&!['g','coordinate','ground','0'].includes(String(row.state).toLowerCase())&&!(s&&s.Z===row.Z&&s.N===row.N))return false;
       selectedState=s&&s.Z===row.Z&&s.N===row.N?s.id:null;
@@ -2704,6 +2776,7 @@
       if(scope==='plot'){fitPlot();return true;}
       if(scope==='import'){root.querySelector('[data-nc="mine-clear"]')?.click();return true;}
       if(scope==='filters'){
+        root.zgSetCoordinateGate?.(false,{});
         fsel.value='all';zpar=npar='all';for(const name of ['nc-zpar','nc-npar']){const el=root.querySelector('[name='+name+']');if(el)el.value='all';}
         chainInput('exp-filter').value='all';chainInput('max-sigma').value='';chainInput('range').checked=false;root.querySelector('.nc-prange-in').hidden=true;fsel.onchange();fitPlot();return true;
       }
