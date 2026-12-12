@@ -533,7 +533,7 @@ with sync_playwright() as pw:
             assert studio.get_attribute("data-studio-points")==baseline_n
             main_canvas.screenshot(path=str(evdir/(stem+"_composite_free.png")),animations="disabled")
             loc("exportView").select_option("main")
-            vector=receipt(page,action("export-svg"))
+            vector=receipt(page,action("svg"))
             assert all(('data-studio-layer="'+q+'"').encode() in vector for q in ["main","xy","xz","yz"]),vector[:500]
             saved=receipt(page,action("save-settings"));assert b"layer-dx-xy" in saved and b"compositeLayout" in saved
             old=revision(studio);loc("settings-file").set_input_files({"name":"r114-composite.txt","mimeType":"text/plain","buffer":saved});ready(page,144,source=example_id,after=old)

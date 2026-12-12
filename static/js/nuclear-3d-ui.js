@@ -406,7 +406,7 @@ compositeControls.append(mk('small',{text:localized('Layer offsets are percentag
 const layerCards=mk('div',{class:'ns-plane-cards'});
 for(const q of layerIds){
  const card=mk('div',{class:'ns-plane-card'});card.append(mk('strong',{text:q==='main'?'3D / Main':physicalPair[q]+' / '+q.toUpperCase()}));
- if(q!=='main')check('composite-'+q,'Include projection in composite',true,card);
+ if(q!=='main')check('composite-'+q,localized('Include projection in composite')+' · '+physicalPair[q],true,card);
  for(const [prefix,label,min,max,step] of [['layer-dx-','Layer horizontal offset (% canvas)',-100,100,2],['layer-dy-','Layer vertical offset (% canvas)',-100,100,2],['layer-scale-','Layer scale',.25,2.5,.05],['layer-opacity-','Layer content opacity',.05,1,.05],['layer-bg-','Layer background opacity',0,1,.05],['label-x-','Annotation horizontal offset (px)',-120,120,4],['label-y-','Annotation vertical offset (px)',-120,120,4]])num(prefix+q,localized(label),compositeDefaults[prefix+q],min,max,step,card);
  if(q!=='main'){num('wall-offset-'+q,localized('Wall offset (axis span)'),0,0,.25,.01,card);num('wall-opacity-'+q,localized('Wall opacity'),.38,.05,1,.05,card);select('side-marker-'+q,'Projection marker shape',[['inherit','Use default style'],...['circle','square','triangle','diamond'].map(k=>[k,k])],'inherit',card);num('side-size-'+q,localized('Marker size multiplier'),1,.4,2.5,.05,card);num('side-opacity-'+q,localized('Marker opacity multiplier'),1,.1,1,.05,card);}
  layerCards.append(card);
@@ -523,6 +523,11 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
  button('show-projections',localized('Show three nuclear projections'),quickActions,()=>{set('sideBasis','nuclear');set('sideLayout','wide');for(const q of ['xy','xz','yz'])set('side-'+q,true);scheduleRender();});
  button('quick-nuclear-scatter',localized('Three 2D scatter planes'),quickActions,()=>nuclearPreset('scatter'));
  button('quick-composite',localized('Composite 3D + three projections'),quickActions,()=>enableComposite());
+ button('quick-free-overlay',localized('Free overlay'),quickActions,()=>enableComposite(true));
+ button('quick-3d-walls',localized('Independent 3D wall offsets and opacity'),quickActions,()=>{if(v('mode').startsWith('heat-')||v('mode')==='hist1d')set('mode','scatter');set('plane','3d');set('wallIndependent',true);set('wallLabels',true);for(const q of projectionIds)set('wall-'+q,true);scheduleRender();});
+ const compositeQuick=mk('div',{class:'ns-grid','data-studio-composite-quick':''});quick.append(compositeQuick);compositeQuick.hidden=true;compositeQuick.style.display='none';
+ for(const k of ['compositeMain','compositeLayout','composite-xy','composite-xz','composite-yz'])moveField(k,compositeQuick);
+ button('edit-composite',localized('Composite layer layout'),compositeQuick,()=>{const d=compositeControls.parentElement;d.open=true;d.closest('[data-studio-advanced]').open=true;d.scrollIntoView({block:'nearest'});});
  button('hide-projections',localized('Hide projections'),quickActions,()=>{for(const q of ['xy','xz','yz'])set('side-'+q,false);scheduleRender();});
  button('enlarge-plot',localized('Enlarge plot area'),quickActions,()=>{set('plotHeight',Math.min(1200,Math.max(740,Math.round(window.innerHeight*.84),cap('plotHeight',560,340,1200))));set('sideHeight',Math.min(1200,Math.max(600,cap('sideHeight',480,340,1200))));set('sideLayout','wide');scheduleRender();});
  const modeHint=mk('p',{class:'ns-mode-hint','data-studio-mode-hint':'','aria-live':'polite'});quick.append(modeHint);
@@ -736,7 +741,7 @@ function rebuildPanels(){
 }
 function render(){
  if(!prepared.length||dirty||loading)return;
- host.dataset.studioPhase='render';setModeHint();hover.hidden=true;
+ host.dataset.studioPhase='render';setModeHint();hover.hidden=true;compositeQuick.hidden=!on('composite');compositeQuick.style.display=on('composite')?'flex':'none';
  const n=prepared.length;plotHost.classList.toggle('ns-multi',n>1);plotHost.classList.toggle('ns-wide-projections',v('sideLayout')==='wide');projectionScenes=Array.from({length:n},()=>({}));
  scenes=prepared.map((p,i)=>{
   const canvas=plotHost.querySelector('[data-studio-canvas="'+i+'"]'),w=Math.max(300,Math.round(canvas.getBoundingClientRect().width)||960),h=Math.max(cap('plotHeight',560,340,1200),Math.round(w/cap('ratio',1.7,.8,3))),scale=Math.min(2,window.devicePixelRatio||1);
@@ -903,7 +908,7 @@ async function restoreSettings(text){
 control.source.onchange=()=>changeSource(true);
 for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
 for(const k of [...compositeKeys,'tickLabels','magicGuideLabels','magicPoints','nuclideLabels','labelValues','labelBudget','highlightLabel','plotHeight','sideHeight','sideLayout','zAspect','barWidth','columnOpacity','barEdges','autoMarker','overlayScale','overlayOpacity','magicGuides','highlightNuclide','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio','binMode','margin','titleVisible','heatOverlay','mark-3d','mark-walls','histMetric','histBase','histTiles','histMarkers','equalNuclear','sideBasis','sideMode','sideLegend','wallOffset','wallOpacity','wallPoints','barOrientation',...['xy','xz','yz'].flatMap(q=>['wall-'+q,'side-'+q,'mark-'+q,'wall-mark-'+q,'bar-'+q,'labels-'+q,'side-mode-'+q])])control[k].onchange=scheduleRender;
-control.composite.onchange=()=>{if(on('composite'))set('exportView','main');scheduleRender();};
+control.composite.onchange=()=>{if(on('composite'))set('exportView','main');compositeQuick.hidden=!on('composite');scheduleRender();};
 control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');scheduleRender();};
 control.active.onchange=()=>{active=Number(v('active'))||0;selected=null;selectedBin=null;showDetail();scheduleRender();};
 for(const k of ['az','el','zoom','panX','panY'])control[k].oninput=()=>{camera={...camera,az:cap('az',defaults.camera.az,-180,180),el:cap('el',defaults.camera.el,-85,85),zoom:cap('zoom',1,.25,5),panX:cap('panX',0,-2000,2000),panY:cap('panY',0,-2000,2000)};scheduleRender();};
