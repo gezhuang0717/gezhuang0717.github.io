@@ -592,7 +592,68 @@ with sync_playwright() as pw:
                 rev=revision(studio);loc("scientificExample").select_option("")
                 after_settings=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
                 assert before==after_settings and revision(studio)==rev
-            print("PASS R11.7 five scientific examples plus two user scenarios, source values and empty no-op",path,width,flush=True)
+            print("PASS R12 scientific presets, source values and empty no-op",path,width,flush=True)
+            # R12: actual built-page input editor, labels and portable session.
+            old=revision(studio);loc("scientificExample").select_option("sn100_s2n")
+            ready(page,source="example:AME2026_S2n_scientific_example.csv",mode="hist3d",plane="3d",after=old)
+            page.wait_for_function("document.querySelector('[data-studio-example-guide]').dataset.example==='sn100_s2n'")
+            action("open-input-editor").click()
+            action("copy-current-input").click()
+            assert "32291#" in loc("local-text").input_value()
+            loc("rowValue").evaluate("(e)=>e.closest('details').open=true")
+            loc("rowNuclide").fill("100Sn");loc("rowState").fill("g")
+            loc("rowValue").fill("32100");loc("rowSigma").fill("32")
+            loc("rowReference").fill("Browser hypothetical test; not measured")
+            action("update-input-row").click()
+            old=revision(studio);action("apply-local").click()
+            ready(page,source="local",after=old)
+            data=receipt(page,action("csv"))
+            rec=[r for r in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))) if r["nuclide"]=="100Sn"]
+            assert len(rec)==1 and float(rec[0]["z_value"])==32100 and float(rec[0]["z_sigma"])==32
+            assert rec[0]["source_kind"].startswith("User-defined hypothetical")
+            # Multi-highlight and text controls must survive the self-contained session.
+            loc("highlightNuclide").evaluate("(e)=>e.closest('details').open=true")
+            loc("highlightNuclide").fill("100Sn[g], 102Sn[g]")
+            loc("highlightNuclide").dispatch_event("change")
+            loc("suppressNuclideLabels").fill("102Sn[g]");loc("suppressNuclideLabels").dispatch_event("change")
+            loc("customAnnotation").fill("Browser test annotation");loc("customAnnotation").dispatch_event("change")
+            portable=receipt(page,action("save-portable-session"))
+            assert b"local_table" in portable and b"suppressNuclideLabels" in portable and b"32100" in portable
+            old=revision(studio);loc("settings-file").set_input_files({"name":"r12-session.txt","mimeType":"text/plain","buffer":portable})
+            ready(page,source="local",after=old)
+            assert loc("highlightNuclide").input_value()=="100Sn[g], 102Sn[g]"
+            assert loc("suppressNuclideLabels").input_value()=="102Sn[g]"
+            assert loc("customAnnotation").input_value()=="Browser test annotation"
+            # New mass overlay is private and independent from the measured-mass table.
+            action("open-mass-editor").click();action("mass-demo-100sn").click()
+            loc("massQuantity").select_option("s2n");loc("massCohort").select_option("affected")
+            old=revision(studio);action("recalculate-mass-inputs").click()
+            ready(page,source="local",after=old)
+            massraw=loc("local-text").input_value()
+            mr=list(csv.DictReader(io.StringIO(massraw)))
+            a=next(x for x in mr if x["nuclide"]=="100Sn")
+            b=next(x for x in mr if x["nuclide"]=="102Sn")
+            assert abs(float(a["stencil_shift"])-100)<1e-6 and abs(float(b["stencil_shift"])+100)<1e-6
+            assert a["delta_sigma"]=="" and a["value_raw"].endswith("#")
+            assert len(mr)==2
+            print("PASS R12 local observable edit, label/session recovery and AME-only mass recalculation",path,width,flush=True)
+            # Generic inputs need no N/Z coordinates; every numeric column is independently selectable.
+            action("open-input-editor").click()
+            loc("local-text").fill("label,Energy [eV],Angle [mrad],TOF [us],TOF [us]_sigma\nA,10,-1,100,0.2\nB,20,0,110,0.3\nC,30,1,120,0.4\n")
+            old=revision(studio);action("apply-local").click()
+            ready(page,3,source="local",mode="scatter",plane="3d",after=old)
+            numeric_axes=["c1","c2","c3","c4"]
+            for name in ("x","y","z"):
+                assert set(numeric_axes).issubset(set(loc(name).evaluate("(e)=>Array.from(e.options,o=>o.value)")))
+            for xyz in (("c1","c2","c3"),("c3","c1","c2"),("c2","c3","c1")):
+                for name,val in zip(("x","y","z"),xyz):loc(name).select_option(val)
+                page.wait_for_function("document.querySelector('[data-nc-studio]').dataset.studioState==='ready' && document.querySelector('[data-nc-studio]').dataset.studioPoints==='3'")
+            generic_session=receipt(page,action("save-portable-session"))
+            assert b"Energy [eV]" in generic_session and b"TOF [us]_sigma" in generic_session
+            old=revision(studio);loc("settings-file").set_input_files({"name":"generic-session.txt","mimeType":"text/plain","buffer":generic_session})
+            ready(page,3,source="local",after=old)
+            assert [loc(k).input_value() for k in ("x","y","z")]==list(xyz)
+            print("PASS R12 generic arbitrary axes, unknown nuclear coordinates and portable recovery",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)
