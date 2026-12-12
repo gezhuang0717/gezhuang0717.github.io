@@ -12,3 +12,12 @@ for(const width of [300,480,1000])test('all styles and planes: margins, integer 
  }
 });
 test('wall projection guides do not change picks or scientific exports',()=>{const a=R.build(p,{mode:'scatter'}),b=R.build(p,{mode:'scatter',wallPlanes:['xy','xz','yz']});assert.equal(a.picks.length,b.picks.length);assert.equal(a.rendered,b.rendered);assert.ok(b.shapes.length>a.shapes.length);});
+
+test('exact overlay locations are independent and countable',()=>{
+ const points=p.points.map((q,i)=>({...q,row:{...q.row,overlays:i===0?['magic']:[]}})),prep={...p,points};
+ const a=R.build(prep,{mode:'scatter',plane:'xy',overlayKeys:['magic']}),b=R.build(prep,{mode:'scatter',plane:'xy',overlayKeys:['magic'],markersOn:false});
+ assert.equal(a.overlayMarks,1);assert.equal(b.overlayMarks,0);assert.equal(a.picks.length,b.picks.length);
+ const wall=R.build(prep,{mode:'scatter',plane:'3d',overlayKeys:['magic'],wallPlanes:['xz','yz'],markersOn:false,wallOverlays:true});
+ assert.equal(wall.overlayMarks,0);assert.equal(wall.wallMarks,2);assert.equal(wall.projectedPoints,points.length*2);
+ const heat=R.build(prep,{mode:'heat-count',plane:'xy',overlayKeys:['magic'],heatOverlay:true});assert.equal(heat.overlayMarks,1);assert.equal(heat.bins.reduce((a,b)=>a+b.count,0),points.length);
+});

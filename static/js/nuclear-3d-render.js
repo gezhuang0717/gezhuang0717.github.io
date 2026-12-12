@@ -26,7 +26,7 @@ function build(prep,opt={},width=960,height=560){
  const w=Math.max(300,width),h=Math.max(340,height,Math.ceil(185+safe(opt.font,9,24,12)*13+Math.min(1,w/600)*safe(opt.margin,0,.18,.065)*160)),shapes=[],picks=[],bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb';
  const camera=opt.camera||{az:38,el:26,zoom:1},mode=opt.mode||'scatter',plane=opt.plane||'3d',scales=opt.scales||['linear','linear','linear'],labels=opt.labels||['X','Y','Z'],units=opt.units||['','',''];
  const style={palette:opt.palette||'viridis',marker:opt.marker||'circle',opacity:safe(opt.opacity,.1,1,.85),size:safe(opt.size,1,14,3.8),line:safe(opt.line,.3,5,1.3),font:safe(opt.font,9,24,12)};
- const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:''};
+ const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,projectedPoints:0};
  let clipped=false;const occupied=[];
  const add=(type,a)=>shapes.push({type,...a,...(clipped&&type!=='text'?{clip:true}:{})});
  const text=(x,y,t,align='center',size=style.font,fill=ink,kind='label',extra={})=>{
@@ -92,7 +92,7 @@ function build(prep,opt={},width=960,height=560){
    wrapText(unitLabel(j),w-20,style.font,2).forEach((s,k)=>text(x0,y1-style.font*(.8+k*1.4),s,'left'));}
   // A binned cell is not a nuclide. Optional overlays are exact row coordinates, drawn as rings, not aggregated values.
   const projectedOverlay=(opt.overlayKeys||[]);
-  if(opt.heatOverlay===true&&projectedOverlay.length)for(const p of pt){const marks=projectedOverlay.filter(k=>p.row.overlays?.includes(k));marks.forEach((k,iMark)=>circle(px(p.v[i]),py(p.v[j]),2.5+iMark*1.7,'none',overlayColours[k]||ink,1.1,.9));}
+  if(opt.heatOverlay===true&&projectedOverlay.length)for(const p of pt){const marks=projectedOverlay.filter(k=>p.row.overlays?.includes(k));marks.forEach((k,iMark)=>{circle(px(p.v[i]),py(p.v[j]),2.5+iMark*1.7,'none',overlayColours[k]||ink,1.1,.9);r.overlayMarks++;});}
   legend(cd,metric!=='count'?({weightedMean:'Weighted mean',mean:opt.meanLabel||'Mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation'}[metric])+' '+labels[k]+(units[k]?' ('+units[k]+')':''):opt.countLabel||'Count',metric==='count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements'+binNote([i,j],bins)+(metric==='weightedMean'?' · Positive finite weights only; no inferred aggregate uncertainty; grey bins have no valid weights':'');return r;
  }
  const histogram=mode==='hist3d',hb=histogram?C.bins2D(pt,domains,binN,binN,[0,1],'',binOptions):[],maxCount=Math.max(1,...hb.map(b=>b.count)),dom=histogram?[0,1].map(i=>C.binAxis(pt,domains[i],binN,i,{mode:binOptions.mode,integer:discrete[i],scale:scales[i]}).domain).concat([[0,maxCount]]):domains,showPlane=histogram?'3d':plane;
@@ -129,8 +129,8 @@ function build(prep,opt={},width=960,height=560){
   b[ii[0]]=high[ii[0]];c[ii[0]]=high[ii[0]];c[ii[1]]=high[ii[1]];d[ii[1]]=high[ii[1]];
   poly([a,b,c,d].map(p2),'none',grid,.8,.65);
   for(const q of screen){const p=q.point,v=C.projectToPlane(p.v,dom,plane),xy=P(v);
-   circle(xy.x,xy.y,Math.max(1,style.size*.48),clr(p),'none',.6,.38);
-   if(opt.wallOverlays!==false)(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>circle(xy.x,xy.y,3+i*1.4,'none',overlayPalette[k]||ink,.9,.8));
+   circle(xy.x,xy.y,Math.max(1,style.size*.48),clr(p),'none',.6,.38);r.projectedPoints++;
+   if(opt.wallOverlays!==false)(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,3+i*1.4,'none',overlayPalette[k]||ink,.9,.8);r.wallMarks++;});
   }r.note+=(r.note?' · ':'')+plane.toUpperCase()+' wall projection (guide)';
  }
  if((mode==='surface'||mode==='wireframe')&&showPlane==='3d'){
@@ -156,7 +156,7 @@ function build(prep,opt={},width=960,height=560){
    else if(style.marker==='diamond')poly([[q.x,q.y-sz],[q.x+sz,q.y],[q.x,q.y+sz],[q.x-sz,q.y]],fill,stroke,1,style.opacity);
    else circle(q.x,q.y,sz,fill,stroke,1,style.opacity);
    const marked=(opt.markersOn===false?[]:opt.overlayKeys||[]).filter(k=>point.row.overlays?.includes(k));
-   marked.forEach((k,i)=>circle(q.x,q.y,sz+2+i*2.2,'none',overlayPalette[k]||ink,1.3,.9));
+   marked.forEach((k,i)=>{circle(q.x,q.y,sz+2+i*2.2,'none',overlayPalette[k]||ink,1.3,.9);r.overlayMarks++;});
    if(selected){circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false)text(q.x+sz+7,q.y-7,point.row.label+' '+(point.row.state||''),'left');}
    if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h)r.picks.push({...q,radius:sz});
   }
