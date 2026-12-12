@@ -157,8 +157,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-ui-evidence
-          path: studio-ui-evidence/
+          name: Studio-built-visual-evidence
+          path: |
+            studio-page-evidence/
+            studio-ui-evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@v4
@@ -233,5 +235,6 @@ jobs:
           path: |
             conpt-evidence/
             trap-funs-evidence/
+            studio-page-evidence/
             studio-ui-evidence/
           if-no-files-found: warn
