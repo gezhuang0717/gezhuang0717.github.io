@@ -496,6 +496,29 @@ with sync_playwright() as pw:
             page.wait_for_function("()=>JSON.parse(document.querySelector('[data-studio-projection=\"0-xy\"]').dataset.camera).zoom===1")
             for q in ["xy","xz","yz"]:
                 studio.locator("[data-studio-projection='0-"+q+"']").screenshot(path=str(evdir/(stem+"_"+q+".png")),animations="disabled")
+            # R11.3: exact 2D marker/label switches must remain independent.
+            old=revision(studio)
+            loc("examplePreset").select_option("e2markers");action("apply-example-preset").click()
+            ready(page,144,source=example_id,mode="scatter",plane="xy",after=old)
+            for q in ["xy","xz","yz"]:
+                side=studio.locator("[data-studio-projection='0-"+q+"']")
+                page.wait_for_function("(q)=>{const e=document.querySelector('[data-studio-projection=\"0-'+q+'\"]');return e&&+e.dataset.highlightMarks===1&&+e.dataset.magicMarks>0&&+e.dataset.pointLabels>0;}",arg=q,timeout=30000)
+                side.screenshot(path=str(evdir/(stem+"_markers_"+q+".png")),animations="disabled")
+            baseline_n=studio.get_attribute("data-studio-points")
+            old=revision(studio);loc("labels-xy").uncheck();ready(page,144,source=example_id,after=old)
+            assert studio.locator("[data-studio-projection='0-xy']").get_attribute("data-point-labels")=="0"
+            assert int(studio.locator("[data-studio-projection='0-xz']").get_attribute("data-point-labels"))>0
+            old=revision(studio);loc("mark-xz").uncheck();ready(page,144,source=example_id,after=old)
+            assert studio.locator("[data-studio-projection='0-xz']").get_attribute("data-magic-marks")=="0"
+            assert int(studio.locator("[data-studio-projection='0-yz']").get_attribute("data-magic-marks"))>0
+            assert studio.get_attribute("data-studio-points")==baseline_n
+            old=revision(studio);loc("examplePreset").select_option("e2cells");action("apply-example-preset").click()
+            ready(page,144,source=example_id,mode="heat-value",plane="xy",after=old)
+            for q in ["xy","xz","yz"]:
+                side=studio.locator("[data-studio-projection='0-"+q+"']")
+                page.wait_for_function("(q)=>{const e=document.querySelector('[data-studio-projection=\"0-'+q+'\"]');return e&&+e.dataset.highlightMarks===1&&+e.dataset.magicMarks>0&&+e.dataset.pointLabels>0;}",arg=q,timeout=30000)
+                side.screenshot(path=str(evdir/(stem+"_cell_labels_"+q+".png")),animations="disabled")
+            print("PASS R11.3 physical plane annotations, independent switches, scatter and cell demos",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)

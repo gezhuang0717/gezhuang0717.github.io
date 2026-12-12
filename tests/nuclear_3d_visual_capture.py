@@ -44,15 +44,15 @@ cases=[
  ("sn_za","sn","za","scatter",[[],[],[]],"all"),
  ("sn_columns","sn","nz","hist3d",[[],[],[]],"all"),
  ("me_signed","me","nz","hist3d",[[],[],[]],"all")
-]
-program="""({raw,quantity,unit,pair,mode,limits,parity,w,h,before})=>{
+]+[("labels_"+mode+"_"+pair,"e2",pair,mode,[[26,64],[18,42],[]],"ee") for pair in ("nz","na","za") for mode in ("scatter","heat-value")]
+program="""({raw,quantity,unit,pair,mode,limits,parity,w,h,before,annotations})=>{
  const C=window.ZGNuclear3DCore,R=window.ZGNuclear3DRender;
  const d=C.importTable(raw,'source snapshot'),key=n=>d.columns.find(c=>c.label===n).key;
  const p=C.prepare(d.rows,{keys:[key('N'),key('Z'),key('value')],limits,parity});
- const q=C.nuclearPlane(p,pair),opt={mode,plane:mode==='hist3d'?'3d':'xy',histMetric:before?'mean':'value',labels:[...C.nuclearPairs[pair],quantity],units:['','',unit],scales:['linear','linear','linear'],integerAxes:[true,true,false],camera:{az:before?32:-30,el:before?30:22,zoom:1},binMode:'unit',equalNuclear:true,title:before?'Projection · '+quantity+' · source snapshot of experimental nuclear data':quantity,margin:before?.065:.03,zAspect:.70,barWidth:.86,barEdges:true,columnOpacity:.98,autoMarker:!before,size:before?3.8:2.4,opacity:.9,font:12,palette:quantity==='Mass excess'?'coolwarm':quantity.includes('2₁')?'plasma':'viridis',magicGuides:!before&&quantity.includes('2₁'),highlightNuclide:'78Ni'};
+ const q=C.nuclearPlane(p,pair),opt={mode,plane:mode==='hist3d'?'3d':'xy',histMetric:before?'mean':'value',labels:[...C.nuclearPairs[pair],quantity],units:['','',unit],scales:['linear','linear','linear'],integerAxes:[true,true,false],camera:{az:before?32:-30,el:before?30:22,zoom:1},binMode:'unit',equalNuclear:true,title:before?'Projection · '+quantity+' · source snapshot of experimental nuclear data':quantity,margin:before?.065:.03,zAspect:.70,barWidth:.86,barEdges:true,columnOpacity:.98,autoMarker:!before,size:before?3.8:2.4,opacity:.9,font:12,palette:quantity==='Mass excess'?'coolwarm':quantity.includes('2₁')?'plasma':'viridis',magicGuides:!before&&quantity.includes('2₁'),highlightNuclide:'78Ni',magicPoints:annotations,nuclideLabels:annotations,labelValues:annotations,labelBudget:18,magicGuideLabels:true};
  const scene=R.build(q,opt,w,h),cv=document.querySelector('canvas');cv.width=scene.width;cv.height=scene.height;R.canvas(scene,cv.getContext('2d'));
  const coords=scene.picks.map(p=>[p.x,p.y]),span=coords.length?[Math.max(...coords.map(x=>x[0]))-Math.min(...coords.map(x=>x[0])),Math.max(...coords.map(x=>x[1]))-Math.min(...coords.map(x=>x[1]))]:[0,0];
- return {rows:q.points.length,rendered:scene.rendered,width:scene.width,height:scene.height,span,layout:scene.layout,finite:!(/\\b(?:NaN|Infinity|undefined)\\b/.test(R.svg(scene))),ni:scene.bins.find(b=>b.single_label==='78Ni')||null,highlights:scene.shapes.filter(x=>x.kind==='highlight').length,count:scene.bins.reduce((n,b)=>n+b.count,0),missingHeight:scene.missingHeight};
+ return {rows:q.points.length,rendered:scene.rendered,width:scene.width,height:scene.height,span,layout:scene.layout,finite:!(/\\b(?:NaN|Infinity|undefined)\\b/.test(R.svg(scene))),ni:scene.bins.find(b=>b.single_label==='78Ni')||null,highlights:scene.shapes.filter(x=>x.kind==='highlight').length,count:scene.bins.reduce((n,b)=>n+b.count,0),missingHeight:scene.missingHeight,highlightMarks:scene.highlightMarks,magicMarks:scene.magicMarks,pointLabels:scene.pointLabels,magicGuideCount:scene.magicGuideCount};
 }"""
 def capture(browser,folderjs,case,w,h,before=False):
  stem,ds,pair,mode,limits,parity=case
@@ -61,8 +61,10 @@ def capture(browser,folderjs,case,w,h,before=False):
  page.set_content('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:white}canvas{display:block}</style><canvas></canvas>')
  for f in ("nuclear-3d-core.js","nuclear-3d-render.js"): page.add_script_tag(path=str(folderjs/f))
  fn,quantity,unit=data[ds]
- result=page.evaluate(program,dict(raw=(folder/fn).read_text(),quantity=quantity,unit=unit,pair=pair,mode=mode,limits=limits,parity=parity,w=w,h=h,before=before))
+ result=page.evaluate(program,dict(raw=(folder/fn).read_text(),quantity=quantity,unit=unit,pair=pair,mode=mode,limits=limits,parity=parity,w=w,h=h,before=before,annotations=stem.startswith('labels_')))
  assert result["rows"]>0 and result["rendered"]>0 and result["finite"] and not errors,(stem,result,errors)
+ if stem.startswith('labels_'):
+  assert result['highlightMarks']==1 and result['magicMarks']>0 and result['magicGuideCount']>0 and result['pointLabels']>0,result
  if mode=="hist3d":
   assert result["count"]==result["rows"],result
   if ds=="e2" and not before:
