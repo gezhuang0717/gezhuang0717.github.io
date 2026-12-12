@@ -764,7 +764,7 @@
       const missing=mode==='mine'?!hasImported:chartCoverageClass(r)==='missing';
       if(!CP.chartCellVisible({inside:true,selected:ok,dim:dimExcluded,mine:mode==='mine',hasImported,missing,background,showMissing}))continue;
       counts.cells++;if(r.importOnly)counts.importOnly++;if(hasImported)counts.imported++;if(mode==='mine'&&!hasImported)counts.background++;if(missing)counts.missing++;
-      c.globalAlpha = chartLayerAlpha(ok,!!r.mo,foreground,opacity);
+      c.globalAlpha = chartLayerAlpha(ok,!!r.mo&&!hasImported,foreground,opacity);
       const fill = r.mo && (mode === "decay" || MODES[mode].f) ? "#cbd5e1" : colour(r); c.fillStyle = fill; c.fillRect(x, y, s - (s > 3 ? sc : 0.3), s - (s > 3 ? sc : 0.3));
       if(r.importOnly&&s>=4*sc){c.strokeStyle=darkHex(fill)?'#ffffff':'#1f2937';c.lineWidth=Math.min(sc,s*.15);c.setLineDash([2*sc,2*sc]);c.strokeRect(x+.5*sc,y+.5*sc,Math.max(0,s-2*sc),Math.max(0,s-2*sc));c.setLineDash([]);}
       if (isoMark && ok && r[11].length && s >= 5 * sc) { const t = Math.min(s * 0.38, 9 * sc), e = s > 3 ? sc : 0.3; c.fillStyle = "#7c3aed"; c.beginPath(); c.moveTo(x + s - e - t, y); c.lineTo(x + s - e, y); c.lineTo(x + s - e, y + t); c.closePath(); c.fill(); }
@@ -788,7 +788,7 @@
     drawGeometryOverlays(c, v, Wd, Hd, sc);
     drawOverlays(c, v, Hd, sc);
     c.restore();
-    if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImportedOnly=String(counts.importOnly);cv.dataset.visibleEmptyLattice=String(counts.lattice);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.renderedDrips=dripOn()?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(','):'';
+    if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImportedOnly=String(counts.importOnly);cv.dataset.visibleEmptyLattice=String(counts.lattice);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.selectedDrips=[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(',');cv.dataset.renderedDrips=dripOn()&&(src==='ame'||MOD[src])?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).filter(q=>dripLine(q).length>0).join(','):'';
       cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(80,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
     [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover || !gateAllows(r[0],r[1]) || (mode==='mine'&&!USER.map.has(key(r[0],r[1]))&&(!background||!showMissing)) || (!showMissing&&chartCoverageClass(r)==='missing')) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
@@ -992,7 +992,7 @@
       root.querySelector(".nc-mref").innerHTML = s === "ame" ? "" : `${T.modnote} <a href="${MOD[s].url}" target="_blank" rel="noopener">${MOD[s].ref}</a>`;
       if(pin?.importOnly){pin=M.get(key(pin[0],pin[1]))||extraRows.find(r=>r[0]===pin[0]&&r[1]===pin[1])||ownOnlyRows().find(r=>r[0]===pin[0]&&r[1]===pin[1])||null;if(!pin)showCard(null);}
       if(pin?.mo){pin=extraRows.find(r=>r[0]===pin[0]&&r[1]===pin[1])||null;if(!pin)showCard(null);}
-      if(hover?.mo)hover=null;
+      if(hover?.mo||hover?.importOnly)hover=null;
       drawLegend();if(chartFitted)fit();else draw();updateChartCount();syncColourControls();plotChain();if(pin)showCard(pin);reportOverlays();
     };
     if (s === "ame") { go(); if(MODES[mode].need&&!MOD[modelKey()])loadModels(modelKey()).then(()=>{drawLegend();draw();}).catch(modelFailure); }
@@ -1912,7 +1912,7 @@
     plotHover = plotAt(e); pointDetail(plotHover);drawPlot();
   });
   pc.addEventListener('mouseleave',()=>{plotHover=null;drawPlot();});
-  pc.addEventListener("click", e => { if(plotMoved)return;const point=plotAt(e); if (point) { pointDetail(point);pin = point.r; zoomTo(pin); showCard(pin); } });
+  pc.addEventListener("click", e => { if(plotMoved)return;const point=plotAt(e); if (point) { pointDetail(point);const r=point.r,k=key(r[0],r[1]);const found=M.get(k)||extraRows.find(x=>key(x[0],x[1])===k)||ownOnlyRows().find(x=>key(x[0],x[1])===k);if(found&&gateAllows(found[0],found[1])){pin=found;zoomTo(pin);showCard(pin);} } });
   function applyPlotView(d){
     if(!d||!['x0','x1','y0','y1'].every(k=>Number.isFinite(d[k]))||d.x1-d.x0<1e-7||d.y1-d.y0<1e-12)return;
     for(const axis of ['x','y']){chainInput(axis+'scale').value='manual';for(const end of [0,1])chainInput('axis-'+axis+end).value=Number(d[axis+end].toPrecision(14));}plotChain();
@@ -2157,8 +2157,8 @@
       const toggle=root.querySelector('[name="nc-classes"]');if(toggle)toggle.checked=p.on;
     }
     mode=next;
-    if(mode!=='mine'&&pin?.importOnly){pin=null;selectedState=null;showCard(null);}
-    if(mode!=='mine'&&hover?.importOnly)hover=null;
+    if(mode!=='mine'&&typeof pin!=='undefined'&&pin?.importOnly){pin=null;selectedState=null;showCard(null);}
+    if(mode!=='mine'&&typeof hover!=='undefined'&&hover?.importOnly)hover=null;
     manualRange=rangeByQuantity.has(mode)?{...rangeByQuantity.get(mode)}:null;
     isolate.clear();isolateMode="";
     const refresh = () => { memo.clear(); drawLegend(); draw(); syncColourControls(); };
@@ -2475,7 +2475,7 @@
         for(const [k,rr] of selectedGroups)if(rr.length===1)map.set(k,rr[0].value);
         const scale=opt.scale==='log'&&!Array.from(map.values()).some(v=>v>0)?'linear':opt.scale;
         scaleS.value=scale;USER.scale=scale;MODES.mine.div=scale==='diverging';MODES.mine.u=scale==='log'?'log₁₀ ('+typed.unit+')':typed.unit;
-        USER.typed=typed;USER.map=map;USER.byCoordinate=grouped;USER.selectedByCoordinate=new Map([...selectedGroups].filter(([,rr])=>rr.length===1).map(([k,rr])=>[k,rr[0]]));USER.isomers=new Set([...grouped].filter(([,rr])=>rr.some(r=>UD.isIsomerState(r.state))).map(([k])=>k));USER.resolved=new Set(USER.parsed.rows.filter(r=>r.state==='coordinate'&&r.values.state_or_isomer_resolved===1).map(r=>key(r.Z,r.N)));USER.column=colS.value;autoCache.clear();
+        USER.typed=typed;USER.map=map;USER.byCoordinate=grouped;USER.selectedByCoordinate=new Map([...selectedGroups].filter(([,rr])=>rr.length===1).map(([k,rr])=>[k,rr[0]]));USER.isomers=new Set([...grouped].filter(([,rr])=>rr.some(r=>UD.isIsomerState(r.state))).map(([k])=>k));USER.resolved=new Set(USER.parsed.rows.filter(r=>r.state==='coordinate'&&r.values.state_or_isomer_resolved===1).map(r=>key(r.Z,r.N)));USER.column=colS.value;autoCache.clear();if(pin?.importOnly&&!map.has(key(pin[0],pin[1]))){pin=null;selectedState=null;showCard(null);}if(typeof hover!=='undefined'&&hover?.importOnly)hover=null;
         const matched=[...map.keys()].filter(k=>M.has(k)).length,rg=UD.range([...map.values()].filter(v=>scale!=='log'||v>0).map(v=>scale==='log'?Math.log10(v):v));
         if(rg){MODES.mine.lo=rg[0];MODES.mine.hi=rg[1]>rg[0]?rg[1]:rg[0]+1;}
         MODES.mine.label=(typed.label||T.m_mine)+' ('+MODES.mine.u+')';
@@ -2619,6 +2619,7 @@
       draw();reportOverlays();
     });
     const setAll=(checked,defaultOnly=false)=>{
+      if(defaultOnly){const master=root.querySelector('[name=nc-drip-master]');if(master)master.checked=true;}
       ovl.querySelectorAll('input[type=checkbox]').forEach(box=>{
         box.checked=defaultOnly?['nz','magic'].includes(box.dataset.opt):checked;
       });
