@@ -663,7 +663,7 @@
     const e=value.e,hasSigma=Number.isFinite(e)&&e>=0;
     const d=Math.min(12,Math.max(decimalPlaces(value.v),hasSigma?decimalPlaces(e):0));
     const mass=value.v.toFixed(d)+(value.est?'#':'');
-    if(typeof formatGlobalPair==='function')return formatGlobalPair([mass,hasSigma?e.toFixed(d)+(value.sigmaEst?'#':''):'?'])+' keV'+(source?' '+source:'');
+    if(typeof formatGlobalPair==='function')return formatGlobalPair([String(value.v)+(value.est?'#':''),hasSigma?String(e)+(value.sigmaEst?'#':''):'?'])+' keV'+(source?' '+source:'');
     const sigma=hasSigma?(e*10**d).toFixed(0)+(value.sigmaEst?'#':''):'?';
     return mass+'('+sigma+') keV'+(source?' '+source:'');
   }
@@ -1218,7 +1218,7 @@
     if(s)html+='<p><b>'+escape(L[3])+':</b> '+escape(s.reference_field||L[4])+' · '+page('nubase',s.page,'NUBASE2026 Table I')+'</p>'+
       refs(s.field_refs,L[5])+refs(s.comment_refs,L[6]);
     if(m){
-      const fmt=(v,u)=>Number.isFinite(v)?formatGlobalPair([String(v),Number.isFinite(u)?String(u):'?']):'—';
+      const fmt=(v,u)=>Number.isFinite(v)?(typeof formatGlobalPair==='function'?formatGlobalPair([String(v),Number.isFinite(u)?String(u):'?']):String(v)+' ± '+(Number.isFinite(u)?String(u):'?')):'—';
       html+='<h5>'+escape(L[7])+'</h5><p>'+escape(L[17])+' · '+page('ame2',m.table_ii_page,'AME2026 II Table II')+'</p><div style="overflow-x:auto"><table><thead><tr>'+[8,9,10,11,12,13].map(i=>'<th scope="col">'+escape(L[i])+'</th>').join('')+'</tr></thead><tbody>'+
         m.measurements.map(x=>'<tr><td>'+escape(x.equation)+'</td><td>'+escape(fmt(x.input,x.input_u))+'</td><td>'+escape(fmt(x.adjusted,x.adjusted_u))+'</td><td>'+escape(x.degree)+' · '+escape(x.status==='primary'?L[14]:x.status==='low weight'?L[15]:x.status)+'</td><td>'+escape(Number.isFinite(x.influence_percent)?x.influence_percent.toFixed(1)+'%':L[16])+'</td><td>'+ref(x.reference)+' · '+page('ame1',x.ame1_page,'AME2026 I')+'</td></tr>').join('')+'</tbody></table></div>';
     }

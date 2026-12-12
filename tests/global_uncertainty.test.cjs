@@ -18,6 +18,7 @@ const cases=[
  [['-10','-1'],'-10(?)','-10 ± ?'],
  [['0.1200'],'0.1200','0.1200'],
  [['*','*'],'—','—'],
+ [['1','1e-90'],'1 ± 1e-90','1 ± 1e-90'],
 ];
 for(const [p,paren,pm] of cases)test(JSON.stringify(p),()=>{
  const copy=JSON.stringify(p);

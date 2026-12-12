@@ -95,11 +95,13 @@
     const rawValue=text(values[0]), v=parse(rawValue);
     const rawSigma=text(values[1]), s=parse(rawSigma);
     const known=s && s.sign!=='-';
+    const lexical=rawSigma.endsWith('#')?rawSigma.slice(0,-1):rawSigma.replace('#','.');
+    const wideSigma=!s&&/^[+]?\d+(?:\.\d*)?(?:e[+-]?\d+)?$/i.test(lexical)&&Number.isFinite(Number(lexical));
     const normalized=(p,d=p.frac.length)=>p.sign+p.whole+(d?'.'+p.frac.padEnd(d,'0'):'')+p.flag;
     const vText=v?normalized(v):rawValue;
     if (options.show===false || values.length===1) return vText;
-    const sText=known?normalized(s):unknown;
-    if (options.notation==='plusminus' || !v) return vText+' ± '+sText;
+    const sText=known?normalized(s):wideSigma?rawSigma:unknown;
+    if (options.notation==='plusminus' || !v || wideSigma) return vText+' ± '+sText;
     if (!known) return vText+'('+unknown+')';
     const d=Math.max(v.frac.length,s.frac.length);
     const digits=(s.whole+s.frac.padEnd(d,'0')).replace(/^0+(?=\d)/,'');
