@@ -180,6 +180,7 @@ async function loadExample(id){
  const url=new URL(p.filename,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');
  const response=await fetch(url);if(!response.ok)throw Error('Example HTTP '+response.status);
  let d=C.importTable(await response.text(),p.label),note=p.note||'';
+ d.rows=d.rows.map(row=>({...row,...C.publicationMetadata(row,p.source||'')}));
  const refKey=comparisonQuantities[p.filename],obs=d.columns.find(c=>c.label.toLowerCase()==='value');
  if(refKey&&obs&&['keV','keV/nucleon'].includes(obs.unit)){
   try{
@@ -189,7 +190,7 @@ async function loadExample(id){
     if(refKey==='me'||ref.availability==='ready'){
      d=C.joinReference(d,ref,obs.key,refKey,1000,ref.edition+' '+descriptor.label);
      note+=' · Cross-source covariance unavailable; combined uncertainty is not assigned.';
-    }else note+=' · Evaluated reactions are still loading or unavailable; comparison not generated. Refresh after hydration.';
+    }else note+=' · Reference values unavailable. Refresh when available.';
    }
   }catch(e){note+=' · Reference comparison unavailable.';}
  }
@@ -291,7 +292,9 @@ function scheduleRender(){cancelAnimationFrame(renderFrame);renderFrame=requestA
 function showDetail(){
  detail.replaceChildren(mk('strong',{text:t(34)}));
  if(selected){
-  detail.append(mk('p',{text:selected.row.label+(selected.row.state?' ['+selected.row.state+']':'')+' · '+selected.row.source+(selected.row.reference?' · '+selected.row.reference:'')}));
+  detail.append(mk('p',{text:selected.row.label+(selected.row.state?' ['+selected.row.state+']':'')+' · '+selected.row.source}));
+  const refs=C.publicationMetadata(selected.row);const links=refs.publication_doi_urls.split('; ').filter(Boolean);
+  if(links.length){const p=mk('p');for(const [i,url] of links.entries()){if(i)p.append(document.createTextNode(' · '));p.append(mk('a',{href:url,target:'_blank',rel:'noopener noreferrer',text:url.slice('https://doi.org/'.length)}));}detail.append(p);}else if(refs.reference)detail.append(mk('p',{text:refs.reference}));
   if(selected.row.publication_status)detail.append(mk('p',{text:selected.row.publication_status==='provisional_compilation'?words('Provisional compilation; consult the cited publication.','暂定汇编值；请查阅原文。'):words('Published table','已发表表格')}));
   if(selected.row.assignment_status)detail.append(mk('p',{text:words('State assignment: ','核态归属：')+selected.row.assignment_status}));
   const p=prepared[active];if(p)for(const [i,k] of p.keys.entries()){const d=selected.ds[i];detail.append(mk('p',{text:label(k)+': '+formatD(d)+(d?.basis?' · '+d.basis:'')}));}

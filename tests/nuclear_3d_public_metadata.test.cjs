@@ -11,3 +11,7 @@ test('public example metadata excludes internal preparation narrative and preser
 });
 
 test('measurement status and DOI survive raw numeric export',()=>{const d=C.importTable('Z,N,value,sigma,doi,evidence,assignment_status\n50,66,0,0.1,10.1234/example,provisional_compilation,as_reported');const p=C.prepare(d.rows,{keys:['c0','c1','c2']});const [h,row]=C.exportRows(p,['Z','N','ME'],['','','keV'],['linear','linear','linear']);assert.equal(row[h.indexOf('reference')],'10.1234/example');assert.equal(row[h.indexOf('publication_status')],'provisional_compilation');assert.equal(row[h.indexOf('z_value')],0);});
+
+test('public documentation contains scientific usage, not release-check records',()=>{
+ for(const p of ['README.md','docs/nuclear-3d-studio/FEATURE_ACCEPTANCE.md','docs/nuclear-3d-studio/CORE_VALIDATION.md'])assert.doesNotMatch(fs.readFileSync(p,'utf8'),/feature coverage and release acceptance|R[0-9]+ (browser|unified|candidate)|assertions passed|Actions run [0-9]+|private_publication_audit/i,p);
+});
