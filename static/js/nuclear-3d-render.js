@@ -13,11 +13,11 @@ function wrapText(s,maxWidth,size,maxLines=3){
  while(end&&textWidth(end+'…',size)>maxWidth)end=end.slice(0,-1);
  return out.slice(0,maxLines-1).concat(end+'…');
 }
-function fittedProjection(dom,camera,box,plane,fitBounds=dom,independent=false){
+function fittedProjection(dom,camera,box,plane,fitBounds=dom,independent=false,fitVertices=null){
  // Normalize with the physical aspect domains, but fit only the real bounds.
  // Padding N and Z to equal spans must not make an imaginary square occupy the frame.
  const original=v=>C.project(v,dom,{...camera,zoom:1,panX:0,panY:0},100,100,plane);
- const cs=[];for(const x of fitBounds[0])for(const y of fitBounds[1])for(const z of fitBounds[2])cs.push(original([x,y,z]));
+ const cs=[];if(fitVertices?.length){for(const v of fitVertices)cs.push(original(v));}else for(const x of fitBounds[0])for(const y of fitBounds[1])for(const z of fitBounds[2])cs.push(original([x,y,z]));
  const xmin=Math.min(...cs.map(p=>p.x)),xmax=Math.max(...cs.map(p=>p.x)),ymin=Math.min(...cs.map(p=>p.y)),ymax=Math.max(...cs.map(p=>p.y));
  const zx=safe(camera.zoom,.25,5,1),ax=box.w/Math.max(1e-12,xmax-xmin),ay=box.h/Math.max(1e-12,ymax-ymin),s=Math.min(ax,ay);
  const sx=zx*(independent?ax:s),sy=zx*(independent?ay:s);
@@ -165,10 +165,21 @@ function build(prep,opt={},width=960,height=560){
  const is3=showPlane==='3d',axisN=is3?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]);
  const left=opt.axes===false?5:style.font*(is3?2.2:3.8),right=opt.axes===false?5:style.font*(is3?2.2:1.5),upper=opt.axes===false?5:style.font*(is3?1.2:1.65),bottom=opt.axes===false?5:style.font*(is3?1.4:2.9);
  const inner={x:frame.x+left,y:frame.y+upper,w:Math.max(12,frame.w-left-right),h:Math.max(12,frame.h-upper-bottom)};
- const P=fittedProjection(displayDom,{...camera,zAspect:safe(opt.zAspect,.35,2.5,1)},inner,showPlane,fitDom,!is3&&equalAxes.length<2),p2=v=>coords(P(v));
- const corners=[];for(const a of fitDom[0])for(const b of fitDom[1])for(const c of fitDom[2])corners.push(P([a,b,c]));
+ // Fit actual occupied geometry and meaningful axis endpoints, not unoccupied upper cube corners.
+ let fitVertices=null;
+ if(is3&&!walls.length){
+  fitVertices=[];
+  if(opt.axes!==false){fitVertices.push(low.slice());for(let i=0;i<3;i++){const a=low.slice();a[i]=high[i];fitVertices.push(a);}}
+  if(histogram){
+   for(const a of dom[0])for(const b of dom[1])fitVertices.push([a,b,0]);
+   for(const b of hb){const v=b[metric];if(!finite(v))continue;for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1])fitVertices.push([x,y,v]);}
+  }else for(const p of pt)fitVertices.push(p.v);
+  if(!fitVertices.length)fitVertices=null;
+ }
+ const P=fittedProjection(displayDom,{...camera,zAspect:safe(opt.zAspect,.35,2.5,1)},inner,showPlane,fitDom,!is3&&equalAxes.length<2,fitVertices),p2=v=>coords(P(v));
+ const corners=[];if(fitVertices)for(const v of fitVertices)corners.push(P(v));else for(const a of fitDom[0])for(const b of fitDom[1])for(const c of fitDom[2])corners.push(P([a,b,c]));
  const bounds={x0:Math.min(...corners.map(p=>p.x)),x1:Math.max(...corners.map(p=>p.x)),y0:Math.min(...corners.map(p=>p.y)),y1:Math.max(...corners.map(p=>p.y))};
- r.layout.inner=inner;r.layout.projectedBounds=bounds;r.layout.fitFraction={x:(bounds.x1-bounds.x0)/inner.w,y:(bounds.y1-bounds.y0)/inner.h};
+ r.layout.inner=inner;r.layout.fitBasis=fitVertices?'occupied geometry and axes':'physical domain';r.layout.projectedBounds=bounds;r.layout.fitFraction={x:(bounds.x1-bounds.x0)/inner.w,y:(bounds.y1-bounds.y0)/inner.h};
  const label=i=>histogram&&i===2?heightLabel:unitLabel(i);
  const overlayPalette=overlayColours;
  clipped=true;
