@@ -95,10 +95,10 @@ function touchKeys(container,commands,dispatch,options={}){
  show.type=close.type='button';show.dataset.touchKeys='open';close.dataset.touchKeys='close';extra.hidden=true;
  field.type='text';field.inputMode='text';field.autocomplete='off';field.autocapitalize='none';field.spellcheck=false;field.setAttribute('autocorrect','off');field.setAttribute('aria-label',labels[1]);field.placeholder=labels[1];field.dataset.touchKeys='input';
  const flag=mk('input');flag.type='checkbox';flag.checked=true;flag.dataset.touchKeys='double';const lab=mk('label');lab.append(flag,doc.createTextNode(' '+labels[2]));
- const allowed=commands.map(c=>c[0]),buttons=mk('div',null,'zg-touch-keybuttons');
+ const allowed=commands.map(c=>c[0]),buttons=mk('div',null,'zg-touch-keybuttons'),more=mk('details',null,'zg-touch-more'),allButtons=mk('div',null,'zg-touch-keybuttons');more.append(mk('summary',({zh:'更多快捷键',fi:'Lisää pikanäppäimiä',de:'Weitere Kürzel',ja:'その他のキー',fr:'Autres raccourcis'})[lang]||'More shortcuts'),allButtons);
  const send=k=>{if(!allowed.includes(k)){status.textContent=labels[5];return false;}status.textContent=commands.find(c=>c[0]===k)?.[1]||k;dispatch(k);return true;};
  for(const [k,name,caption] of commands){
-  const b=mk('button',caption||k,'zg-btn zg-btn-ghost');b.type='button';b.dataset.touchCommand=k;b.title=name;b.setAttribute('aria-label',name+' ('+k+')');b.onclick=()=>send(k);buttons.append(b);
+  const b=mk('button',caption||k,'zg-btn zg-btn-ghost');b.type='button';b.dataset.touchCommand=k;b.title=name;b.setAttribute('aria-label',name+' ('+k+')');b.onclick=()=>send(k);if((options.quick||['g','home','+','-','s','p','m','e','a','f']).includes(k)){buttons.append(b);}else{b.textContent=(caption||k)+' · '+name;allButtons.append(b);}
  }
  function open(){extra.hidden=false;field.value='';field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});}
  show.onclick=open;close.onclick=()=>{field.blur();extra.hidden=true;show.focus({preventScroll:true});};
@@ -107,7 +107,7 @@ function touchKeys(container,commands,dispatch,options={}){
  field.addEventListener('compositionstart',()=>{composing=true;});
  field.addEventListener('compositionend',()=>{composing=false;field.value='';});
  field.addEventListener('input',e=>{if(composing||e.isComposing)return;const k=typedShortcut(field.value,allowed);field.value='';if(k)send(k);});
- bar.append(show,lab);extra.append(field,close,status);panel.append(bar,buttons,extra);container.append(panel);
+ bar.append(show,lab);extra.append(field,close,status);panel.append(bar,buttons,more,extra);container.append(panel);
  function attach(canvas){
   if(!canvas||canvas.dataset.touchKeysAttached)return;canvas.dataset.touchKeysAttached='true';
   let last=null,start=null,multi=false,openedAt=-Infinity;

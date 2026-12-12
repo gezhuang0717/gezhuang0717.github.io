@@ -63,6 +63,41 @@ select('source',t(0),[['ame','AME / NUBASE']], 'ame',bar);
 button('refresh',t(1),bar,()=>changeSource(false));
 button('reset-view',t(18),bar,()=>{camera={...defaults.camera};syncCamera();scheduleRender();});
 button('reset-filters',t(19),bar,()=>{clearFilters();refresh();});
+
+const recipes=section(words('One-click scientific examples','一键科研实例'),true);
+const examples={
+ me:{label:'AME mass landscape',source:'ame',z:'me',mode:'surface'},
+ s2n:{label:'Two-neutron separation energy',source:'ame',z:'s2n',mode:'surface'},
+ s2p:{label:'Two-proton separation energy',source:'ame',z:'s2p',mode:'surface'},
+ shell:{label:'N and Z shell gaps',source:'ame',z:'d2n',extra:'d2p',mode:'scatter'},
+ pairing:{label:'Neutron and proton pairing',source:'ame',z:'d3n',extra:'d3p',mode:'scatter'},
+ q:{label:'Qβ−, QEC and Qα',source:'ame',z:'qbm',extra:'qec',extra2:'qa',mode:'scatter'},
+ precision:{label:'Relative mass precision',source:'ame',z:'relmass',scale:'log',mode:'scatter'},
+ chain:{label:'Current isotope / isotone / isobar chain',source:'chain',x:'x',z:'value',mode:'lines'},
+ residual:{label:'Current chain residuals',source:'residual',x:'x',z:'value',mode:'scatter'},
+ ag:{label:'JYFLTRAP Ag-95, 96, 96m, 97 (2024)',source:'example:JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv',mode:'scatter'},
+ agex:{label:'JYFLTRAP 96mAg excitation energy',source:'example:JYFLTRAP_96mAg_excitation_energy_2024.csv',mode:'scatter'},
+ jmass:{label:'JYFLTRAP 2021–2026 mass-excess audit',source:'example:JYFLTRAP_2021_2026_mass_excess.csv',mode:'scatter'},
+ jcoverage:{label:'JYFLTRAP measurement coverage (not masses)',source:'example:JYFLTRAP_2021_2026_scope.csv',mode:'scatter'},
+ jcompare:{label:'JYFLTRAP Ag ground-state masses − AME',source:'compare:JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv',z:'delta',mode:'scatter'},
+ nudat:{label:'NuDat Qβ− − selected AME evaluation',source:'compare:NuDat3_Q_beta_minus.csv',z:'delta',mode:'scatter'}
+};
+select('recipe','Scientific recipe',Object.entries(examples).map(([k,p])=>[k,p.label]),'me',recipes);
+button('apply-recipe',words('Apply example','应用实例'),recipes,async()=>{
+ const p=examples[v('recipe')];if(!p)throw Error('Unknown recipe');
+ if(p.source.startsWith('example:')||p.source.startsWith('compare:'))await optionalCatalogue();
+ if(![...control.source.options].some(o=>o.value===p.source))throw Error('Example data unavailable');
+ set('source',p.source);await changeSource(true);
+ if(host.dataset.studioState==='error')return;
+ const find=key=>cols().find(c=>c.key===key)?.key;
+ const named=name=>cols().find(c=>c.label.trim().toLowerCase()===name)?.key;
+ set('x',find(p.x||'N')||named('n')||v('x'));set('y',find('Z')||named('z')||v('y'));set('z',find(p.z||'value')||named('value')||v('z'));
+ set('zscale',p.scale||'linear');set('mode',p.mode);set('plane','3d');
+ set('extra1',find(p.extra)||'');set('extra2',find(p.extra2)||'');set('extra3','');set('multi',!!(p.extra||p.extra2));set('common',true);set('colour','');set('classSelection','all');
+ await refresh();
+});
+recipes.append(mk('small',{text:'Published experimental examples are separate from evaluated masses. JYFLTRAP audit transcriptions retain their source qualifications. The coverage example counts reported coordinates, not mass values. Chain and residual recipes use the currently plotted chain, including its enabled series and filters.'}));
+
 const local=section(t(36));const file=mk('input',{type:'file',accept:'.csv,.tsv,.txt','data-studio':'local-file'}),ta=mk('textarea',{rows:4,placeholder:'Z,N,value,sigma\n50,66,-91525.979,0.096','aria-label':t(36),'data-studio':'local-text'});local.append(file,ta,mk('small',{text:t(69)}));
 file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>16000000)throw Error('Table exceeds 16 MB');ta.value=await f.text();}catch(e){fail(e);}};
 button('apply-local',t(37),local,()=>{const d=C.importTable(ta.value,file.files?.[0]?.name||'Local table');localRaw=ta.value;localData={...d,edition:'local',availability:'local',precision:'source',note:words('Imported values only. Check units, state assignments and reported uncertainties.','仅使用导入值。请核验单位、核态及不确定度。')};control.source.value='local';changeSource(true);});
@@ -185,7 +220,7 @@ function localGate(){
 function numericGates(){return [1,2].map(i=>C.numericGate(v('gate'+i+'Key'),v('gate'+i+'Min'),v('gate'+i+'Max'),v('gate'+i+'Kind')));}
 function wallPlanes(){return C.enabledPlanes(['xy','xz','yz'].filter(k=>on('wall-'+k)));}
 function sidePlanes(){return C.enabledPlanes(['xy','xz','yz'].filter(k=>on('side-'+k)));}
-function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes','legend','selectedLabel'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.45);for(const [k,x] of Object.entries({marginLeft:58,marginRight:58,marginTop:42,marginBottom:44,ticks:4}))set(k,x);for(const k of ['xy','xz','yz']){set('wall-'+k,false);set('side-'+k,false);}set('projectionStyle','scatter');resetClasses();rebuildPanels();set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
+function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes','legend','selectedLabel'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.45);for(const [k,x] of Object.entries({marginLeft:58,marginRight:58,marginTop:42,marginBottom:44,ticks:4}))set(k,x);for(const k of ['xy','xz','yz']){set('wall-'+k,false);set('side-'+k,false);}set('projectionStyle','scatter');rebuildPanels();set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
 function selections(){return [v('x'),v('y'),v('z')];}
 function enabledExtras(){return on('multi')?[v('extra1'),v('extra2'),v('extra3')].filter(k=>k&&k!==v('z')):[];}
 function allKeys(){return [...new Set(selections().concat(enabledExtras(),v('colour'),v('sizecol'),v('weight'),v('gate1Key'),v('gate2Key')).filter(Boolean))];}
@@ -390,15 +425,40 @@ function exportPanel(format){
 }
 function exportBins(){if(dirty||loading)throw Error('No prepared panel');if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}const bins=scenes[active]?.bins;if(!bins?.length)throw Error('Choose a histogram or heatmap');const keys=prepared[active].keys,head=[...new Set(bins.flatMap(b=>Object.keys(b)).filter(k=>!['sum','scaledWeight','weightScale'].includes(k)))],meta=['source','plot_mode','projection','x_column','y_column','z_column','weight_column'];save(new Blob([C.delimited([...meta,...head],bins.map(b=>[sourceLabel(),v('mode'),v('plane'),...keys.map(label),v('weight')?label(v('weight')):'unit weight',...head.map(k=>b[k]??null)]))],{type:'text/csv;charset=utf-8'}),'bins.csv');}
 const settingsKeys=['localNZ','nMin','nMax','zMin','zMax','aMin','aMax','stateGate','gate1Key','gate1Kind','gate1Min','gate1Max','gate2Key','gate2Kind','gate2Min','gate2Max','classMethod','classCount','classEdges','classMin','classMax','classSelection','marginLeft','marginRight','marginTop','marginBottom','ticks','projectionStyle',...['xy','xz','yz'].flatMap(k=>['side-'+k,'wall-'+k]),'source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];
-function saveSettings(){
+function settingsPairs(){
  const pairs=[['schema','nuclear-studio-settings-v1'],['edition',root.dataset.activeEvaluation||'2026'],...settingsKeys.map(k=>[k,control[k].type==='checkbox'?String(on(k)):control[k].type==='number'&&v(k)!==''?C.number(v(k)):v(k)]),...Object.entries(camera).map(([k,x])=>['camera.'+k,x]),['notation',root.dataset.uncertaintyNotation||'plusminus'],['showSigma',root.dataset.uncertaintyVisible||'true']];
  const gate=root.zgGetCoordinateGate?.();if(gate)pairs.push(['nz_gate',JSON.stringify(gate)]);
+ return pairs;
+}
+
+const popupLink=mk('a',{class:'zg-btn zg-btn-ghost','data-studio-action':'popup',href:root.dataset.workspaceRoute||location.pathname,target:'_blank',rel:'noopener noreferrer',text:words('Open 3D Studio in new window','在新窗口打开三维工作台')});
+const popupNote=mk('small',{'data-studio-popup-note':'',text:words('Independent window. Private/local data stay in this tab; use TXT session export/import to reproduce them in another tab.','独立窗口。本地／私有数据保留在当前标签页；可用 TXT 会话文件在另一标签页复现。')});
+popupLink.addEventListener('click',e=>{try{
+ const settings=Object.fromEntries(settingsPairs());const p=C.popupSettingsURL(root.dataset.workspaceRoute||location.pathname,location.href,settings);
+ popupLink.href=p.url;popupNote.textContent=p.privateSource?'Private data and column names were excluded. The new tab starts with public AME data; restore your local TXT session manually.':'Public source and view settings copied; window remains independent.';
+ }catch(error){e.preventDefault();fail(error);}
+});
+bar.append(popupLink,popupNote);
+const launchParams=new URLSearchParams(location.search);
+const popupRequested=launchParams.get('workspace')==='studio';
+async function restorePopup(){
+ const raw=launchParams.get('studioSettings');if(!raw)return;
+ if(raw.length>6000)throw Error('Popup settings exceed supported length');
+ const safe=C.sanitizePopupSettings(JSON.parse(raw));const map=new Map(Object.entries(safe.settings));map.set('schema','nuclear-studio-settings-v1');
+ await optionalCatalogue();await restoreMap(map);
+}
+
+function saveSettings(){
+ const pairs=settingsPairs();
  if(selected?.row){const row=selected.row;pairs.push(['selected_point',JSON.stringify({id:row.id,source:row.source,state:row.state,Z:row.Z,N:row.N,A:row.A})]);}
  if(values()==='local'&&localData&&localRaw)pairs.push(['local_table','TABLE\n'+localRaw]);
  save(new Blob([C.delimited(['key','value'],pairs,'\t')],{type:'text/tab-separated-values;charset=utf-8'}),'settings.txt');
 }
 async function restoreSettings(text){
  const p=C.readTable(text);if(p.header.join(',')!=='key,value')throw Error('Invalid settings columns');const map=new Map(p.rows);if(map.size!==p.rows.length||map.get('schema')!=='nuclear-studio-settings-v1')throw Error('Invalid settings schema');
+ return restoreMap(map);
+}
+async function restoreMap(map){
  if(map.get('edition')!==(root.dataset.activeEvaluation||'2026'))throw Error('Settings belong to a different evaluation');
  const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'){const raw=map.get('local_table');if(raw?.startsWith('TABLE\n')){localRaw=raw.slice(6);ta.value=localRaw;localData={...C.importTable(localRaw,'Local table'),edition:'local',availability:'local',precision:'source'};}else if(!localData)throw Error('Reload the original local table first');}
  if(map.has('nz_gate')){
@@ -407,7 +467,7 @@ async function restoreSettings(text){
   if(!root.zgSetCoordinateGate?.(g.enabled,g))throw Error('Could not restore N/Z gate');
  }
  set('source',src);await changeSource(true);
- for(const k of settingsKeys){if(k==='source'||k==='active'||!map.has(k))continue;const a=control[k],value=map.get(k);if(a.type==='checkbox'){if(['true','false'].includes(value))set(k,value==='true');}else if(a.tagName==='SELECT'){if([...a.options].some(o=>o.value===value))set(k,value);}else if(k==='classEdges'&&value.length<=256)set(k,value);else if(value===''||C.number(value)!==null)set(k,value);}
+ for(const k of settingsKeys){if(k==='source'||k==='active'||!map.has(k))continue;const a=control[k],value=map.get(k);if(a.type==='checkbox'){if(['true','false'].includes(value))set(k,value==='true');}else if(a.tagName==='SELECT'){if([...a.options].some(o=>o.value===value))set(k,value);}else if(k==='classEdges'&&value.length<=256)set(k,value.replace(/^'(?=[+\-])/,''));else if(value===''||C.number(value)!==null)set(k,value);}
  const raw=Object.fromEntries(['az','el','zoom','panX','panY'].map(k=>[k,C.number(map.get('camera.'+k))]));camera=C.validatedSettings({camera:raw},[]).camera;syncCamera();
  root.zgSetUncertaintyDisplay?.(map.get('showSigma')!=='false',map.get('notation')==='parentheses'?'parentheses':'plusminus');await refresh();if(map.has('classSelection')&&[...control.classSelection.options].some(o=>o.value===map.get('classSelection'))){set('classSelection',map.get('classSelection'));await refresh();}const i=Number(map.get('active'));if(Number.isInteger(i)&&i>=0&&i<prepared.length){active=i;set('active',i);}
  if(map.has('selected_point')){try{const id=JSON.parse(map.get('selected_point')),hits=prepared[active]?.prep.points.filter(p=>['id','source','state','Z','N','A'].every(k=>p.row[k]===id[k]))||[];if(hits.length===1)selected=hits[0];}catch(_){/* Invalid or absent original identity: do not substitute a different record. */}}
@@ -440,6 +500,7 @@ function optionalCatalogue(){
   const url=new URL('catalogue.csv',new URL(base,document.baseURI)),res=await fetch(url);if(!res.ok)throw Error('catalogue HTTP '+res.status);
   const c=C.readTable(await res.text());catalogueList=c.rows.map(r=>Object.fromEntries(c.header.map((h,i)=>[h,r[i]]))).filter(p=>/^[A-Za-z0-9_]+\.csv$/.test(p.filename));for(const p of catalogueList)exampleMap.set('example:'+p.filename,p);updateSourceOptions();host.dataset.studioExamples='ready';
  }).catch(e=>{host.dataset.studioExamples='error';console.warn('Optional Studio example catalogue:',e);optionalExamplesJob=null;});
+ return Promise.all([optionalSourcesJob,optionalExamplesJob]);
 }
 async function init(){
  if(ready||loading)return;
@@ -450,13 +511,14 @@ async function init(){
   ready=true;loading=false;syncSigma();
   // First render is independent of model and NNDC catalogue downloads.
   await changeSource(true);
-  optionalCatalogue();
+  if(popupRequested){await restorePopup();host.scrollIntoView({block:'start'});}else optionalCatalogue();
  }catch(e){ready=false;fail(e);}
 }
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!prepared.length&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-host.dataset.studioVersion='20261212-r3';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+host.dataset.studioVersion='20261212-r7';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+if(popupRequested){document.documentElement.classList.add('ns-studio-window');host.open=true;}
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
