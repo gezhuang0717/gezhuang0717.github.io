@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "0643ba840a44f025ceff48a31258d8fa1a01a2d4",
-  "release": "20261212-r11.5-layer-editor",
+  "canonical_source_commit": "a6a5488b386ce1665e11b8d2562f1b11bedf1fe8",
+  "release": "20261212-r11.6-source-tables",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "b9f78eb5de4a24f876de853385991b1ec954feb0",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -33,8 +33,8 @@
     "tests/nuclide_card.test.cjs": "8219ad1d71eafe64d75ce8fc6a2c699215781962",
     "tests/chart_overlay_geometry.test.cjs": "89a30ebd9713cfcd9068a209b4eabc951e00afd8",
     "tests/mobile_chart_navigation.test.cjs": "8f47b0e9ce03c78d8f6b30d93f93f3e22628cbdf",
-    "static/data/examples/nudat3/catalogue.csv": "bc9113c9ae166ff0377230c1c5035f25016c5c19",
-    "static/data/examples/nudat3/catalogue.txt": "0c597a2510ddc8e47c0ee06484d55264a61ac82d",
+    "static/data/examples/nudat3/catalogue.csv": "622e8333613b268b38880037a164919f3889e8c7",
+    "static/data/examples/nudat3/catalogue.txt": "fbfcf408315d63ae83226fe5f7fbf040b0b9d2f3",
     "static/data/examples/nudat3/README.txt": "cb8eada3f9456bd788c0bdd9cae0514821a74666",
     "static/data/examples/nudat3/JYFLTRAP_2021_2026_mass_excess.csv": "73d95fbd5f2d4be3efeefc3404d59aacb5e672a0",
     "static/data/examples/nudat3/JYFLTRAP_2021_2026_scope.csv": "7262cc2de170a5de3540e3648f8a8531202ec8e1",
@@ -56,6 +56,16 @@
     "tests/chart_examples.test.cjs": "4c2cdaed70dbe34cfffd30e5cd0ddae980f63f65",
     "tests/nuclear_3d_annotations.test.cjs": "d33a458f7011a83471c4e5a94e46e50a944d8044",
     "tests/nuclear_3d_composite.test.cjs": "81370a15a242a7228c7d24c004e87476a884bb9a",
-    "tests/nuclear_3d_layer_editor.test.cjs": "2662191ce9f2a6a87f1ba3ebcacf0c53d321d85c"
+    "tests/nuclear_3d_layer_editor.test.cjs": "2662191ce9f2a6a87f1ba3ebcacf0c53d321d85c",
+    "static/data/examples/nudat3/AME2026_S2n_scientific_example.csv": "a1ae28a609be6f2b59e8b58510027bd94ad71adb",
+    "static/data/examples/nudat3/AME2026_S2n_scientific_example.txt": "ce8043c8e459fd06031a86a12cd912d30c0b724a",
+    "static/data/examples/nudat3/NUBASE2026_first_long_lived_isomer.csv": "d09691609992a07ea07c4ba5a2f8b9c63de825a8",
+    "static/data/examples/nudat3/NUBASE2026_first_long_lived_isomer.txt": "8637aa0f9e63eea15092d8ec1425766695e26081",
+    "static/data/examples/nudat3/LiveChart_ground_state_magnetic_moment.csv": "a969f85de5983a0039e595119e68484677a7a1e7",
+    "static/data/examples/nudat3/LiveChart_ground_state_magnetic_moment.txt": "63291b54daa03c557b06c649fa07b5467ccee1b5",
+    "static/data/examples/nudat3/LiveChart_ground_state_charge_radius.csv": "92a0f2ae64c0b400855eecb0a114633d6c6a1621",
+    "static/data/examples/nudat3/LiveChart_ground_state_charge_radius.txt": "beaec13d59c4c75784d7f009752bdfb8d3b65723",
+    "static/data/examples/nudat3/scientific-presets.json": "69cc356b4931bd3beead04270f312f4c46be31a8",
+    "tools/build_studio_scientific_examples.py": "dbdfdbf273b3b3b50f03057e6565eb78093d5150"
   }
 }
