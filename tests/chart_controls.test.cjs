@@ -268,7 +268,14 @@ test('all nine requested precision classes have distinct default colours, includ
  const colours=values.map(v=>h.ctx.colour([50,50,'Sn',-1,v]));
  assert.equal(new Set(colours).size,9);
  assert.equal(h.ctx.colour([50,50,'Sn',-1,200]),colours[7]);
- assert.notEqual(h.ctx.colour([50,50,'Sn',-1,200.01]),colours[7]);
+ assert.equal(h.ctx.colour([50,50,'Sn',-1,200.01]),colours[8]);
+ for(const [i,edge] of [.1,1,2,5,10,50,100,200].entries()){
+  assert.equal(h.ctx.colour([50,50,'Sn',-1,edge]),colours[i]);
+  assert.equal(h.ctx.colour([50,50,'Sn',-1,edge+1e-6]),colours[i+1]);
+ }
+ const sigmaFlag=[50,50,'Sn',-1,1,0];sigmaFlag[13]=1;
+ assert.equal(h.ctx.precisionStatus(sigmaFlag),'extrap');
+ assert.equal(h.ctx.precisionStatus([50,50,'Sn',-1,null]),'none');
  for(const c of colours)assert.ok(h.legend.innerHTML.includes(c));
  vm.runInContext(cut('  function exportColorKey(){','  function exportOverlayKey(){'),h.ctx);
  assert.deepEqual(Array.from(h.ctx.exportColorKey().items.slice(0,9),p=>p[0]),colours);
