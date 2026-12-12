@@ -99,6 +99,8 @@ with sync_playwright() as pw:
             assert studio.locator("[data-studio=notation]").input_value()=="plusminus"
             assert studio.locator("[data-studio=showSigma]").is_checked()
             assert studio.locator("[data-studio=source]").input_value()=="ame"
+            assert studio.locator("[data-studio=scientificExample]").input_value()==""
+            assert studio.locator("[data-studio=examplePreset]").input_value()==""
             assert int(studio.get_attribute("data-studio-points"))>1000
             # Open only the relevant disclosure when testing an advanced control.
             def reveal(selector):
@@ -541,9 +543,9 @@ with sync_playwright() as pw:
             old_x=float(loc("layer-dx-xy").input_value());page.mouse.move(box["x"]+box["width"]*.5,box["y"]+min(box["height"]*.4,100));page.mouse.down();page.mouse.move(box["x"]+box["width"]*.55,box["y"]+min(box["height"]*.4,100)+10,steps=4);page.mouse.up()
             page.wait_for_function("(x)=>Number(document.querySelector(\'[data-studio=layer-dx-xy]\').value)>x",arg=old_x,timeout=30000)
             dragged_x=loc("layer-dx-xy").input_value();loc("dragLayers").uncheck();loc("sharedLegend").check()
-            page.wait_for_function("()=>Object.values(JSON.parse(document.querySelector(\'[data-studio-canvas=\\\"0\\\"]\').dataset.compositeLegendOwners||\'{}\')).length===4",timeout=30000)
+            page.wait_for_function("()=>Object.values(JSON.parse(document.querySelector(\'[data-studio-canvas=\"0\"]\').dataset.compositeLegendOwners||\'{}\')).length===4",timeout=30000)
             assert set(json.loads(main_canvas.get_attribute("data-composite-legend-owners")).values())=={"main"}
-            same_view=receipt(page,action("svg"));assert all((\'data-studio-layer="\'+q+\'"\').encode() in same_view for q in ["main","xy","xz","yz"])
+            same_view=receipt(page,action("svg"));assert all(('data-studio-layer="'+q+'"').encode() in same_view for q in ["main","xy","xz","yz"])
             saved=receipt(page,action("save-settings"));assert b"layer-dx-xy" in saved and b"compositeLayout" in saved and b"sharedLegend" in saved
             old=revision(studio);loc("settings-file").set_input_files({"name":"r114-composite.txt","mimeType":"text/plain","buffer":saved});ready(page,144,source=example_id,after=old)
             assert loc("layer-dx-xy").input_value()==dragged_x and loc("compositeLayout").input_value()=="free" and loc("sharedLegend").is_checked()
@@ -552,11 +554,29 @@ with sync_playwright() as pw:
             walls=json.loads(main_canvas.get_attribute("data-wall-positions"));assert [round(walls[q]["offset"],2) for q in ["xy","xz","yz"]]==[.05,.12,.19]
             main_canvas.screenshot(path=str(evdir/(stem+"_walls.png")),animations="disabled")
             old=revision(studio);loc("wall-size-xy").fill("3");loc("wall-size-xy").press("Tab");loc("wall-shape-xy").select_option("square");loc("wall-front-xy").check();loc("mainGeometry").uncheck();ready(page,144,source=example_id,after=old)
-            page.wait_for_function("()=>JSON.parse(document.querySelector(\'[data-studio-canvas=\\\"0\\\"]\').dataset.wallPositions||\'{}\').xy?.foreground===true",timeout=30000)
+            page.wait_for_function("()=>JSON.parse(document.querySelector(\'[data-studio-canvas=\"0\"]\').dataset.wallPositions||\'{}\').xy?.foreground===true",timeout=30000)
             assert json.loads(main_canvas.get_attribute("data-wall-positions"))["xy"]["markerShape"]=="square"
             assert studio.get_attribute("data-studio-points")=="144"
             main_canvas.screenshot(path=str(evdir/(stem+"_walls_only.png")),animations="disabled")
             print("PASS R11.4 combined one-canvas layers, controls, vector export, session and walls",path,width,flush=True)
+            # R11.6: optional scientific selector, verified target values and no-op empty option.
+            page.wait_for_function("()=>document.querySelector('[data-studio=scientificExample]').options.length>=14",timeout=60000)
+            scientific=json.loads((Path(__file__).resolve().parents[1]/"static/data/examples/nudat3/scientific-presets.json").read_text(encoding="utf-8"))["presets"]
+            for preset in scientific[:5]:
+                old=revision(studio);loc("scientificExample").select_option(preset["id"])
+                ready(page,source="example:"+preset["file"],mode=preset["mode"],plane="3d",after=old)
+                page.wait_for_function("(id)=>document.querySelector('[data-nc-studio]').dataset.studioScientificExample===id && document.querySelector('[data-nc-studio]').dataset.studioScientificTarget==='1'",arg=preset["id"],timeout=60000)
+                export=receipt(page,action("csv"))
+                found=[r for r in csv.DictReader(io.StringIO(export.decode("utf-8-sig"))) if r["nuclide"]==preset["target"]]
+                assert len(found)==1 and abs(float(found[0]["z_value"])-preset["expected"][0])<1e-7 and abs(float(found[0]["z_sigma"])-preset["expected"][1])<1e-7,(preset,found)
+                if preset.get("flags"):
+                    assert found[0]["z_value_extrapolated"]==str(preset["flags"][0]).lower()
+                if width>=850:main_canvas.screenshot(path=str(evdir/(stem+"_science_"+preset["id"]+".png")),animations="disabled")
+                before=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
+                rev=revision(studio);loc("scientificExample").select_option("")
+                after_settings=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
+                assert before==after_settings and revision(studio)==rev
+            print("PASS R11.6 five scientific examples, source values and empty no-op",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)

@@ -28,6 +28,10 @@ const E=['Data source','Load / refresh','X column','Y column','Z column','Colour
 const t=i=>L?.[i]||E[i];
 // Control translations only; imported column labels and source records remain verbatim.
 const studioText={
+"Scientific example (optional)":["科学示例（可选）","Tieteellinen esimerkki (valinnainen)","Wissenschaftliches Beispiel (optional)","科学例（任意）","Exemple scientifique (facultatif)"],
+"Empty (Default)":["空（默认）","Tyhjä (oletus)","Leer (Standard)","空（既定）","Vide (par défaut)"],
+"Empty keeps your current figure. A named example loads editable starting settings.":["空选项保持当前绘图；具名示例加载可编辑初始设置。","Tyhjä säilyttää nykyisen kuvan. Esimerkki lataa muokattavat alkuasetukset.","Leer lässt die aktuelle Abbildung unverändert. Ein Beispiel lädt editierbare Startwerte.","空は現在の図を保持。例は編集可能な初期設定を読み込みます。","Vide conserve la figure actuelle. Un exemple charge des réglages modifiables."],
+"Reapply scientific example":["重新应用科学示例","Käytä esimerkkiä uudelleen","Beispiel erneut anwenden","例を再適用","Réappliquer l’exemple"],
 "Raster export limited to safe canvas size; use SVG for full vector detail.":["位图导出受安全画布尺寸限制；完整细节请用 SVG。","Rasterivienti rajattu turvalliseen kuvakokoon; SVG säilyttää vektoriyksityiskohdat.","Rasterexport auf sichere Größe begrenzt; SVG für alle Vektordetails.","ラスター出力は安全サイズに制限。SVGで詳細を保持。","Export matriciel limité à une taille sûre ; SVG conserve les détails vectoriels."],
 "Drag composite layers":["拖动组合图层","Siirrä yhdistelmäkuvan tasoja vetämällä","Bildebenen ziehen","合成レイヤーをドラッグ","Déplacer les couches par glissement"],
 "Layer to move":["要移动的图层","Siirrettävä taso","Zu verschiebende Ebene","移動対象のレイヤー","Couche à déplacer"],
@@ -339,7 +343,31 @@ const examples=[
  ['compare','NuDat3_Q_beta_minus.csv','NuDat / AME · Q(β−) difference','heat-value','all','coolwarm',''],
  ['coverage','JYFLTRAP_2021_2026_scope.csv','JYFLTRAP · measurement coverage','heat-count','all','accessible','']
 ];
-select('examplePreset','Choose a figure example',examples.map(x=>[x[0],x[2]]),'e2',exampleControls);
+select('examplePreset','Choose a figure example',[['','Empty (Default)'],...examples.map(x=>[x[0],x[2]])],'',exampleControls);
+const scientificControl=select('scientificExample','Scientific example (optional)',[['','Empty (Default)']],'',exampleControls);
+const scientificNote=mk('p',{class:'zg-small','data-studio-scientific-note':'',text:localized('Empty keeps your current figure. A named example loads editable starting settings.')});exampleControls.append(scientificNote);
+let scientificPresets=[],scientificBusy=false,scientificJob=null;
+async function scientificCatalogue(){
+ if(scientificJob)return scientificJob;
+ scientificJob=(async()=>{const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');const url=new URL('scientific-presets.json',new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');const response=await fetch(url);if(!response.ok)throw Error('Scientific examples HTTP '+response.status);const data=await response.json();if(data.schema!=='studio-scientific-examples-v1'||!Array.isArray(data.presets)||data.presets.some(p=>!p.id||!p.file||!p.target||!/^[-A-Za-z0-9_]+\.csv$/.test(p.file)))throw Error('Invalid scientific example catalogue');scientificPresets=data.presets;opts(scientificControl,[['',localized('Empty (Default)')],...scientificPresets.map(p=>[p.id,lang==='zh'?p.zh:p.label])],scientificControl.value||'');return scientificPresets;})().catch(e=>{scientificJob=null;console.warn('Optional scientific examples:',e);return [];});return scientificJob;
+}
+async function applyScientificExample(){
+ const id=scientificControl.value;if(!id)return; // Empty is strictly a no-op.
+ if(scientificBusy)return;scientificBusy=true;scientificControl.disabled=true;
+ try{
+  await Promise.all([optionalCatalogue(),scientificCatalogue()]);
+  const p=scientificPresets.find(x=>x.id===id);if(!p)throw Error('Scientific example unavailable');const source='example:'+p.file;if(![...control.source.options].some(o=>o.value===source))throw Error('Scientific example data unavailable');
+  resetStyle();set('multi',false);for(const q of overlayKeys)set('ov-'+q[0],false);set('source',source);await changeSource(true);if(values()!==source||dataset?.selectionId!==source||host.dataset.studioState==='error')return;
+  const k=dataset.columns.find(c=>c.label==='value')?.key;if(!k)throw Error('Missing source value column');set('z',k);set('colour','');set('parity',p.parity);set('xmin',p.N[0]);set('xmax',p.N[1]);set('ymin',p.Z[0]);set('ymax',p.Z[1]);set('mode',p.mode);set('plane','3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('palette',p.palette);set('highlightNuclide',p.target);set('magicGuides',p.magic);set('magicPoints',p.magic);set('nuclideLabels',true);set('labelValues',true);set('labelBudget',12);set('heatOverlay',true);set('zAspect',.70);set('barWidth',.86);set('sideBasis','nuclear');set('sideMode','heat-value');
+  if(p.composite){enableComposite();set('sideMode',p.mode==='scatter'?'scatter':'heat-value');set('sharedLegend',true);}else{set('sideMode','scatter');for(const q of projectionIds)set('side-'+q,true);}
+  await refresh();
+  const hits=prepared[0]?.prep.points.filter(q=>q.row.label===p.target)||[];
+  scientificNote.textContent=p.note+(root.zgGetCoordinateGate?.()?.enabled?' · Existing shared N/Z gate remains active.':'')+(hits.length?' · '+p.target+': '+formatD(hits[0].ds[2])+' '+p.unit:' · Target outside current cohort or unavailable.');
+  host.dataset.studioScientificExample=id;host.dataset.studioScientificTarget=String(hits.length);scheduleRender();
+ }finally{scientificBusy=false;scientificControl.disabled=false;}
+}
+scientificControl.onchange=()=>{if(scientificControl.value)applyScientificExample().catch(actionError);};
+button('reapply-scientific',localized('Reapply scientific example'),exampleControls,applyScientificExample);
 button('apply-example-preset',localized('Apply figure example'),exampleControls,async()=>{
  const ex=examples.find(x=>x[0]===v('examplePreset'));if(!ex)return;
  await optionalCatalogue();const id=(ex[0]==='compare'?'compare:':'example:')+ex[1];if(![...control.source.options].some(o=>o.value===id))throw Error('Example data unavailable');
@@ -544,9 +572,9 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
  const quickGrid=mk('div',{class:'ns-quick-grid'});quick.append(quickGrid);
  const moveField=(k,dest)=>{const a=control[k]?.closest('label');if(a)dest.append(a);};
  const moveAction=(k,dest)=>{const a=content.querySelector('[data-studio-action="'+k+'"]');if(a)dest.append(a);};
- for(const k of ['source','examplePreset','x','y','z','mode','plane','histMetric','binMode','legend','tickLabels','nuclideLabels','magicPoints','composite','sharedLegend','mainGeometry'])moveField(k,quickGrid);
+ for(const k of ['source','scientificExample','x','y','z','mode','plane','histMetric','binMode','legend','tickLabels','nuclideLabels','magicPoints','composite','sharedLegend','mainGeometry'])moveField(k,quickGrid);
  const quickActions=mk('div',{class:'ns-quick-actions'});quick.append(quickActions);
- for(const k of ['apply-example-preset','refresh','reset-view','reset-filters','save-settings','load-settings'])moveAction(k,quickActions);
+ for(const k of ['reapply-scientific','refresh','reset-view','reset-filters','save-settings','load-settings'])moveAction(k,quickActions);
  button('show-projections',localized('Show three nuclear projections'),quickActions,()=>{set('sideBasis','nuclear');set('sideLayout','wide');for(const q of ['xy','xz','yz'])set('side-'+q,true);scheduleRender();});
  button('quick-nuclear-scatter',localized('Three 2D scatter planes'),quickActions,()=>nuclearPreset('scatter'));
  moveField('dragLayers',quickGrid);moveField('dragTarget',quickGrid);
@@ -558,6 +586,7 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
  button('edit-composite',localized('Composite layer layout'),compositeQuick,()=>{const d=compositeControls.parentElement;d.open=true;d.closest('[data-studio-advanced]').open=true;d.scrollIntoView({block:'nearest'});});
  button('hide-projections',localized('Hide projections'),quickActions,()=>{for(const q of ['xy','xz','yz'])set('side-'+q,false);scheduleRender();});
  button('enlarge-plot',localized('Enlarge plot area'),quickActions,()=>{set('plotHeight',Math.min(1200,Math.max(740,Math.round(window.innerHeight*.84),cap('plotHeight',560,340,1200))));set('sideHeight',Math.min(1200,Math.max(600,cap('sideHeight',480,340,1200))));set('sideLayout','wide');scheduleRender();});
+ quick.append(scientificNote);
  const modeHint=mk('p',{class:'ns-mode-hint','data-studio-mode-hint':'','aria-live':'polite'});quick.append(modeHint);
  const help=mk('details',{class:'ns-inline-help','data-studio-help':''});help.append(mk('summary',{text:localized('Reading and navigating the plots')}));
  for(const line of ['Choose source and axes, then a plot type. For nuclear landscapes choose N, Z and an observable; select unit bins and single cell value.','Drag to rotate. Shift-drag to pan. Pinch or Ctrl/⌘-wheel to zoom. Click or tap a point or cell to inspect it.','Drag to pan. Pinch or Ctrl/⌘-wheel to zoom. Fit restores the full range.','Click or tap an occupied bin. Use the axis filters to select a smaller range.','Hidden colour bars do not change the colour scale. Missing values are not zero; duplicate records need an explicitly chosen statistic.','Screen height is independent of export dimensions. Appearance controls do not change the underlying data.'])help.append(mk('p',{text:localized(line)}));
@@ -648,7 +677,7 @@ async function loadExample(id){
    }
   }catch(e){note+=' · Reference comparison unavailable.';}
  }
- return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:p.filename.includes('E2plus')?'E(2₁⁺)':p.label.replace(/^NuDat 3 · /,'')};
+ return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:p.filename.includes('E2plus')?'E(2₁⁺)':({'AME2026_S2n_scientific_example.csv':'S₂ₙ','NUBASE2026_first_long_lived_isomer.csv':'First eligible isomer Eₓ','LiveChart_ground_state_magnetic_moment.csv':'Magnetic moment μ','LiveChart_ground_state_charge_radius.csv':'RMS charge radius'})[p.filename]||p.label.replace(/^NuDat 3 · /,'')};
 }
 
 const comparisonSpec={
@@ -916,6 +945,7 @@ function saveSettings(){
  save(new Blob([C.delimited(['key','value'],pairs,'\t')],{type:'text/tab-separated-values;charset=utf-8'}),'settings.txt');
 }
 async function restoreSettings(text){
+ set('scientificExample',''); // Restoring saved settings never applies a preset.
  const p=C.readTable(text);if(p.header.join(',')!=='key,value')throw Error('Invalid settings columns');const map=new Map(p.rows);if(map.size!==p.rows.length||map.get('schema')!=='nuclear-studio-settings-v1')throw Error('Invalid settings schema');
  if(map.get('edition')!==(root.dataset.activeEvaluation||'2026'))throw Error('Settings belong to a different evaluation');
  const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))await optionalCatalogue();if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'){const raw=map.get('local_table');if(raw?.startsWith('TABLE\n')){localRaw=raw.slice(6);ta.value=localRaw;localData={...C.importTable(localRaw,map.get('local_source_name')||'Local table'),edition:'local',availability:'local',precision:'source'};}else if(!localData)throw Error('Reload the original local table first');}
@@ -973,13 +1003,13 @@ async function init(){
   ready=true;loading=false;syncSigma();
   // First render is independent of model and NNDC catalogue downloads.
   await changeSource(true);
-  optionalCatalogue();
+  optionalCatalogue();scientificCatalogue();
  }catch(e){ready=false;fail(e);}
 }
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!prepared.length&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-host.dataset.studioVersion='20261212-r11.2-guidance';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+host.dataset.studioVersion='20261212-r11.6-scientific-examples';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}

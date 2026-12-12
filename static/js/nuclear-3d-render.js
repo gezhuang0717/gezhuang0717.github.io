@@ -382,9 +382,10 @@ function build(prep,opt={},width=960,height=560){
    if(z1===null){poly(base.map(coords),'none','#9ca3af',.65,.85);const q=P([mx,my,0]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h)r.picks.push({...q,bin:b});continue;}
    const vertices=base.concat([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]].map(P));
    const hit=!!opt.highlightNuclide&&b.single_label&&match(b.single_label,opt.highlightNuclide);
+   const rowDatum=metric==='value'&&b.count===1?pt.find(p=>p.row.id===b.single_id)?.ds[2]:null,estimated=!!(rowDatum?.estimated||rowDatum?.sigmaEstimated);
    const parts=z1===0?[[[4,5,6,7],1]]:[[[0,1,5,4],.78],[[1,2,6,5],.88],[[2,3,7,6],.78],[[3,0,4,7],.88],[[4,5,6,7],1]];
-   for(const [f,k] of parts)faces.push({points:f.map(i=>coords(vertices[i])),depth:mean(f.map(i=>vertices[i].depth)),fill:shade(clr,k),stroke:hit?'#dc2626':opt.barEdges===false?'none':shade(clr,.48),sw:hit?1.7:.40,opacity:barOpacity});
-   const q=P([mx,my,z1]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h){r.picks.push({...q,bin:b});if(hit&&opt.highlightLabel!==false)labelsToDraw.push([q,b.single_label]);}
+   for(const [f,k] of parts)faces.push({points:f.map(i=>coords(vertices[i])),depth:mean(f.map(i=>vertices[i].depth)),fill:shade(clr,k),stroke:hit?'#dc2626':estimated?'#a16207':opt.barEdges===false?'none':shade(clr,.48),sw:hit?1.7:estimated?1.05:.40,opacity:estimated?barOpacity*.60:barOpacity});
+   const q=P([mx,my,z1]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h){r.picks.push({...q,bin:b});if(hit&&opt.highlightLabel!==false)labelsToDraw.push([q,b.single_label+(estimated?' #':'')+(opt.labelValues&&rowDatum?' · '+C.uncertainty(rowDatum,opt.labelNotation||'plusminus',opt.labelSigma!==false)+(units[2]?' '+units[2]:''):'')]);}
   }
   faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,f.stroke,f.sw,f.opacity));
   for(const [q,caption] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){const x=q.x+dx+safe(opt.labelOffsetX,-120,120,0),y=q.y+dy+safe(opt.labelOffsetY,-120,120,0);if(text(x,y,caption,'center',style.font+1,'#dc2626','highlight')){line([q.x,q.y],[x,y+4],'#dc2626',1.2);break;}}}
@@ -425,6 +426,7 @@ function build(prep,opt={},width=960,height=560){
    else circle(q.x,q.y,sz,fill,stroke,1,style.opacity);
    }
    const marked=(opt.markersOn===false?[]:opt.overlayKeys||[]).filter(k=>point.row.overlays?.includes(k));
+   if(is3&&highlightRow(point)){circle(q.x,q.y,sz+4,'none','#dc2626',1.6);r.highlightMarks++;if(opt.highlightLabel!==false)text(q.x+sz+6+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),point.row.label+(opt.labelValues?' · '+C.uncertainty(point.ds[2],opt.labelNotation||'plusminus',opt.labelSigma!==false):''),'left',style.font,'#dc2626','highlight',{halo:bg});}
    if(is3){marked.forEach((k,i)=>{circle(q.x,q.y,sz+safe(opt.overlayScale,.3,2,1)*(1.1+i*1.4),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.75),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
    if(selected){circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false)text(q.x+sz+7+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),point.row.label+' '+(point.row.state||''),'left');}}
    q.radius=sz;

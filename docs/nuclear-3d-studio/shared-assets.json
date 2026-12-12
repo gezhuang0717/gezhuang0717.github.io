@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "a6a5488b386ce1665e11b8d2562f1b11bedf1fe8",
-  "release": "20261212-r11.6-source-tables",
+  "canonical_source_commit": "5298c4cad2f6e812a4b9a529313b5c8b70565b12",
+  "release": "20261212-r11.6-scientific-examples",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "b9f78eb5de4a24f876de853385991b1ec954feb0",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -12,15 +12,15 @@
     "static/js/chain-plot.js": "9e1ad4f404fee4a22e850a6564dd86c77f338cf0",
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "76bb23544883cd1109e1dd0434bb5576f6ba4873",
-    "static/js/nuclear-3d-core.js": "90f6b7521fb5fa1b55e41f13ea9a209a7c30a9b2",
-    "static/js/nuclear-3d-render.js": "fa0e557fcc85404f238e1fed83f2c0640115ecf7",
-    "static/js/nuclear-3d-ui.js": "ac910e38ad24a2b729accfee150ee8333bb076f2",
+    "static/js/nuclear-3d-core.js": "7c727104c9416ba7210856ce26c3210b24e41d21",
+    "static/js/nuclear-3d-render.js": "9d1a4ac896cb580c2be8ecbfc4c9a520436c5bbc",
+    "static/js/nuclear-3d-ui.js": "ca4817a8cc001c64ac844ea7c88790c23e963b25",
     "static/css/nuclear-3d-studio.css": "4ccdb4d1fcdb51061dfaf4121e5d5aa02e07abc9",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
     "static/data/nuclear-references2026-reviewed.json": "67e723ac4e92fe3d6b9307a5cb17016cd19ee9e8",
     "tools/CoN_PT_install.py": "7e9f5c0c2ffff4ba712e9a26140474913610654e",
-    "tests/nuclear_3d_browser.py": "7f1045699ccdedb2b60c5905bc9f79b76c038001",
+    "tests/nuclear_3d_browser.py": "78a221325e10b7155f9f7789207e71ac566b2d3b",
     "tests/nuclear_3d_core.test.cjs": "86f2f6d92b183fefa6099a8d1feca0011687129c",
     "tests/nuclear_3d_render.test.cjs": "089c20cde48a190bb335940eb8ce20d98e9add43",
     "tests/nuclear_3d_weighted.test.cjs": "74ef317a90a3182f3f40e92db1cb05885fefabe1",
@@ -66,6 +66,8 @@
     "static/data/examples/nudat3/LiveChart_ground_state_charge_radius.csv": "92a0f2ae64c0b400855eecb0a114633d6c6a1621",
     "static/data/examples/nudat3/LiveChart_ground_state_charge_radius.txt": "beaec13d59c4c75784d7f009752bdfb8d3b65723",
     "static/data/examples/nudat3/scientific-presets.json": "69cc356b4931bd3beead04270f312f4c46be31a8",
-    "tools/build_studio_scientific_examples.py": "dbdfdbf273b3b3b50f03057e6565eb78093d5150"
+    "tools/build_studio_scientific_examples.py": "dbdfdbf273b3b3b50f03057e6565eb78093d5150",
+    "tests/nuclear_3d_scientific_examples.test.cjs": "810eef0b152174a46562a816f770f5444bcee530",
+    "tests/test_studio_scientific_examples.py": "3def4bd2c88b093f963b9331c780de9fe77d2890"
   }
 }
