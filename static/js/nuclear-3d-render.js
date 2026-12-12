@@ -25,7 +25,7 @@ function plotLayout(w,h,font,pad,title,axisSummary,legend){
  y+=3;
  const axisItems=axisLines.map(s=>{const a={s,y:y+font*.25,size:font};y+=step;return a;});
  const top=Math.ceil(y+Math.max(14,font));
- const bottom=legend?Math.ceil(h-(font*4.8+18)):Math.ceil(h-(font*2.7+12));
+ const bottom=legend?Math.ceil(h-(font*5.7+24)):Math.ceil(h-(font*2.7+12));
  const frame={left:edge,right:w-edge,top,bottom:Math.max(top+72,bottom)};
  const margin=Math.max(12,Math.min(frame.right-frame.left,frame.bottom-frame.top)*pad/100);
  const area={left:frame.left+margin,right:frame.right-margin,top:frame.top+margin,bottom:frame.bottom-margin};
@@ -44,7 +44,7 @@ function projectFrame(dom,camera,area,plane){
 }
 
 function build(prep,opt={},width=960,height=560){
- const w=Math.max(300,width),h=Math.max(440,height),shapes=[],picks=[],bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb';
+ const w=Math.max(300,width),h=Math.max(440,height,Math.ceil(240+13*safe(opt.font,9,24,12))),shapes=[],picks=[],bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb';
  const camera=opt.camera||{az:38,el:26,zoom:1},mode=opt.mode||'scatter',plane=opt.plane||'3d',scales=opt.scales||['linear','linear','linear'],labels=opt.labels||['X','Y','Z'],units=opt.units||['','',''];
  const style={palette:opt.palette||'viridis',marker:opt.marker||'circle',opacity:safe(opt.opacity,.1,1,.85),size:safe(opt.size,1,14,3.8),line:safe(opt.line,.3,5,1.3),font:safe(opt.font,9,24,12)};
  const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',textBoxes:[],suppressedLabels:0};
@@ -57,7 +57,7 @@ function build(prep,opt={},width=960,height=560){
   r.textBoxes.push({...box,text:content,role:priority});add('text',{x,y,text:content,align,size,fill});return true;
  },line=(a,b,stroke=grid,sw=1,opacity=1)=>add('line',{a,b,stroke,sw,opacity}),poly=(points,fill,stroke,sw=1,opacity=1)=>add('poly',{points,fill,stroke,sw,opacity}),rect=(x,y,width,height,fill,stroke='none',sw=1,opacity=1)=>add('rect',{x,y,width,height,fill,stroke,sw,opacity}),circle=(x,y,radius,fill,stroke='none',sw=1,opacity=1)=>add('circle',{x,y,r:radius,fill,stroke,sw,opacity});
  const unitLabel=i=>labels[i]+(units[i]?' ('+units[i]+')':'')+(scales[i]!=='linear'?' · '+scales[i]:'');
- const legend=(domain,title)=>{if(!domain||opt.legend===false)return;r.colourDomain=domain;r.colourLabel=title;clipping=false;const cw=Math.min(300,w*.64),x=(w-cw)/2,y=h-(style.font*2.3+12);const lines=wrapText(title,style.font-1,w-24,2);lines.forEach((s,i)=>text(w/2,y-9-(lines.length-1-i)*(style.font+2),s,'center',style.font-1,ink,'legend'));for(let i=0;i<48;i++)rect(x+i*cw/48,y,cw/48+.5,9,C.color(domain[0]+(domain[1]-domain[0])*i/47,domain,style.palette));text(x,y+24,fmt(domain[0]),'left',style.font-1,ink,'legend');text(x+cw,y+24,fmt(domain[1]),'right',style.font-1,ink,'legend');};
+ const legend=(domain,title)=>{if(!domain||opt.legend===false)return;r.colourDomain=domain;r.colourLabel=title;clipping=false;const cw=Math.min(300,w*.64),x=(w-cw)/2,y=h-(style.font*2.3+12);const lines=wrapText(title,style.font-1,w-24,2);lines.forEach((s,i)=>text(w/2,y-9-(lines.length-1-i)*(style.font*1.5+3),s,'center',style.font-1,ink,'legend'));for(let i=0;i<48;i++)rect(x+i*cw/48,y,cw/48+.5,9,C.color(domain[0]+(domain[1]-domain[0])*i/47,domain,style.palette));text(x,y+24,fmt(domain[0]),'left',style.font-1,ink,'legend');text(x+cw,y+24,fmt(domain[1]),'right',style.font-1,ink,'legend');};
  rect(0,0,w,h,bg);const domains=prep.domains;
  if(!prep.points.length||domains.some(d=>!d)){text(w/2,h/2,opt.emptyText||'No complete points for these axes and filters');return r;}
  const pt=prep.points,axisPair=planeAxes(plane),histAxis=safe(opt.histAxis,0,2,2)|0,binN=safe(opt.bins,2,80,24)|0;
@@ -68,21 +68,22 @@ function build(prep,opt={},width=960,height=560){
  r.clipRect={x:L.frame.left,y:L.frame.top,width:L.frame.right-L.frame.left,height:L.frame.bottom-L.frame.top};
  if(mode==='hist1d'||mode.startsWith('heat-')){
   const tickFont=style.font-2,x0=Math.max(L.area.left,L.frame.left+Math.min(w*.24,Math.max(58,tickFont*6.8))),y0=L.area.bottom-Math.max(13,style.font),x1=L.area.right,y1=L.area.top;
-  const ticks=w<480?2:4;
+  const ticks=w<480?2:4,z=safe(camera.zoom,.25,5,1),cx=(x0+x1)/2,cy=(y0+y1)/2,viewX=x=>cx+(x-cx)*z+(camera.panX||0),viewY=y=>cy+(y-cy)*z+(camera.panY||0),visX=x=>x>=x0&&x<=x1,visY=y=>y>=y1&&y<=y0;
+  r.clipRect={x:x0,y:y1,width:x1-x0,height:y0-y1};
   if(mode==='hist1d'){
    const bins=C.bins1D(pt,domains[histAxis],binN,histAxis),max=Math.max(1,...bins.map(b=>b.count));
    r.bins=bins.map(b=>({...b,loRaw:C.inverse(b.lo,scales[histAxis]),hiRaw:C.inverse(b.hi,scales[histAxis])}));
-   const px=x=>x0+C.normalize(x,domains[histAxis])*(x1-x0),py=n=>y0-n/max*(y0-y1);
-   bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi);rect(a+.5,py(b.count),Math.max(0,bb-a-1),y0-py(b.count),C.color(b.count,[0,max],style.palette));if(b.count)r.picks.push({x:(a+bb)/2,y:py(b.count),bin:r.bins[i]});});
-   for(let i=0;i<=ticks;i++){const x=domains[histAxis][0]+i*(domains[histAxis][1]-domains[histAxis][0])/ticks;text(px(x),y0+16,fmt(C.inverse(x,scales[histAxis])),'center',tickFont,ink,'tick');const n=max*i/ticks;line([x0,py(n)],[x1,py(n)],grid,1,.55);text(x0-8,py(n)+4,fmt(n),'right',tickFont,ink,'tick');}
+   const px=x=>viewX(x0+C.normalize(x,domains[histAxis])*(x1-x0)),py=n=>viewY(y0-n/max*(y0-y1));
+   clipping=true;bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi),by=py(b.count);rect(a+.5,by,Math.max(0,bb-a-1),py(0)-by,C.color(b.count,[0,max],style.palette));if(b.count&&visX((a+bb)/2)&&visY(by))r.picks.push({x:(a+bb)/2,y:by,bin:r.bins[i]});});clipping=false;
+   for(let i=0;i<=ticks;i++){const x=domains[histAxis][0]+i*(domains[histAxis][1]-domains[histAxis][0])/ticks;if(visX(px(x)))text(px(x),y0+16,fmt(C.inverse(x,scales[histAxis])),'center',tickFont,ink,'tick');const n=max*i/ticks;if(visY(py(n))){line([x0,py(n)],[x1,py(n)],grid,1,.55);text(x0-8,py(n)+4,fmt(n),'right',tickFont,ink,'tick');}}
    line([x0,y0],[x1,y0],ink);line([x0,y0],[x0,y1],ink);
    r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows';return r;
   }
   const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),d0=domains[i],d1=domains[j],bins=C.bins2D(pt,domains,binN,binN,[i,j],opt.weightKey||''),metric=({'heat-weighted':'weightedMean','heat-mean':'mean','heat-median':'median','heat-min':'min','heat-max':'max','heat-std':'std'})[mode]||'count',cd=C.extent(bins.map(b=>b[metric]));
   r.bins=bins.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
-  const px=x=>x0+C.normalize(x,d0)*(x1-x0),py=y=>y0-C.normalize(y,d1)*(y0-y1);
-  bins.forEach((b,n)=>{rect(px(b.x0),py(b.y1),px(b.x1)-px(b.x0)+.2,py(b.y0)-py(b.y1)+.2,C.color(b[metric],cd,style.palette));r.picks.push({x:(px(b.x0)+px(b.x1))/2,y:(py(b.y0)+py(b.y1))/2,bin:r.bins[n]});});
-  for(let n=0;n<=ticks;n++){const x=d0[0]+n*(d0[1]-d0[0])/ticks,y=d1[0]+n*(d1[1]-d1[0])/ticks;text(px(x),y0+16,fmt(C.inverse(x,scales[i])),'center',tickFont,ink,'tick');text(x0-7,py(y)+4,fmt(C.inverse(y,scales[j])),'right',tickFont,ink,'tick');}
+  const px=x=>viewX(x0+C.normalize(x,d0)*(x1-x0)),py=y=>viewY(y0-C.normalize(y,d1)*(y0-y1));
+  clipping=true;bins.forEach((b,n)=>{rect(px(b.x0),py(b.y1),px(b.x1)-px(b.x0)+.2,py(b.y0)-py(b.y1)+.2,C.color(b[metric],cd,style.palette));const x=(px(b.x0)+px(b.x1))/2,y=(py(b.y0)+py(b.y1))/2;if(visX(x)&&visY(y))r.picks.push({x,y,bin:r.bins[n]});});clipping=false;
+  for(let n=0;n<=ticks;n++){const x=d0[0]+n*(d0[1]-d0[0])/ticks,y=d1[0]+n*(d1[1]-d1[0])/ticks;if(visX(px(x)))text(px(x),y0+16,fmt(C.inverse(x,scales[i])),'center',tickFont,ink,'tick');if(visY(py(y)))text(x0-7,py(y)+4,fmt(C.inverse(y,scales[j])),'right',tickFont,ink,'tick');}
   rect(x0,y1,x1-x0,y0-y1,'none',ink);
   legend(cd,metric!=='count'?({weightedMean:'Weighted mean',mean:opt.meanLabel||'Mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation'}[metric])+' '+labels[k]+(units[k]?' ('+units[k]+')':''):opt.countLabel||'Count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements'+(metric==='weightedMean'?' · Positive finite weights only; no inferred aggregate uncertainty; grey bins have no valid weights':'');return r;
  }

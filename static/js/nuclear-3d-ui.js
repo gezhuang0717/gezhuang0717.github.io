@@ -269,7 +269,7 @@ function render(){
  host.dataset.studioPhase='render';
  const n=prepared.length;plotHost.classList.toggle('ns-multi',n>1);
  scenes=prepared.map((p,i)=>{
-  const canvas=plotHost.querySelector('[data-studio-canvas="'+i+'"]'),w=Math.max(300,Math.round(canvas.getBoundingClientRect().width)||960),h=Math.max(440,Math.round(w/cap('ratio',1.45,.8,3))),scale=Math.min(2,window.devicePixelRatio||1);
+  const canvas=plotHost.querySelector('[data-studio-canvas="'+i+'"]'),w=Math.max(300,Math.round(canvas.getBoundingClientRect().width)||960),h=Math.max(440,Math.ceil(240+13*cap('font',12,9,24)),Math.round(w/cap('ratio',1.45,.8,3))),scale=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);canvas.style.aspectRatio=w+' / '+h;
   const scene=R.build(p.prep,styleOptions(p,i),w,h);R.canvas(scene,canvas.getContext('2d'),scale);
   const u=p.prep.points.filter(p=>p.ds.some(d=>d.s===null)).length,e=p.prep.points.filter(p=>p.ds.some(d=>d.estimated||d.sigmaEstimated)).length;
