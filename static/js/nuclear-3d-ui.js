@@ -55,6 +55,7 @@ button('reset-filters',t(19),bar,()=>{clearFilters();refresh();});
 const local=section(t(36));const file=mk('input',{type:'file',accept:'.csv,.tsv,.txt','data-studio':'local-file'}),ta=mk('textarea',{rows:4,placeholder:'Z,N,value,sigma\n50,66,-91525.979,0.096','aria-label':t(36),'data-studio':'local-text'});local.append(file,ta,mk('small',{text:t(69)}));
 file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>16000000)throw Error('Table exceeds 16 MB');ta.value=await f.text();}catch(e){fail(e);}};
 button('apply-local',t(37),local,()=>{const d=C.importTable(ta.value,file.files?.[0]?.name||'Local table');localData={...d,edition:'local',availability:'local',precision:'source',note:words('Imported values only. Check units, state assignments and reported uncertainties.','仅使用导入值。请核验单位、核态及不确定度。')};control.source.value='local';changeSource(true);});
+button('clear-local',words('Clear local Studio data','清除本工作台本地数据'),local,()=>{ta.value='';file.value='';localData=null;if(values()==='local'){set('source','ame');return changeSource(true);}});
 const axes=section(words('Axes, colour and filters','坐标轴、颜色及筛选'),true);
 const scaleItems=[['linear','Linear'],['log','log₁₀'],['symlog','Symmetric log (threshold = 1 axis unit)']];
 for(const [i,n] of ['x','y','z'].entries()){select(n,t(2+i),[],'',axes);select(n+'scale',n.toUpperCase()+' · '+t(9),scaleItems,'linear',axes);num(n+'min',n.toUpperCase()+' '+t(10),'','','','any',axes);num(n+'max',n.toUpperCase()+' '+t(11),'','','','any',axes);}
@@ -79,7 +80,7 @@ select('group',words('Connect chains by','按核素链连接'),[['Z','Z (isotope
 select('errorMode',t(63),[['none','Off'],['selected','Selected point'],['z','Z only'],['xyz','X / Y / Z']],'selected',style);
 num('bins',t(33),24,2,80,1,style);num('size',t(30),3.8,1,14,.2,style);num('opacity',t(29),.85,.1,1,.05,style);num('line',t(31),1.3,.3,5,.1,style);num('font',t(32),12,9,24,1,style);
 num('renderLimit',words('Max displayed points (exports retain all)','最大显示点数（导出保留全部）'),12000,100,50000,100,style);
-check('points',t(24),true,style);check('grid',t(25),true,style);check('axes',t(26),true,style);check('connect',t(27),false,style);check('gaps',t(28),false,style);check('dark',t(62),false,style);
+check('legend',words('Show colour legend','显示颜色图例'),true,style);check('selectedLabel',words('Selected-point label','选中点标签'),true,style);check('points',t(24),true,style);check('grid',t(25),true,style);check('axes',t(26),true,style);check('connect',t(27),false,style);check('gaps',t(28),false,style);check('dark',t(62),false,style);
 select('template',t(44),[['custom','Custom'],['single','Single column · 85 mm'],['double','Double column · 178 mm'],['presentation','Presentation · 16:9'],['poster','Poster']],'custom',style);
 num('width',words('Figure export width (px)','导出图宽度（像素）'),2400,600,6000,100,style);
 num('ratio',words('Figure width / height','图宽／高'),1.7,.8,3,.1,style);
@@ -102,7 +103,7 @@ button('bins-csv',t(52),exportBar,()=>exportBins());
 button('save-settings',t(38),exportBar,()=>saveSettings());
 const settingsFile=mk('input',{type:'file',accept:'.txt,.tsv','data-studio':'settings-file','aria-label':t(39)});exportBar.append(settingsFile);
 button('load-settings',t(39),exportBar,()=>settingsFile.click());
-settingsFile.onchange=async()=>{try{const f=settingsFile.files?.[0];if(!f)return;if(f.size>200000)throw Error('Settings file too large');await restoreSettings(await f.text());}catch(e){fail(e);}finally{settingsFile.value='';}};
+settingsFile.onchange=async()=>{try{const f=settingsFile.files?.[0];if(!f)return;if(f.size>16000000)throw Error('Settings file too large');await restoreSettings(await f.text());}catch(e){fail(e);}finally{settingsFile.value='';}};
 
 const diff=section(words('Uncertainty & covariance difference calculator','不确定度与协方差差值计算器'));
 num('diffA','x','', '', '', 'any',diff);num('diffSA','σ(x)','',0,'','any',diff);
@@ -119,7 +120,7 @@ button('reset-chart',t(56),reset,()=>api.reset('chart'));button('reset-chain',t(
 button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'||values()==='chain'||values()==='residual')changeSource(true);});
 function syncCamera(){set('az',camera.az);set('el',camera.el);set('zoom',camera.zoom);}
 function clearFilters(){for(const k of ['xmin','xmax','ymin','ymax','zmin','zmax'])set(k,'');set('parity','all');set('measured',false);}
-function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.7);set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
+function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes','legend','selectedLabel'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.7);set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
 function selections(){return [v('x'),v('y'),v('z')];}
 function enabledExtras(){return on('multi')?[v('extra1'),v('extra2'),v('extra3')].filter(k=>k&&k!==v('z')):[];}
 function allKeys(){return [...new Set(selections().concat(enabledExtras(),v('colour'),v('sizecol'),v('weight')).filter(Boolean))];}
@@ -141,14 +142,41 @@ function populateColumns(columns,resetAxes=false){
  for(let i=1;i<=3;i++)opts(control['extra'+i],[['','—'],...choices],!resetAxes&&has(previous['extra'+i])?previous['extra'+i]:'');
  if(resetAxes){clearFilters();for(const k of ['xscale','yscale','zscale'])set(k,'linear');}
 }
+// Compare only unambiguous ground-state mass-derived observables, with explicit units.
+const comparisonQuantities={
+ 'NuDat3_ground_state_mass_excess.csv':'me',
+ 'NuDat3_binding_energy_per_nucleon.csv':'bea',
+ 'NuDat3_neutron_separation_energy.csv':'sn',
+ 'NuDat3_two_neutron_separation_energy.csv':'s2n',
+ 'NuDat3_proton_separation_energy.csv':'sp',
+ 'NuDat3_two_proton_separation_energy.csv':'s2p',
+ 'NuDat3_Q_beta_minus.csv':'qbm',
+ 'NuDat3_Q_electron_capture.csv':'qec',
+ 'NuDat3_Q_alpha.csv':'qa',
+ 'NuDat3_Q_double_beta_minus.csv':'q2bm',
+ 'NuDat3_Q_double_EC.csv':'q2ec'
+};
 async function loadExample(id){
  const p=exampleMap.get(id);if(!p)throw Error('Unknown example');
  const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');
  if(!/^[A-Za-z0-9_]+\.csv$/.test(p.filename))throw Error('Invalid example filename');
  const url=new URL(p.filename,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');
  const response=await fetch(url);if(!response.ok)throw Error('Example HTTP '+response.status);
- const d=C.importTable(await response.text(),p.label);
- return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note:p.note||'',reference:p.source||''};
+ let d=C.importTable(await response.text(),p.label),note=p.note||'';
+ const refKey=comparisonQuantities[p.filename],obs=d.columns.find(c=>c.label.toLowerCase()==='value');
+ if(refKey&&obs&&['keV','keV/nucleon'].includes(obs.unit)){
+  try{
+   const descriptor=api.columns('ame').find(c=>c.key===refKey),expected=obs.unit==='keV/nucleon'?'MeV/nucleon':'MeV';
+   if(descriptor?.unit===expected){
+    const ref=await api.read('ame',[refKey]);
+    if(refKey==='me'||ref.availability==='ready'){
+     d=C.joinReference(d,ref,obs.key,refKey,1000,ref.edition+' '+descriptor.label);
+     const q=d.comparison;note+=' · Matched '+q.matched+'; ambiguous '+q.ambiguous+'; unmatched '+q.unmatched+'. Cross-source covariance unavailable; no significance inferred.';
+    }else note+=' · Evaluated reactions are still loading or unavailable; comparison not generated. Refresh after hydration.';
+   }
+  }catch(e){note+=' · Comparison unavailable: '+String(e.message||e);}
+ }
+ return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||''};
 }
 async function changeSource(resetAxes=true){
  const token=++seq,id=values();loading=true;state('loading',sourceLabel());selected=null;selectedBin=null;prepared=[];scenes=[];plotHost.replaceChildren();
@@ -179,7 +207,7 @@ async function refresh(){
 function requestRefresh(){if(!ready||!dataset||dataset.selectionId!==values())return;seq++;loading=false;refresh();}
 function styleOptions(panel,index){
  const keys=panel.keys,labels=keys.map(k=>col(k).label),units=keys.map(k=>col(k).unit);
- return {camera:{...camera},mode:v('mode'),plane:v('plane'),scales:panel.scales,labels,units,palette:v('palette'),marker:v('marker'),opacity:cap('opacity',.85,.1,1),size:cap('size',3.8,1,14),line:cap('line',1.3,.3,5),font:cap('font',12,9,24),bins:cap('bins',24,2,80),histAxis:Number(v('histAxis')),renderLimit:cap('renderLimit',12000,100,50000),group:v('group'),weightKey:v('weight'),errorMode:v('errorMode'),axes:on('axes'),grid:on('grid'),points:on('points'),connect:on('connect'),adjacent:!on('gaps'),dark:on('dark'),sizeKey:v('sizecol'),sizeDomain:v('sizecol')?C.extent(panel.prep.points.map(p=>C.field(p.row,v('sizecol'))?.v)):null,selected:index===active?selected?.row.id:null,overlayKeys:activeOverlays(),title:labels.join(' / ')+' · '+sourceLabel(),colourLabel:label(panel.colourKey),emptyText:t(23),countLabel:t(21),meanLabel:t(22)};
+ return {camera:{...camera},mode:v('mode'),plane:v('plane'),scales:panel.scales,labels,units,palette:v('palette'),marker:v('marker'),opacity:cap('opacity',.85,.1,1),size:cap('size',3.8,1,14),line:cap('line',1.3,.3,5),font:cap('font',12,9,24),bins:cap('bins',24,2,80),histAxis:Number(v('histAxis')),renderLimit:cap('renderLimit',12000,100,50000),group:v('group'),weightKey:v('weight'),errorMode:v('errorMode'),axes:on('axes'),grid:on('grid'),points:on('points'),legend:on('legend'),labelsVisible:on('selectedLabel'),connect:on('connect'),adjacent:!on('gaps'),dark:on('dark'),sizeKey:v('sizecol'),sizeDomain:v('sizecol')?C.extent(panel.prep.points.map(p=>C.field(p.row,v('sizecol'))?.v)):null,selected:index===active?selected?.row.id:null,overlayKeys:activeOverlays(),title:labels.join(' / ')+' · '+sourceLabel(),colourLabel:label(panel.colourKey),emptyText:t(23),countLabel:t(21),meanLabel:t(22)};
 }
 function rebuildPanels(){
  plotHost.replaceChildren();
@@ -239,15 +267,16 @@ function exportPanel(format){
  canvas.toBlob(b=>{if(!b)fail(Error('PNG export failed'));else save(b,suffix+'.png');},'image/png');
 }
 function exportBins(){const bins=scenes[active]?.bins;if(!bins?.length)throw Error('Choose a histogram or heatmap');const keys=prepared[active].keys,head=[...new Set(bins.flatMap(b=>Object.keys(b)).filter(k=>!['sum','scaledWeight','weightScale'].includes(k)))],meta=['source','plot_mode','projection','x_column','y_column','z_column','weight_column'];save(new Blob([C.delimited([...meta,...head],bins.map(b=>[sourceLabel(),v('mode'),v('plane'),...keys.map(label),v('weight')?label(v('weight')):'unit weight',...head.map(k=>b[k]??null)]))],{type:'text/csv;charset=utf-8'}),'bins.csv');}
-const settingsKeys=['source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];
+const settingsKeys=['source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];
 function saveSettings(){
  const pairs=[['schema','nuclear-studio-settings-v1'],['edition',root.dataset.activeEvaluation||'2026'],...settingsKeys.map(k=>[k,control[k].type==='checkbox'?String(on(k)):control[k].type==='number'&&v(k)!==''?C.number(v(k)):v(k)]),...Object.entries(camera).map(([k,x])=>['camera.'+k,x]),['notation',root.dataset.uncertaintyNotation||'plusminus'],['showSigma',root.dataset.uncertaintyVisible||'true']];
+ if(values()==='local'&&localData&&ta.value)pairs.push(['local_table','TABLE\n'+ta.value]);
  save(new Blob([C.delimited(['key','value'],pairs,'\t')],{type:'text/tab-separated-values;charset=utf-8'}),'settings.txt');
 }
 async function restoreSettings(text){
  const p=C.readTable(text);if(p.header.join(',')!=='key,value')throw Error('Invalid settings columns');const map=new Map(p.rows);if(map.size!==p.rows.length||map.get('schema')!=='nuclear-studio-settings-v1')throw Error('Invalid settings schema');
  if(map.get('edition')!==(root.dataset.activeEvaluation||'2026'))throw Error('Settings belong to a different evaluation');
- const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'&&!localData)throw Error('Reload the original local table first');
+ const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'){const raw=map.get('local_table');if(raw?.startsWith('TABLE\n')){ta.value=raw.slice(6);localData={...C.importTable(ta.value,'Local table'),edition:'local',availability:'local',precision:'source'};}else if(!localData)throw Error('Reload the original local table first');}
  set('source',src);await changeSource(true);
  for(const k of settingsKeys){if(k==='source'||k==='active'||!map.has(k))continue;const a=control[k],value=map.get(k);if(a.type==='checkbox'){if(['true','false'].includes(value))set(k,value==='true');}else if(a.tagName==='SELECT'){if([...a.options].some(o=>o.value===value))set(k,value);}else if(value===''||C.number(value)!==null)set(k,value);}
  const raw=Object.fromEntries(['az','el','zoom','panX','panY'].map(k=>[k,C.number(map.get('camera.'+k))]));camera=C.validatedSettings({camera:raw},[]).camera;syncCamera();
@@ -255,7 +284,7 @@ async function restoreSettings(text){
 }
 control.source.onchange=()=>changeSource(true);
 for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
-for(const k of ['mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','connect','gaps','dark','ratio'])control[k].onchange=scheduleRender;
+for(const k of ['mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio'])control[k].onchange=scheduleRender;
 control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');scheduleRender();};
 control.active.onchange=()=>{active=Number(v('active'))||0;selected=null;selectedBin=null;showDetail();scheduleRender();};
 for(const k of ['az','el','zoom'])control[k].oninput=()=>{camera={...camera,az:cap('az',38,-180,180),el:cap('el',26,-85,85),zoom:cap('zoom',1,.25,5)};scheduleRender();};

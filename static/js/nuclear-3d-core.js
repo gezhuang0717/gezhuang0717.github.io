@@ -129,7 +129,7 @@ function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey=''){
  const weight=weightKey?field(p.row,weightKey)?.v:1;
  if(finite(weight)&&weight>0){
   bin.weightCount=(bin.weightCount||0)+1;
-  const scale=Math.max(bin.weightScale||0,weight),old=(bin.scaledWeight||0)*(bin.weightScale||0)/scale,next=weight/scale,total=old+next;
+  const scale=Math.max(bin.weightScale||0,weight),old=(bin.scaledWeight||0)*((bin.weightScale||0)/scale),next=weight/scale,total=old+next;
   bin.weightedMean=old?bin.weightedMean*(old/total)+p.raw[z]*(next/total):p.raw[z];bin.scaledWeight=total;bin.weightScale=scale;
  }
  }
@@ -161,6 +161,30 @@ function uncertainty(d,notation='plusminus',show=true){
 
 
 function delimited(headers,rows,sep=','){const enc=v=>{if(v===null||v===undefined)return '';let s=String(v);if(typeof v==='string'&&/^[\t\r\n ]*[=+\-@]/.test(s))s="'"+s;return /["\r\n,\t]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};return [headers,...rows].map(r=>r.map(enc).join(sep)).join('\r\n')+'\r\n';}
+/* Ground-state, one-to-one coordinate join only. No cross-source covariance is assumed. */
+function joinReference(data,reference,obsKey,refKey,scale=1,refLabel='Evaluated reference'){
+ const obs=data.columns.find(x=>x.key===obsKey);if(!obs||!finite(scale)||scale<=0)throw Error('Invalid comparison columns or scale');
+ const coordinate=row=>Number.isInteger(row.Z)&&Number.isInteger(row.N)&&row.Z>=0&&row.N>=0&&row.A===row.Z+row.N?row.Z+','+row.N:null;
+ const grounded=row=>['g','ground','0','coordinate'].includes(String(row.state).toLowerCase());
+ const refs=new Map(),refDup=new Set(),obsCount=new Map();
+ for(const row of reference.rows){const key=coordinate(row);if(!key||!grounded(row))continue;if(refs.has(key))refDup.add(key);refs.set(key,row);}
+ for(const row of data.rows){const key=coordinate(row);if(key&&grounded(row))obsCount.set(key,(obsCount.get(key)||0)+1);}
+ let matched=0,ambiguous=0,unmatched=0;
+ const rows=data.rows.map(row=>{
+  const key=coordinate(row),v=field(row,obsKey),ref=key&&refs.get(key),q=ref&&field(ref,refKey),values={...row.values};
+  values.reference_value=null;values.source_minus_reference=null;
+  if(!key||!grounded(row)||obsCount.get(key)!==1||refDup.has(key)){ambiguous++;}
+  else if(!v||!q||!finite(q.v*scale)){unmatched++;}
+  else{
+   const rv=q.v*scale,rs=q.s==null?null:q.s*scale;
+   values.reference_value=datum(rv,rs,q.estimated,q.sigmaEstimated,q.basis||refLabel+' marginal uncertainty');
+   values.source_minus_reference=datum(v.v-rv,null,v.estimated||q.estimated,v.sigmaEstimated||q.sigmaEstimated,'Cross-source covariance unavailable; central difference only, no significance inferred');
+   matched++;
+  }
+  return {...row,values};
+ });
+ return {...data,columns:[...data.columns,{key:'reference_value',label:refLabel,unit:obs.unit},{key:'source_minus_reference',label:'Source − '+refLabel,unit:obs.unit}],rows,comparison:{matched,ambiguous,unmatched}};
+}
 function exportRows(prepared,keys,units,scales){
  const headers=['source','id','nuclide','Z','N','A','state','reference',...['x','y','z'].flatMap(a=>[a+'_column',a+'_unit',a+'_scale',a+'_value',a+'_sigma',a+'_value_extrapolated',a+'_sigma_extrapolated',a+'_uncertainty_basis']), 'colour_value'];
  return [headers,...prepared.points.map(p=>[p.row.source,p.row.id,p.row.label,p.row.Z,p.row.N,p.row.A,p.row.state,p.row.reference||'',...p.ds.flatMap((d,i)=>[keys[i],units[i],scales[i],d.v,d.s,d.estimated,d.sigmaEstimated,d.basis]),p.colour])];
@@ -197,5 +221,5 @@ function xlsx(rows){
 }
 function validatedSettings(raw,keys){const o=raw&&typeof raw==='object'?raw:{};const axis=Array.isArray(o.keys)&&o.keys.length===3&&o.keys.every(k=>keys.includes(k))?o.keys.slice():null,scales=Array.isArray(o.scales)&&o.scales.length===3&&o.scales.every(k=>['linear','log','symlog'].includes(k))?o.scales.slice():['linear','linear','linear'],num=(x,d,lo,hi)=>finite(x)?Math.max(lo,Math.min(hi,x)):d;return {keys:axis,scales,camera:{az:num(o.camera?.az,38,-180,180),el:num(o.camera?.el,26,-85,85),zoom:num(o.camera?.zoom,1,.25,5),panX:num(o.camera?.panX,0,-2000,2000),panY:num(o.camera?.panY,0,-2000,2000)},mode:['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','hist1d'].includes(o.mode)?o.mode:'scatter',plane:['3d','xy','xz','yz'].includes(o.plane)?o.plane:'3d',palette:Object.hasOwn(palettes,o.palette)?o.palette:'viridis'};}
 
-return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,difference,summarize,palettes,color,nearest,uncertainty,delimited,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,difference,summarize,palettes,color,nearest,uncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
