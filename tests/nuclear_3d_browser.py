@@ -218,7 +218,7 @@ with sync_playwright() as pw:
             action("nuclear-cells").click()
             for plane,pair in [("xy","N–Z"),("xz","N–A"),("yz","Z–A")]:
                 cv=studio.locator("[data-studio-projection='0-"+plane+"']")
-                page.wait_for_function("(q)=>document.querySelector('[data-studio-projection=\"0-'+q+'\"]').dataset.coordinatePlane.includes('–')",arg=plane,polling=100)
+                page.wait_for_function("([q,pair])=>document.querySelector('[data-studio-projection=\"0-'+q+'\"]')?.dataset.coordinatePlane===pair",arg=[plane,pair],polling=100)
                 assert cv.get_attribute("data-coordinate-plane")==pair
                 assert cv.get_attribute("data-points")=="3"
                 assert cv.get_attribute("data-equal-nuclear")=="true"
