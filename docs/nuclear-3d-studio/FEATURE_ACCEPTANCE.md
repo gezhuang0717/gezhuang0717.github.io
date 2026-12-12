@@ -38,3 +38,6 @@ Date: 2026-12-12. Candidate source branch; do not infer production deployment fr
 
 ## R3 initialization recovery
 The R2 build passed 116 Python and 368 JavaScript tests and the existing scientific browser suite, but the first Studio browser initialization timed out (Actions run 48973408654). R3 separates optional source discovery from the first AME render, uses direct mass primitives for the default mass-only plot, reports dependency/phase/error diagnostics, preserves exact official full-precision ME tokens where available, and flushes queued rendering before bin/figure exports. The precise browser timeout cause has not yet been authenticated; these changes remove plausible startup blockers and make failures observable. A new complete browser pass remains required.
+
+## R4 browser synchronization
+R3 Actions run 48977091866 reported a completed default plot of 3,723 / 3,725 rows with all dependencies loaded and no page errors, but Playwright's RAF-based readiness wait timed out. The browser test now polls the actual DOM over the protocol using a monotonic deadline; it requires matching source, counts, modes, planes and fresh revisions where applicable, fails on explicit errors, and adds a 14-style sweep on each of three pages. This is a test repair, not a waiver of browser acceptance. R4 must pass before deployment.
