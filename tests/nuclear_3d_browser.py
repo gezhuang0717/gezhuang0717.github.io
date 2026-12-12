@@ -190,10 +190,59 @@ with sync_playwright() as pw:
                 elif kind=="svg":assert b"<svg" in data and b"NaN" not in data
                 elif kind=="png":assert data.startswith(b"\x89PNG\r\n\x1a\n")
                 else:assert data.startswith(b"%PDF-")
+            # R8: physical coordinate planes, signed columns, colourbar visibility and export.
+            loc("binMode").select_option("unit")
+            loc("mode").select_option("hist3d");loc("histMetric").select_option("weightedMean")
+            ready(page,3,mode="hist3d",plane="3d")
+            for _ in range(3):
+                loc("legend").uncheck()
+                page.wait_for_function("()=>document.querySelector('[data-studio-canvas=\"0\"]').dataset.colourBarVisible==='false'",polling=100)
+                assert b'<svg' in receipt(page,action("bar-svg"))
+                scale_rows=list(csv.DictReader(io.StringIO(receipt(page,action("bar-csv")).decode("utf-8-sig"))))
+                assert len(scale_rows)==257
+                assert float(scale_rows[0]["value"])<=float(scale_rows[-1]["value"])
+                loc("legend").check()
+                page.wait_for_function("()=>document.querySelector('[data-studio-canvas=\"0\"]').dataset.colourBarVisible==='true'",polling=100)
+            signed=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+            assert sum(int(x["count"]) for x in signed)==3
+            assert len([x for x in signed if x["height"]==""])==1
+            assert abs(float(next(x for x in signed if x["count"]=="2")["height"])-1)<1e-12
+            loc("histMetric").select_option("mean");loc("histBase").select_option("xz")
+            page.wait_for_function("()=>document.querySelector('[data-studio-canvas=\"0\"]').dataset.histMetric==='mean'",polling=100)
+            bins=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+            assert sum(int(x["count"]) for x in bins)==3
+            assert all(x["base_x_column"]=="Z" and x["base_y_column"]=="value" for x in bins)
+            loc("histBase").select_option("xy");loc("histMetric").select_option("count")
+            action("nuclear-cells").click()
+            for plane,pair in [("xy","N–Z"),("xz","N–A"),("yz","Z–A")]:
+                cv=studio.locator("[data-studio-projection='0-"+plane+"']")
+                page.wait_for_function("(q)=>document.querySelector('[data-studio-projection=\"0-'+q+'\"]').dataset.coordinatePlane.includes('–')",arg=plane,polling=100)
+                assert cv.get_attribute("data-coordinate-plane")==pair
+                assert cv.get_attribute("data-points")=="3"
+                loc("exportView").select_option(plane)
+                rows=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+                assert sum(int(x["count"]) for x in rows)==3
+                assert all(float(x["x_bin_width"])==1 and float(x["y_bin_width"])==1 for x in rows)
+                assert all(x["base_x_column"]==pair[0] and x["base_y_column"]==pair[-1] for x in rows)
+                points=list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))
+                assert len(points)==3 and all(x["x_column"]==pair[0] and x["y_column"]==pair[-1] for x in points)
+            loc("sideMode").select_option("hist3d");loc("histMetric").select_option("mean")
+            loc("exportView").select_option("xz")
+            assert b'<svg' in receipt(page,action("svg"))
+            loc("sideLegend").uncheck();loc("barOrientation").select_option("vertical")
+            assert b'<svg' in receipt(page,action("bar-svg"))
+            assert receipt(page,action("bar-png")).startswith(b"\x89PNG\r\n\x1a\n")
+            loc("sideLegend").check();loc("sideBasis").select_option("axes");loc("sideMode").select_option("scatter")
+            loc("histMetric").select_option("count");loc("exportView").select_option("main")
+            for q in ["xy","xz","yz"]:loc("side-"+q).uncheck()
+            loc("mode").select_option("scatter");loc("plane").select_option("yz");ready(page,3,mode="scatter",plane="yz")
+            assert list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))==before
+            print("PASS R8 integer physical projections, signed height statistics and independent colourbar exports",path,flush=True)
             # Save the new geometry/style options and verify exported physical size.
             loc("margin").fill("0.12");loc("margin").press("Tab")
             loc("binMode").select_option("unit")
             loc("side-xy").check();loc("side-xz").check();loc("wall-yz").check();loc("mark-xz").uncheck()
+            loc("wallOffset").fill("0.15");loc("wallOffset").press("Tab");loc("sideBasis").select_option("nuclear");loc("sideMode").select_option("heat-count");loc("sideLegend").uncheck()
             loc("exportView").select_option("xy");loc("template").select_option("nature-single")
             svg=receipt(page,action("svg"))
             assert b'width="89mm"' in svg and b'<text ' in svg and b'NaN' not in svg
@@ -211,6 +260,7 @@ with sync_playwright() as pw:
             assert loc("side-xy").is_checked() and loc("side-xz").is_checked() and loc("wall-yz").is_checked()
             assert not loc("mark-xz").is_checked() and loc("exportView").input_value()=="xy"
             assert loc("template").input_value()=="nature-single"
+            assert loc("wallOffset").input_value()=="0.15" and loc("sideBasis").input_value()=="nuclear" and loc("sideMode").input_value()=="heat-count" and not loc("sideLegend").is_checked()
             assert b'width="89mm"' in receipt(page,action("svg"))
             # The input is a real editable element; test keyboard focus, letter mapping and on-screen buttons.
             action("keyboard").click();assert loc("shortcut-input").evaluate("(e)=>document.activeElement===e")
@@ -233,7 +283,7 @@ with sync_playwright() as pw:
             chain_field.fill("e");assert err.is_checked()==prior
             root.locator("[data-mobile-shortcuts=chain] [data-shortcut=close]").click()
             # Disable extra panels for the subsequent existing coordinate-gate stress test.
-            loc("side-xy").uncheck();loc("side-xz").uncheck();loc("wall-yz").uncheck()
+            loc("side-xy").uncheck();loc("side-xz").uncheck();loc("wall-yz").uncheck();loc("sideBasis").select_option("axes");loc("sideMode").select_option("scatter");loc("sideLegend").check();loc("exportView").select_option("main")
             print("PASS Studio saved figure options, publication SVG and touch/keyboard controls",path,flush=True)
             # Overall coordinate gate: exact inclusive selection, three reversible cycles.
             gate=root.locator("[name=nc-nz-gate]")
