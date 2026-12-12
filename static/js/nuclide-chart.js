@@ -544,9 +544,9 @@
     if(mode==='year'&&EDITION.year==='2026')parts.push('NUBASE2020: '+rows.filter(r=>discoveryYear(r)!=null).length+' / '+rows.length+'; '+yearStatus);
     if(officialPrecision())parts.push('NUBASE2026 Fig. 1 · DOI 10.1088/1674-1137/aebced');
     const overlayText=parts.join(' · ');
-    if(node){const coverage=info.coverage+' ('+rows.length+(src==='ame'?'':' + '+extraRows.length+' *')+')';const next=labels[1]+': '+info.color+' | '+labels[2]+': '+coverage+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+layerNote;if(node.textContent!==next)node.textContent=next;}
     const gateNote=nzGate.enabled?' | N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…'):'';
     const layerVisibility=' | '+(mode==='mine'?'Mass background '+(backgroundOn()?'on':'off')+' · ':'')+'No-value boxes '+(missingOn()?'on':'off')+' · Drips '+(dripOn()?'enabled':'hidden');
+    if(node){const coverage=info.coverage+' ('+rows.length+(src==='ame'?'':' + '+extraRows.length+' *')+')';const next=labels[1]+': '+info.color+' | '+labels[2]+': '+coverage+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+layerNote+gateNote+layerVisibility;if(node.textContent!==next)node.textContent=next;}
     const massNote=['precb','dme','me'].includes(mode)?' | '+EDITION.ame+' · ME keV · '+(DISPLAY.show?(DISPLAY.notation==='parentheses'?T.mine_parentheses:T.mine_plusminus):T.mine_show_uncertainty+' = off')+' · # = extrapolated':'';
     return labels[1]+': '+info.color+' | '+labels[5]+': '+info.drip+(overlayText?' | '+overlayText:'')+massNote+layerNote+gateNote+layerVisibility;
   }
@@ -1039,7 +1039,7 @@
         return false;
       }
       if(write){if(enabled)enabled.checked=!!on;if(on)for(const [k,e] of Object.entries(inputs))if(e)e.value=next[k]??'';}
-      nzGate=next;gateRevision++;autoCache.clear();isolate.clear();isolateMode='';
+      nzGate=next;gateRevision++;autoCache.clear();
       if(message){
         message.dataset.state=on?'active':'off';message.dataset.gate=JSON.stringify(nzGate);
         message.textContent=on?'N '+(nzGate.nMin??'…')+'–'+(nzGate.nMax??'…')+' · Z '+(nzGate.zMin??'…')+'–'+(nzGate.zMax??'…')+(zh()?'（包含端点）':' (inclusive)'):(zh()?'范围关闭：原有完整核素图。':'Gate off: original full chart.');
@@ -2041,7 +2041,7 @@
   }, "chart-of-nuclides-"+EDITION.year, 6);
   root.querySelector("[data-nc=csv]").onclick = () => X.csv([...csvHead(),"chart_quantity","chart_mass_surface","chart_layer","chart_theory_opacity","nz_gate_enabled","gate_N_min","gate_N_max","gate_Z_min","gate_Z_max"], allRows().filter(pass).map(r=>[...csvRow(r),mode,chartMassSource(r)==='ame'?EDITION.ame:chartMassSource(r),r.mo?(theoryForeground()?"theory_only_background":"model_only"):(theoryForeground()?"evaluated_foreground":"catalogue"),theoryForeground()?theoryOpacity():1,nzGate.enabled,nzGate.nMin??"",nzGate.nMax??"",nzGate.zMin??"",nzGate.zMax??""]), (EDITION.ame+"-"+EDITION.nubase).toLowerCase() + (filt === "all" ? "" : "-" + filt) + (src === "ame" ? "" : "-with-" + src));
   root.querySelector("[data-nc=video]").onclick = e => {
-    const b = e.currentTarget, tour = [rows.find(r => r[0] === 50 && r[1] === 50), rows.find(r => r[0] === 55 && r[1] === 78), rows.find(r => r[0] === 82 && r[1] === 126)].filter(Boolean);
+    const b = e.currentTarget, tour = [rows.find(r => r[0] === 50 && r[1] === 50), rows.find(r => r[0] === 55 && r[1] === 78), rows.find(r => r[0] === 82 && r[1] === 126)].filter(r=>r&&gateAllows(r[0],r[1]));
     const keep = [cv._cw, cv._ch], hi = () => { cv.width = Math.round(cv._cw * 3); cv.height = Math.round(cv._ch * 3); draw(); };
     hi();   /* record the tour at 3× the displayed size */
     X.record(cv, 9, "chart-of-nuclides-tour", on => { b.disabled = on; b.classList.toggle("is-rec", on); if (!on) { sizeCanvas(cv, keep[0], keep[1]); draw(); } });
@@ -2466,9 +2466,9 @@
         // Custom observables remain on the chart; keep the scientific chain comparison independent.
         if(typed.quantity!=='custom')pq.value=typed.quantity;
         else if(pq.value==='mine'&&!USER.typed?.rows.length)pq.value='me';
-        if(focus){const u=typed.rows[0];chainInput('range').checked=false;root.querySelector('.nc-prange-in').hidden=true;chainInput('xscale').value='data';chainInput('yscale').value='data';chain=M.get(key(u.Z,u.N))||[u.Z,u.N,(EL.find(e=>e[0]===u.Z)||[u.Z,'Z'+u.Z])[1]];}
+        if(focus){const u=typed.rows.find(u=>gateAllows(u.Z,u.N))||typed.rows[0];chainInput('range').checked=false;root.querySelector('.nc-prange-in').hidden=true;chainInput('xscale').value='data';chainInput('yscale').value='data';chain=M.get(key(u.Z,u.N))||[u.Z,u.N,(EL.find(e=>e[0]===u.Z)||[u.Z,'Z'+u.Z])[1]];}
         if(mode!=='mine'){previousColour=mode;sel.value='mine';sel.onchange();}else{syncRange();redraw();}
-        if(focus&&typed.quantity==='me'&&typed.rows.length===1){
+        if(focus&&typed.quantity==='me'&&typed.rows.length===1&&gateAllows(typed.rows[0].Z,typed.rows[0].N)){
           const u=typed.rows[0];if(u.Z===50&&u.N===66&&(!u.state||u.state==='g'||u.state==='coordinate')){
             pchain.value='Z';pq.value='me';chainInput('range').checked=false;root.querySelector('.nc-prange-in').hidden=true;
             chainInput('exp-filter').value='all';chainInput('max-sigma').value='';chainInput('xscale').value='data';chainInput('yscale').value='all';
@@ -2850,7 +2850,7 @@
     function openBookmark(){
       const params=new URLSearchParams(location.search),name=params.get('nuclide');if(!name)return false;
       const state=lookupBookmark(catalog,params),r=state&&M.get(key(state.Z,state.N));
-      if(!r){card.hidden=false;card.textContent=T.notfound;return true;}
+      if(!r||!gateAllows(r[0],r[1])){card.hidden=false;card.textContent=T.notfound;return true;}
       search.value=name+(state.source_state_index?'['+state.label+']':'');selectedState=state.id;pin=r;zoomTo(r);showCard(r);plotChain(r);return true;
     }
     addEventListener('popstate',openBookmark);
