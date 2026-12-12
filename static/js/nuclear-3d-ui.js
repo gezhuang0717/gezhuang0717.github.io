@@ -211,7 +211,7 @@ const content=host.querySelector('[data-studio-content]');
 const input=(name,type,value,attrs={})=>mk('input',{'data-studio':name,type,value,...attrs});
 const control={};
 let dataset=null,localData=null,localRaw='',sourceList=[],catalogueList=[],exampleMap=new Map(),seq=0,prepared=[],scenes=[],projectionScenes=[],selected=null,selectedBin=null,ready=false,loading=false,renderFrame=0,dirty=false,active=0;
-const defaults={camera:{az:38,el:26,zoom:1,panX:0,panY:0},mode:'scatter',plane:'3d',palette:'viridis',marker:'circle',size:2.4,opacity:.90,line:1.0,font:12,bins:24,renderLimit:12000,margin:.03,binMode:'integer'};
+const defaults={camera:{az:-30,el:22,zoom:1,panX:0,panY:0},mode:'scatter',plane:'3d',palette:'viridis',marker:'circle',size:2.4,opacity:.90,line:1.0,font:12,bins:24,renderLimit:12000,margin:.03,binMode:'integer'};
 let camera={...defaults.camera};
 let sideCameras=Object.fromEntries(['xy','xz','yz'].map(q=>[q,{...defaults.camera}]));
 const cameraFor=q=>q==='main'?camera:sideCameras[q];
@@ -270,7 +270,7 @@ button('apply-example-preset',localized('Apply figure example'),exampleControls,
  await optionalCatalogue();const id=(ex[0]==='compare'?'compare:':'example:')+ex[1];if(![...control.source.options].some(o=>o.value===id))throw Error('Example data unavailable');
  resetStyle();set('source',id);await changeSource(true);if(values()!==id||dataset?.selectionId!==id||host.dataset.studioState==='error')return;
  set('mode',ex[3]);set('plane',ex[3].startsWith('heat-')?'xy':'3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('parity',ex[4]);set('palette',ex[5]);set('highlightNuclide',ex[6]);set('magicGuides',ex[0].startsWith('e2'));set('zAspect',.70);set('barWidth',.86);
- if(ex[0]==='half')set('zscale','log');if(ex[0].startsWith('e2')){camera={...defaults.camera,az:32,el:30};syncCamera();if(ex[0]==='e2'){set('xmin',8);set('ymin',8);}else{set('xmin',26);set('xmax',64);set('ymin',18);set('ymax',42);}}
+ if(ex[0]==='half')set('zscale','log');if(ex[0].startsWith('e2')){camera={...defaults.camera,az:-30,el:22};syncCamera();if(ex[0]==='e2'){set('xmin',8);set('ymin',8);}else{set('xmin',26);set('xmax',64);set('ymin',18);set('ymax',42);}}
  await refresh();scheduleRender();
 });
 const axes=section(words('Axes, colour and filters','坐标轴、颜色及筛选'),true);
@@ -375,7 +375,7 @@ const overlayKeys=[['magic','Magic Z/N'],['isomer','Isomer records'],['r','r-pro
 for(const [k,n] of overlayKeys)check('ov-'+k,n,false,overlay);
 overlay.append(mk('small',{text:words('Boundaries require an actual neighbouring sign change; missing values are gaps. Process paths are the existing chart reference paths, not new network predictions.','边界须有相邻点符号变化；缺失值保留间断。过程路径来自现有核素图，并非新的反应网络计算。')}));
 const cameraControls=section(words('Rotation, pan and zoom','旋转、平移及缩放'));
-num('az',t(53),38,-180,180,1,cameraControls);num('el',t(54),26,-85,85,1,cameraControls);num('zoom',t(55),1,.25,5,.05,cameraControls);
+num('az',t(53),defaults.camera.az,-180,180,1,cameraControls);num('el',t(54),defaults.camera.el,-85,85,1,cameraControls);num('zoom',t(55),1,.25,5,.05,cameraControls);
 num('panX',words('Horizontal pan (px)','水平平移（px）'),0,-2000,2000,5,cameraControls);num('panY',words('Vertical pan (px)','竖直平移（px）'),0,-2000,2000,5,cameraControls);
 const shortcutBar=mk('div',{class:'ns-shortcut-bar'});
 content.append(shortcutBar);
@@ -799,7 +799,7 @@ for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','yma
 for(const k of ['plotHeight','sideHeight','sideLayout','zAspect','barWidth','columnOpacity','barEdges','autoMarker','overlayScale','overlayOpacity','magicGuides','highlightNuclide','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio','binMode','margin','titleVisible','heatOverlay','mark-3d','mark-walls','histMetric','histBase','histTiles','histMarkers','equalNuclear','sideBasis','sideMode','sideLegend','wallOffset','wallOpacity','wallPoints','barOrientation',...['xy','xz','yz'].flatMap(q=>['wall-'+q,'side-'+q,'mark-'+q,'wall-mark-'+q,'bar-'+q,'side-mode-'+q])])control[k].onchange=scheduleRender;
 control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');scheduleRender();};
 control.active.onchange=()=>{active=Number(v('active'))||0;selected=null;selectedBin=null;showDetail();scheduleRender();};
-for(const k of ['az','el','zoom','panX','panY'])control[k].oninput=()=>{camera={...camera,az:cap('az',38,-180,180),el:cap('el',26,-85,85),zoom:cap('zoom',1,.25,5),panX:cap('panX',0,-2000,2000),panY:cap('panY',0,-2000,2000)};scheduleRender();};
+for(const k of ['az','el','zoom','panX','panY'])control[k].oninput=()=>{camera={...camera,az:cap('az',defaults.camera.az,-180,180),el:cap('el',defaults.camera.el,-85,85),zoom:cap('zoom',1,.25,5),panX:cap('panX',0,-2000,2000),panY:cap('panY',0,-2000,2000)};scheduleRender();};
 control.template.onchange=()=>{const d={single:[2032,1.35,14,4,1.4],double:[4064,1.7,13,3.8,1.3],'nature-single':[2103,1.35,13,3.5,1.2],'nature-double':[4323,1.7,13,3.5,1.2],presentation:[2560,16/9,16,5,1.8],poster:[4800,1.5,20,6,2]}[v('template')];if(d){for(const [i,k] of ['width','ratio','font','size','line'].entries())set(k,d[i]);if(['single','double','nature-single','nature-double'].includes(v('template'))){set('dark',false);set('titleVisible',false);}scheduleRender();}};
 function syncSigma(){set('showSigma',root.dataset.uncertaintyVisible!=='false');set('notation',root.dataset.uncertaintyNotation||'plusminus');control.notation.disabled=!on('showSigma');showDetail();}
 control.showSigma.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));control.notation.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));
