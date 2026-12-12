@@ -2090,12 +2090,13 @@
   };
 
   /* ---------- events ---------- */
-  const chartPointers=new Map();let drag=null,moved=false,pinch=null;
+  const chartPointers=new Map();let drag=null,moved=false,pinch=null,chartSingleTapTimer=null;
   const chartPoint=e=>{const b=cv.getBoundingClientRect();return {x:(e.clientX-b.left)*W()/b.width,y:(e.clientY-b.top)*H()/b.height};};
   const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   cv.addEventListener("pointerdown",e=>{
     if(!chartReady||e.button>0||chartPointers.size>=2)return;
+    if(chartSingleTapTimer!==null){clearTimeout(chartSingleTapTimer);chartSingleTapTimer=null;}
     cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);
     const p=chartPoint(e);chartPointers.set(e.pointerId,p);
     if(chartPointers.size===1){drag={p,v:{...view}};moved=false;pinch=null;}
@@ -2118,7 +2119,11 @@
     const tap=!cancelled&&!e.zgShortcutTap&&!moved&&chartPointers.size===1;
     chartPointers.delete(e.pointerId);pinch=null;
     if(chartPointers.size){drag={p:[...chartPointers.values()][0],v:{...view}};moved=true;}
-    else{drag=null;if(tap&&chartReady){const r=at(e);if(r){pin=r;zoomTo(r,Math.max(34,view.s),undefined,e.pointerType!=='mouse');showCard(r);plotChain(r);}}}
+    else{drag=null;if(tap&&chartReady){const r=at(e);if(r){
+      const select=()=>{chartSingleTapTimer=null;if(!chartReady||!gateAllows(r[0],r[1]))return;pin=r;zoomTo(r,Math.max(34,view.s),undefined,e.pointerType!=='mouse');showCard(r);plotChain(r);};
+      if(cv.dataset.shortcutSurface==='true'&&(e.pointerType==='touch'||e.pointerType==='pen'))chartSingleTapTimer=setTimeout(select,480);
+      else select();
+    }} }
   }
   cv.addEventListener("pointerup",e=>endChartPointer(e));
   cv.addEventListener("pointercancel",e=>endChartPointer(e,true));
@@ -2379,7 +2384,7 @@
       if(!exampleMode())return;
       const p=presets.get(exampleS.value);
       if(!p){exampleInfo.textContent='';return;}
-      exampleInfo.textContent=(loadedExample?.filename===p.filename&&!loadingExample?readyWord+' · ':'')+[p.label,p.unit,p.note].filter(Boolean).join(' · ');
+      exampleInfo.textContent=(loadedExample?.filename===p.filename&&!loadingExample?readyWord+' · ':'')+[p.filename==='JYFLTRAP_2021_2026_mass_excess.csv'?'JYFLTRAP 2021–2026 · mass excess':p.label,p.unit,p.filename==='JYFLTRAP_2021_2026_mass_excess.csv'?'Selected measurement compilation; provisional entries are identified.':p.filename==='JYFLTRAP_2021_2026_scope.csv'?'Measurement coverage; not a mass value.':p.note].filter(Boolean).join(' · ');
     }
     function loadCatalogue(){
       if(cataloguePromise)return cataloguePromise;

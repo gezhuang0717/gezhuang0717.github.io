@@ -69,3 +69,9 @@ test('lattice towers, counts, tiles and stems; explicit height statistics and of
  assert.equal(Object.values(shadow.projectionCounts).reduce((a,b)=>a+b,0),12);assert.ok(shadow.picks.every(q=>q.projection));assert.equal(JSON.stringify(p),before);
  assert.deepEqual(R.integerTicks([65.5,68.5],4,true),[66,67,68]);
 });
+
+test('equal physical N/Z unit lengths for 2D tiles and 3D lattice base',()=>{
+ const d=C.importTable('Z,N,value\n50,66,2\n50,70,3\n52,70,4'),q=C.prepare(d.rows,{keys:['c1','c0','c2']});
+ const s=R.build(q,{...opts,mode:'lattice-tiles',heightMetric:'unique'},900,640);
+ assert.ok(s.nuclearCellPixelSize>0);const tiles=s.shapes.filter(x=>x.type==='rect'&&x.clip);assert.equal(tiles.length,3);for(const a of tiles)assert.ok(Math.abs(a.width-a.height)<1e-8);
+});

@@ -258,6 +258,38 @@ with sync_playwright() as pw:
             loc("padding").fill("11");loc("padding").press("Tab");loc("font").fill("12");loc("font").press("Tab")
             print("PASS responsive margins, large fonts and SVG / CSV invariance",path,flush=True)
 
+            # Exact lattice and offset projections, with original numerical CSV invariance.
+            loc("mode").select_option("lattice-bars");ready(page,3,mode="lattice-bars",plane="3d")
+            lattice_canvas=studio.locator("canvas[data-studio-canvas]").first
+            assert lattice_canvas.get_attribute("data-bin-grid")=="unit"
+            bins=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+            assert len(bins)==2 and sum(int(x["count"]) for x in bins)==3
+            assert all(float(x["x1Raw"])-float(x["x0Raw"])==1 and float(x["y1Raw"])-float(x["y0Raw"])==1 for x in bins)
+            duplicate=next(x for x in bins if x["count"]=="2")
+            assert duplicate["height_value"]=="" and duplicate["height_status"]=="unavailable"
+            for iteration in range(3):
+                loc("heightMetric").select_option("mean");ready(page,3,mode="lattice-bars")
+                page.wait_for_function("document.querySelector('canvas[data-studio-canvas]').dataset.heightMetric==='mean'",polling=100)
+                b=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+                assert float(next(x for x in b if x["count"]=="2")["height_value"])==0
+                loc("heightMetric").select_option("min");ready(page,3,mode="lattice-bars")
+                page.wait_for_function("document.querySelector('canvas[data-studio-canvas]').dataset.heightMetric==='min'",polling=100)
+                b=list(csv.DictReader(io.StringIO(receipt(page,action("bins-csv")).decode("utf-8-sig"))))
+                assert float(next(x for x in b if x["count"]=="2")["height_value"])==-2
+                for plane in ("xy","xz","yz"):loc("proj-"+plane).check()
+                loc("projectionGap").fill("25");loc("projectionGap").press("Tab")
+                page.wait_for_function("Object.keys(JSON.parse(document.querySelector('canvas[data-studio-canvas]').dataset.projectionCounts||'{}')).length===3",polling=100)
+                assert json.loads(lattice_canvas.get_attribute("data-projection-counts"))=={"xy":2,"xz":2,"yz":2}
+                loc("mode").select_option("lattice-tiles");ready(page,3,mode="lattice-tiles",plane="xy")
+                loc("mode").select_option("lattice-count");ready(page,3,mode="lattice-count",plane="3d")
+                loc("mode").select_option("lattice-stems");ready(page,3,mode="lattice-stems",plane="3d")
+                loc("mode").select_option("hist3d-stat");ready(page,3,mode="hist3d-stat",plane="3d")
+                for plane in ("xy","xz","yz"):loc("proj-"+plane).uncheck()
+                loc("mode").select_option("lattice-bars");ready(page,3,mode="lattice-bars",plane="3d")
+            loc("heightMetric").select_option("unique")
+            loc("mode").select_option("scatter");loc("plane").select_option("yz");ready(page,3,mode="scatter",plane="yz")
+            assert list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))==before
+            print("PASS exact N/Z lattice, signed heights, explicit statistics, offsets and raw export invariance",path,flush=True)
             # Overall coordinate gate: exact inclusive selection, three reversible cycles.
             gate=root.locator("[name=nc-nz-gate]")
             canvas=root.locator("canvas.nc-canvas")

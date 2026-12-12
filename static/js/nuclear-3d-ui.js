@@ -190,6 +190,12 @@ const comparisonQuantities={
  'NuDat3_Q_double_beta_minus.csv':'q2bm',
  'NuDat3_Q_double_EC.csv':'q2ec'
 };
+function publicExampleMeta(p){
+ const name=String(p.filename||'');
+ if(name==='JYFLTRAP_2021_2026_mass_excess.csv')return {...p,label:'JYFLTRAP 2021–2026 · mass excess',source:'',note:'Selected measurement compilation; provisional entries and unresolved nuclear states are identified. Not an evaluated mass table.'};
+ if(name==='JYFLTRAP_2021_2026_scope.csv')return {...p,source:'',note:'Measurement coverage and reported state-resolution flags. A coverage flag is not a mass value.'};
+ return p;
+}
 async function loadExample(id){
  const p=exampleMap.get(id);if(!p)throw Error('Unknown example');
  const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');
@@ -309,13 +315,15 @@ function showDetail(){
  detail.replaceChildren(mk('strong',{text:t(34)}));
  if(selected){
   detail.append(mk('p',{text:selected.row.label+(selected.row.state?' ['+selected.row.state+']':'')+' · '+selected.row.source+(selected.row.reference?' · '+selected.row.reference:'')}));
+  if(selected.row.publication_status)detail.append(mk('p',{text:selected.row.publication_status==='provisional_compilation'?words('Provisional compilation; consult the cited publication.','暂定汇编值；请查阅原文。'):words('Published table','已发表表格')}));
+  if(selected.row.assignment_status)detail.append(mk('p',{text:words('State assignment: ','核态归属：')+selected.row.assignment_status}));
   const p=prepared[active];if(p)for(const [i,k] of p.keys.entries()){const d=selected.ds[i];detail.append(mk('p',{text:label(k)+': '+formatD(d)+(d?.basis?' · '+d.basis:'')}));}
   openCard.disabled=!Number.isInteger(selected.row.Z)||!Number.isInteger(selected.row.N);
  }else if(selectedBin){
   const b=selectedBin,metric=b.height_metric||b.colour_metric,raw=b.height_value??b.colour_value??null;
   if(metric)detail.append(mk('p',{text:(C.aggregateMetrics[metric]||metric)+': '+(raw===null?'—':String(raw))+(b.height_unit?' '+b.height_unit:'')}));
   if(metric==='unique'&&raw!==null){detail.append(mk('p',{text:formatD({v:raw,s:b.height_sigma??b.unique_sigma??null,estimated:!!b.unique_value_extrapolated,sigmaEstimated:!!b.unique_sigma_extrapolated,basis:b.unique_uncertainty_basis})}));}
-  for(const k of ['count','weightCount','x0Raw','x1Raw','y0Raw','y1Raw','loRaw','hiRaw','mean','median','min','max','std','weightedMean','height_status','colour_status','unique_state','unique_source']){
+  for(const k of ['count','weightCount','x0Raw','x1Raw','y0Raw','y1Raw','loRaw','hiRaw','mean','median','min','max','std','weightedMean','height_status','colour_status','unique_state','unique_source','unique_reference','unique_publication_status','unique_assignment_status']){
    const x=b[k];if(x!==undefined)detail.append(mk('p',{text:k+': '+(x===null?'—':String(x))}));
   }
   openCard.disabled=true;
@@ -461,7 +469,7 @@ function optionalCatalogue(){
  const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;
  if(base&&!optionalExamplesJob)optionalExamplesJob=Promise.resolve().then(async()=>{
   const url=new URL('catalogue.csv',new URL(base,document.baseURI)),res=await fetch(url);if(!res.ok)throw Error('catalogue HTTP '+res.status);
-  const c=C.readTable(await res.text());catalogueList=c.rows.map(r=>Object.fromEntries(c.header.map((h,i)=>[h,r[i]]))).filter(p=>/^[A-Za-z0-9_]+\.csv$/.test(p.filename));for(const p of catalogueList)exampleMap.set('example:'+p.filename,p);updateSourceOptions();host.dataset.studioExamples='ready';
+  const c=C.readTable(await res.text());catalogueList=c.rows.map(r=>Object.fromEntries(c.header.map((h,i)=>[h,r[i]]))).filter(p=>/^[A-Za-z0-9_]+\.csv$/.test(p.filename)).map(publicExampleMeta);for(const p of catalogueList)exampleMap.set('example:'+p.filename,p);updateSourceOptions();host.dataset.studioExamples='ready';
  }).catch(e=>{host.dataset.studioExamples='error';console.warn('Optional Studio example catalogue:',e);optionalExamplesJob=null;});
 }
 async function init(){

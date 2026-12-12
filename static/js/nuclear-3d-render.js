@@ -33,14 +33,16 @@ function plotLayout(w,h,font,pad,title,axisSummary,legend){
  if(area.bottom-area.top<24){area.top=frame.top+8;area.bottom=frame.bottom-8;}
  return {titleItems,axisItems,frame,area,edge,legendTop:frame.bottom+font*1.45,axisSummary,title};
 }
-function projectFrame(dom,camera,area,plane,fitBounds=dom){
+function projectFrame(dom,camera,area,plane,fitBounds=dom,equalXY=false){
  const base={...camera,zoom:1,panX:0,panY:0};
+ const geometry=dom.map(d=>d.slice());
+ if(equalXY){const span=Math.max(dom[0][1]-dom[0][0],dom[1][1]-dom[1][0]);for(const i of [0,1]){const mid=(dom[i][0]+dom[i][1])/2;geometry[i]=[mid-span/2,mid+span/2];}}
  const corners=[];
- for(const a of fitBounds[0])for(const b of fitBounds[1])for(const c of fitBounds[2])corners.push(C.project([a,b,c],dom,base,100,100,plane));
+ for(const a of fitBounds[0])for(const b of fitBounds[1])for(const c of fitBounds[2])corners.push(C.project([a,b,c],geometry,base,100,100,plane));
  const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x)),minY=Math.min(...corners.map(p=>p.y)),maxY=Math.max(...corners.map(p=>p.y));
  const scale=Math.min((area.right-area.left)/Math.max(1e-12,maxX-minX),(area.bottom-area.top)/Math.max(1e-12,maxY-minY))*safe(camera.zoom,.25,5,1);
  const cx=(area.left+area.right)/2+(camera.panX||0),cy=(area.top+area.bottom)/2+(camera.panY||0);
- return v=>{const p=C.project(v,dom,base,100,100,plane);return {x:cx+(p.x-(minX+maxX)/2)*scale,y:cy+(p.y-(minY+maxY)/2)*scale,depth:p.depth};};
+ return v=>{const p=C.project(v,geometry,base,100,100,plane);return {x:cx+(p.x-(minX+maxX)/2)*scale,y:cy+(p.y-(minY+maxY)/2)*scale,depth:p.depth};};
 }
 
 function integerTicks(domain,target=5,cellEdges=false){
@@ -98,9 +100,10 @@ function build(prep,opt={},width=960,height=560){
  r.clipRect={x:L.frame.left,y:L.frame.top,width:L.frame.right-L.frame.left,height:L.frame.bottom-L.frame.top};
  if(binError){r.note=binError;wrapText(binError,style.font,w-28,3).forEach((s,i)=>text(w/2,(L.frame.top+L.frame.bottom)/2+i*(style.font+4),s));return r;}
  if(is1d||isHeat){
-  const tickFont=style.font-2,x0=Math.max(L.area.left,L.frame.left+Math.min(w*.24,Math.max(58,tickFont*6.8))),y0=L.area.bottom-Math.max(13,style.font),x1=L.area.right,y1=L.area.top;
+  const tickFont=style.font-2;let x0=Math.max(L.area.left,L.frame.left+Math.min(w*.24,Math.max(58,tickFont*6.8))),y0=L.area.bottom-Math.max(13,style.font),x1=L.area.right,y1=L.area.top;
+  if(tiles){const dx=binDomains[0][1]-binDomains[0][0],dy=binDomains[1][1]-binDomains[1][0],step=Math.min((x1-x0)/dx,(y0-y1)/dy),cx=(x0+x1)/2,cy=(y0+y1)/2;x0=cx-step*dx/2;x1=cx+step*dx/2;y0=cy+step*dy/2;y1=cy-step*dy/2;}
   const ticks=w<480?2:4,z=safe(camera.zoom,.25,5,1),cx=(x0+x1)/2,cy=(y0+y1)/2,viewX=x=>cx+(x-cx)*z+(camera.panX||0),viewY=y=>cy+(y-cy)*z+(camera.panY||0),visX=x=>x>=x0&&x<=x1,visY=y=>y>=y1&&y<=y0;
-  r.clipRect={x:x0,y:y1,width:x1-x0,height:y0-y1};
+  r.clipRect={x:x0,y:y1,width:x1-x0,height:y0-y1};if(tiles)r.nuclearCellPixelSize=(x1-x0)/(binDomains[0][1]-binDomains[0][0]);
   if(mode==='hist1d'){
    const bins=C.bins1D(pt,domains[histAxis],binN,histAxis,binOptions),max=Math.max(1,...bins.map(b=>b.count)),histDomain=[bins[0].lo,bins.at(-1).hi];
    r.bins=bins.map(b=>({...b,loRaw:C.inverse(b.lo,scales[histAxis]),hiRaw:C.inverse(b.hi,scales[histAxis])}));
@@ -120,7 +123,7 @@ function build(prep,opt={},width=960,height=560){
  }
  const dom=histogram?[binDomains[0],binDomains[1],heightDomain]:domains,showPlane=histogram?'3d':plane;
  const planes=showPlane==='3d'?C.projectionPlanes(dom,opt.projectionPlanes||[],safe(opt.projectionGap,0,50,12)/100,opt.projectionSide):[];
- const P=projectFrame(dom,camera,L.area,showPlane,C.projectionFitBounds(dom,planes)),p2=v=>coords(P(v)),axisN=showPlane==='3d'?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]);
+ const P=projectFrame(dom,camera,L.area,showPlane,C.projectionFitBounds(dom,planes),lattice),p2=v=>coords(P(v)),axisN=showPlane==='3d'?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]);
  const label=i=>['X','Y','Z'][i];
  const visible=q=>q.x>=L.frame.left&&q.x<=L.frame.right&&q.y>=L.frame.top&&q.y<=L.frame.bottom;
  const projectionOpacity=safe(opt.projectionOpacity,.1,.9,.42);
