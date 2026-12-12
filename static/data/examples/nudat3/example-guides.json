@@ -652,6 +652,1014 @@
         "en": "AME2026 light-neutron-rich region. S₂ₙ alone is not a halo measurement. Regional context; select the lithium-chain example for charge radii and a clearer halo signature.",
         "zh": "仅有弱束缚不能独立证明晕核。"
       }
+    },
+    "ame2026_filter_atomic": {
+      "label": "132Sn · Neutral atomic mass from ME · AME2026-derived",
+      "source": "AME2026_derived_atomic.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "u",
+        "observable": "Neutral atomic mass from ME"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). M(A,Z)=A+ME/(uc²). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。M(A,Z)=A+ME/(uc²)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "M(A,Z)=A+ME/(uc²). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Atomic mass in u; CODATA2018 conversion, not the independent AME atomic-mass column. No interpolation or incomplete-stencil fill.",
+        "zh": "M(A,Z)=A+ME/(uc²)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_be": {
+      "label": "132Sn · Binding energy B · AME2026-derived",
+      "source": "AME2026_derived_BE.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Binding energy B"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). B=Z·ME(¹H)+N·ME(n)−ME. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。B=Z·ME(¹H)+N·ME(n)−ME。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "B=Z·ME(¹H)+N·ME(n)−ME. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Total binding energy, not binding energy per nucleon. No interpolation or incomplete-stencil fill.",
+        "zh": "B=Z·ME(¹H)+N·ME(n)−ME；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_qecbp": {
+      "label": "106Cd · Q(ECβ⁺) · AME2026-derived",
+      "source": "AME2026_derived_qecbp.csv",
+      "settings": {
+        "N": [
+          50,
+          68
+        ],
+        "Z": [
+          42,
+          54
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "106Cd",
+        "unit": "keV",
+        "observable": "Q(ECβ⁺)"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Q(ECβ⁺)=ME(Z,N)−ME(Z−2,N+2)−2mₑc². Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Q(ECβ⁺)=ME(Z,N)−ME(Z−2,N+2)−2mₑc²。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Q(ECβ⁺)=ME(Z,N)−ME(Z−2,N+2)−2mₑc². Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Total neutral-atom energy allowance; shell-specific binding and branching are not inferred. No interpolation or incomplete-stencil fill.",
+        "zh": "Q(ECβ⁺)=ME(Z,N)−ME(Z−2,N+2)−2mₑc²；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_q2bp": {
+      "label": "106Cd · Q(2β⁺) · AME2026-derived",
+      "source": "AME2026_derived_q2bp.csv",
+      "settings": {
+        "N": [
+          50,
+          68
+        ],
+        "Z": [
+          42,
+          54
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "106Cd",
+        "unit": "keV",
+        "observable": "Q(2β⁺)"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Q(2β⁺)=ME(Z,N)−ME(Z−2,N+2)−4mₑc². Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Q(2β⁺)=ME(Z,N)−ME(Z−2,N+2)−4mₑc²。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Q(2β⁺)=ME(Z,N)−ME(Z−2,N+2)−4mₑc². Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed threshold, not a decay observation. No interpolation or incomplete-stencil fill.",
+        "zh": "Q(2β⁺)=ME(Z,N)−ME(Z−2,N+2)−4mₑc²；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d2n": {
+      "label": "132Sn · δ₂ₙ · AME2026-derived",
+      "source": "AME2026_derived_d2n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "δ₂ₙ"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). δ₂ₙ=S₂ₙ(Z,N)−S₂ₙ(Z,N+2). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。δ₂ₙ=S₂ₙ(Z,N)−S₂ₙ(Z,N+2)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "δ₂ₙ=S₂ₙ(Z,N)−S₂ₙ(Z,N+2). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Two-neutron shell-gap indicator; includes correlations and deformation effects, not a single-particle gap. No interpolation or incomplete-stencil fill.",
+        "zh": "δ₂ₙ=S₂ₙ(Z,N)−S₂ₙ(Z,N+2)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d2p": {
+      "label": "132Sn · δ₂ₚ · AME2026-derived",
+      "source": "AME2026_derived_d2p.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "δ₂ₚ"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). δ₂ₚ=S₂ₚ(Z,N)−S₂ₚ(Z+2,N). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。δ₂ₚ=S₂ₚ(Z,N)−S₂ₚ(Z+2,N)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "δ₂ₚ=S₂ₚ(Z,N)−S₂ₚ(Z+2,N). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Two-proton shell-gap indicator, not a direct single-particle energy. No interpolation or incomplete-stencil fill.",
+        "zh": "δ₂ₚ=S₂ₚ(Z,N)−S₂ₚ(Z+2,N)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d3n": {
+      "label": "132Sn · Δₙ⁽³⁾ · AME2026-derived",
+      "source": "AME2026_derived_d3n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Δₙ⁽³⁾"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Δₙ⁽³⁾=(-1)^N[ME(N−1)−2ME(N)+ME(N+1)]/2. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Δₙ⁽³⁾=(-1)^N[ME(N−1)−2ME(N)+ME(N+1)]/2。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Δₙ⁽³⁾=(-1)^N[ME(N−1)−2ME(N)+ME(N+1)]/2. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed three-point mass indicator; retain both parities and avoid interpreting it as pure pairing. No interpolation or incomplete-stencil fill.",
+        "zh": "Δₙ⁽³⁾=(-1)^N[ME(N−1)−2ME(N)+ME(N+1)]/2；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d3p": {
+      "label": "132Sn · Δₚ⁽³⁾ · AME2026-derived",
+      "source": "AME2026_derived_d3p.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Δₚ⁽³⁾"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Δₚ⁽³⁾=(-1)^Z[ME(Z−1)−2ME(Z)+ME(Z+1)]/2. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Δₚ⁽³⁾=(-1)^Z[ME(Z−1)−2ME(Z)+ME(Z+1)]/2。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Δₚ⁽³⁾=(-1)^Z[ME(Z−1)−2ME(Z)+ME(Z+1)]/2. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed three-point mass indicator; not a direct pairing matrix element. No interpolation or incomplete-stencil fill.",
+        "zh": "Δₚ⁽³⁾=(-1)^Z[ME(Z−1)−2ME(Z)+ME(Z+1)]/2；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d5n": {
+      "label": "132Sn · Δₙ⁽⁵⁾ · AME2026-derived",
+      "source": "AME2026_derived_d5n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Δₙ⁽⁵⁾"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Δₙ⁽⁵⁾=(-1)^N[-ME(N−2)+4ME(N−1)−6ME(N)+4ME(N+1)−ME(N+2)]/8. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Δₙ⁽⁵⁾=(-1)^N[-ME(N−2)+4ME(N−1)−6ME(N)+4ME(N+1)−ME(N+2)]/8。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Δₙ⁽⁵⁾=(-1)^N[-ME(N−2)+4ME(N−1)−6ME(N)+4ME(N+1)−ME(N+2)]/8. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed five-point indicator; requires all five primitive masses. No interpolation or incomplete-stencil fill.",
+        "zh": "Δₙ⁽⁵⁾=(-1)^N[-ME(N−2)+4ME(N−1)−6ME(N)+4ME(N+1)−ME(N+2)]/8；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d5p": {
+      "label": "132Sn · Δₚ⁽⁵⁾ · AME2026-derived",
+      "source": "AME2026_derived_d5p.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Δₚ⁽⁵⁾"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Δₚ⁽⁵⁾=(-1)^Z[-ME(Z−2)+4ME(Z−1)−6ME(Z)+4ME(Z+1)−ME(Z+2)]/8. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Δₚ⁽⁵⁾=(-1)^Z[-ME(Z−2)+4ME(Z−1)−6ME(Z)+4ME(Z+1)−ME(Z+2)]/8。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Δₚ⁽⁵⁾=(-1)^Z[-ME(Z−2)+4ME(Z−1)−6ME(Z)+4ME(Z+1)−ME(Z+2)]/8. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed five-point indicator; requires all five primitive masses. No interpolation or incomplete-stencil fill.",
+        "zh": "Δₚ⁽⁵⁾=(-1)^Z[-ME(Z−2)+4ME(Z−1)−6ME(Z)+4ME(Z+1)−ME(Z+2)]/8；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_wig": {
+      "label": "40Ca · Wigner mass-filter indicator · AME2026-derived",
+      "source": "AME2026_derived_wig.csv",
+      "settings": {
+        "N": [
+          12,
+          30
+        ],
+        "Z": [
+          14,
+          26
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "40Ca",
+        "unit": "keV",
+        "observable": "Wigner mass-filter indicator"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). W=δVₚₙ(Z,N)−[δVₚₙ(Z,N−2)+δVₚₙ(Z,N+2)]/2. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。W=δVₚₙ(Z,N)−[δVₚₙ(Z,N−2)+δVₚₙ(Z,N+2)]/2。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "W=δVₚₙ(Z,N)−[δVₚₙ(Z,N−2)+δVₚₙ(Z,N+2)]/2. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Finite-difference indicator near N=Z; not an extracted microscopic Wigner energy. No interpolation or incomplete-stencil fill.",
+        "zh": "W=δVₚₙ(Z,N)−[δVₚₙ(Z,N−2)+δVₚₙ(Z,N+2)]/2；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ns1n": {
+      "label": "132Sn · D1nS1n · AME2026-derived",
+      "source": "AME2026_derived_D1nS1n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1nS1n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Sₙ(Z,N) − Sₙ(Z,N+1). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Sₙ(Z,N) − Sₙ(Z,N+1)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Sₙ(Z,N) − Sₙ(Z,N+1). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "Sₙ(Z,N) − Sₙ(Z,N+1)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ps1p": {
+      "label": "132Sn · D1pS1p · AME2026-derived",
+      "source": "AME2026_derived_D1pS1p.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1pS1p"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Sₚ(Z,N) − Sₚ(Z+1,N). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Sₚ(Z,N) − Sₚ(Z+1,N)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Sₚ(Z,N) − Sₚ(Z+1,N). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "Sₚ(Z,N) − Sₚ(Z+1,N)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ns2n": {
+      "label": "132Sn · D1nS2n · AME2026-derived",
+      "source": "AME2026_derived_D1nS2n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1nS2n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). S₂ₙ(Z,N+1) − S₂ₙ(Z,N). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。S₂ₙ(Z,N+1) − S₂ₙ(Z,N)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "S₂ₙ(Z,N+1) − S₂ₙ(Z,N). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "S₂ₙ(Z,N+1) − S₂ₙ(Z,N)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ps2p": {
+      "label": "132Sn · D1pS2p · AME2026-derived",
+      "source": "AME2026_derived_D1pS2p.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1pS2p"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). S₂ₚ(Z+1,N) − S₂ₚ(Z,N). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。S₂ₚ(Z+1,N) − S₂ₚ(Z,N)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "S₂ₚ(Z+1,N) − S₂ₚ(Z,N). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "S₂ₚ(Z+1,N) − S₂ₚ(Z,N)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d2ps2n": {
+      "label": "132Sn · D2pS2n · AME2026-derived",
+      "source": "AME2026_derived_D2pS2n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D2pS2n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). ¼[S₂ₙ(Z,N) − S₂ₙ(Z−2,N)]. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。¼[S₂ₙ(Z,N) − S₂ₙ(Z−2,N)]。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "¼[S₂ₙ(Z,N) − S₂ₙ(Z−2,N)]. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "¼[S₂ₙ(Z,N) − S₂ₙ(Z−2,N)]；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ps1n": {
+      "label": "132Sn · D1pS1n · AME2026-derived",
+      "source": "AME2026_derived_D1pS1n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1pS1n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). Sₙ(Z,N) − Sₙ(Z−1,N). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。Sₙ(Z,N) − Sₙ(Z−1,N)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "Sₙ(Z,N) − Sₙ(Z−1,N). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "Sₙ(Z,N) − Sₙ(Z−1,N)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d1ps2n": {
+      "label": "132Sn · D1pS2n · AME2026-derived",
+      "source": "AME2026_derived_D1pS2n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D1pS2n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). ½[S₂ₙ(Z,N) − S₂ₙ(Z−1,N)]. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。½[S₂ₙ(Z,N) − S₂ₙ(Z−1,N)]。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "½[S₂ₙ(Z,N) − S₂ₙ(Z−1,N)]. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "½[S₂ₙ(Z,N) − S₂ₙ(Z−1,N)]；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_d2ps1n": {
+      "label": "132Sn · D2pS1n · AME2026-derived",
+      "source": "AME2026_derived_D2pS1n.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "D2pS1n"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). ½[Sₙ(Z,N) − Sₙ(Z−2,N)]. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。½[Sₙ(Z,N) − Sₙ(Z−2,N)]。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "½[Sₙ(Z,N) − Sₙ(Z−2,N)]. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "½[Sₙ(Z,N) − Sₙ(Z−2,N)]；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_gplus": {
+      "label": "132Sn · Gplus · AME2026-derived",
+      "source": "AME2026_derived_Gplus.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Gplus"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). δ₂ₙ(Z,N) − δ₂ₙ(Z,N+2). Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。δ₂ₙ(Z,N) − δ₂ₙ(Z,N+2)。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "δ₂ₙ(Z,N) − δ₂ₙ(Z,N+2). Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "δ₂ₙ(Z,N) − δ₂ₙ(Z,N+2)；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_gsym": {
+      "label": "132Sn · Gsym · AME2026-derived",
+      "source": "AME2026_derived_Gsym.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Gsym"
+      },
+      "hint": {
+        "en": "Start with this regional 3D single-value map; choose 2D projections or X=N, Y=Z, Z=value with plane XZ for an isotope chain (restrict Z to one element). ½[2δ₂ₙ(Z,N) − δ₂ₙ(Z,N−2) − δ₂ₙ(Z,N+2)]. Use Input data → Copy current input or New masses → Recalculate with AME to change masses; save CSV/TXT and portable settings. Use quick name/value/uncertainty checkboxes and highlight exact state.",
+        "zh": "从区域三维单值图开始；可切换二维投影，或 X=N、Y=Z、Z=value、XZ 平面且固定 Z 绘制同位素链。½[2δ₂ₙ(Z,N) − δ₂ₙ(Z,N−2) − δ₂ₙ(Z,N+2)]。复制当前输入或用新质量与 AME 重算；保存 CSV/TXT 及会话，独立勾选名称、数值、误差并精确高亮核态。"
+      },
+      "caution": {
+        "en": "½[2δ₂ₙ(Z,N) − δ₂ₙ(Z,N−2) − δ₂ₙ(Z,N+2)]. Derived from unrounded AME2026 masses; diagonal primitive covariance only; repeated inputs combined. # flags propagate. Signed finite-difference mass filter; retain complete stencils and do not infer a microscopic interaction. No interpolation or incomplete-stencil fill.",
+        "zh": "½[2δ₂ₙ(Z,N) − δ₂ₙ(Z,N−2) − δ₂ₙ(Z,N+2)]；由 AME2026 未舍入基态质量推导，仅对角原始误差，重复项合并，保留 #。不填补缺失组合，不将质量滤波解释为直接实测或微观矩阵元。"
+      }
+    },
+    "ame2026_filter_me": {
+      "label": "100Sn · Mass excess · AME2026",
+      "source": "AME2026_ground_state_mass_excess.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "Mass excess"
+      },
+      "hint": {
+        "en": "ME=(M−Au)c². Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input or recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "ME=(M−Au)c²；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入或与 AME 重算新基态质量，保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "ME=(M−Au)c². Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Use a neutral atomic ground-state mass. Negative mass excess is physically meaningful.",
+        "zh": "ME=(M−Au)c²；使用 AME2026 发布的评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_sn": {
+      "label": "132Sn · Sₙ · AME2026",
+      "source": "AME2026_neutron_separation_energy.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Sₙ"
+      },
+      "hint": {
+        "en": "Sₙ=ME(Z,N−1)+ME(n)−ME(Z,N). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input or recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Sₙ=ME(Z,N−1)+ME(n)−ME(Z,N)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入或与 AME 重算新基态质量，保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Sₙ=ME(Z,N−1)+ME(n)−ME(Z,N). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Select both parities to inspect odd–even staggering.",
+        "zh": "Sₙ=ME(Z,N−1)+ME(n)−ME(Z,N)；使用 AME2026 发布的评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_sp": {
+      "label": "100Sn · Sₚ · AME2026",
+      "source": "AME2026_proton_separation_energy.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "Sₚ"
+      },
+      "hint": {
+        "en": "Sₚ=ME(Z−1,N)+ME(¹H)−ME(Z,N). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input or recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Sₚ=ME(Z−1,N)+ME(¹H)−ME(Z,N)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入或与 AME 重算新基态质量，保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Sₚ=ME(Z−1,N)+ME(¹H)−ME(Z,N). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. The neutral hydrogen atomic mass enters this convention.",
+        "zh": "Sₚ=ME(Z−1,N)+ME(¹H)−ME(Z,N)；使用 AME2026 发布的评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_s2p": {
+      "label": "100Sn · S₂ₚ · AME2026",
+      "source": "AME2026_two_proton_separation_energy.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "S₂ₚ"
+      },
+      "hint": {
+        "en": "S₂ₚ=ME(Z−2,N)+2ME(¹H)−ME(Z,N). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input or recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "S₂ₚ=ME(Z−2,N)+2ME(¹H)−ME(Z,N)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入或与 AME 重算新基态质量，保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "S₂ₚ=ME(Z−2,N)+2ME(¹H)−ME(Z,N). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Inspect the Z=50 shell region; keep the two-proton and one-proton observables distinct.",
+        "zh": "S₂ₚ=ME(Z−2,N)+2ME(¹H)−ME(Z,N)；使用 AME2026 发布的评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qec": {
+      "label": "100Sn · Q(EC) · AME2026",
+      "source": "AME2026_Q_electron_capture.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "Q(EC)"
+      },
+      "hint": {
+        "en": "Q(EC)=ME(Z,N)−ME(Z−1,N+1). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input or recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(EC)=ME(Z,N)−ME(Z−1,N+1)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入或与 AME 重算新基态质量，保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(EC)=ME(Z,N)−ME(Z−1,N+1). Reverse of identical published β− mass difference; evaluated marginal uncertainty retained. Neutral-atom energy allowance, not a shell-specific neutrino energy.",
+        "zh": "Q(EC)=ME(Z,N)−ME(Z−1,N+1)；使用 AME2026 发布的评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qbp": {
+      "label": "100Sn · Q(β⁺) · AME2026",
+      "source": "AME2026_Q_beta_plus.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "Q(β⁺)"
+      },
+      "hint": {
+        "en": "Q(β⁺)=Q(EC)−2mₑc². Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(β⁺)=Q(EC)−2mₑc²；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(β⁺)=Q(EC)−2mₑc². Derived from reverse published Q(β⁻) minus 2mₑc²; evaluated marginal uncertainty retained; not a separate published table. The EC-based table includes the positron threshold convention.",
+        "zh": "Q(β⁺)=Q(EC)−2mₑc²；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_q2bm": {
+      "label": "76Ge · Q(2β⁻) · AME2026",
+      "source": "AME2026_Q_double_beta_minus.csv",
+      "settings": {
+        "N": [
+          36,
+          54
+        ],
+        "Z": [
+          26,
+          38
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "76Ge",
+        "unit": "keV",
+        "observable": "Q(2β⁻)"
+      },
+      "hint": {
+        "en": "Q(2β⁻)=ME(Z,N)−ME(Z+2,N−2). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(2β⁻)=ME(Z,N)−ME(Z+2,N−2)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(2β⁻)=ME(Z,N)−ME(Z+2,N−2). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. A positive energy allowance alone does not establish a decay rate or observation.",
+        "zh": "Q(2β⁻)=ME(Z,N)−ME(Z+2,N−2)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_q2ec": {
+      "label": "124Xe · Q(2EC) · AME2026",
+      "source": "AME2026_Q_double_EC.csv",
+      "settings": {
+        "N": [
+          62,
+          80
+        ],
+        "Z": [
+          48,
+          60
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "124Xe",
+        "unit": "keV",
+        "observable": "Q(2EC)"
+      },
+      "hint": {
+        "en": "Q(2EC)=ME(Z,N)−ME(Z−2,N+2). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(2EC)=ME(Z,N)−ME(Z−2,N+2)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(2EC)=ME(Z,N)−ME(Z−2,N+2). Reverse of identical published β− mass difference; evaluated marginal uncertainty retained. Total atomic allowance; capture-shell energies require a separate calculation.",
+        "zh": "Q(2EC)=ME(Z,N)−ME(Z−2,N+2)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_q4bm": {
+      "label": "132Sn · Q(4β⁻) · AME2026",
+      "source": "AME2026_Q_quadruple_beta_minus.csv",
+      "settings": {
+        "N": [
+          74,
+          92
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "ee",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "132Sn",
+        "unit": "keV",
+        "observable": "Q(4β⁻)"
+      },
+      "hint": {
+        "en": "Q(4β⁻)=ME(Z,N)−ME(Z+4,N−4). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(4β⁻)=ME(Z,N)−ME(Z+4,N−4)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(4β⁻)=ME(Z,N)−ME(Z+4,N−4). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Mass-difference energy only; no claim of an observed four-beta decay.",
+        "zh": "Q(4β⁻)=ME(Z,N)−ME(Z+4,N−4)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qep": {
+      "label": "100Sn · Q(ECp) · AME2026",
+      "source": "AME2026_Q_EC_proton.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "100Sn",
+        "unit": "keV",
+        "observable": "Q(ECp)"
+      },
+      "hint": {
+        "en": "Q(ECp)=ME(Z,N)−ME(Z−2,N+1)−ME(¹H). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(ECp)=ME(Z,N)−ME(Z−2,N+1)−ME(¹H)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(ECp)=ME(Z,N)−ME(Z−2,N+1)−ME(¹H). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Retain the sign and correct daughter identity; energetics do not imply branching.",
+        "zh": "Q(ECp)=ME(Z,N)−ME(Z−2,N+1)−ME(¹H)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qbmn": {
+      "label": "78Ni · Q(β⁻n) · AME2026",
+      "source": "AME2026_Q_beta_minus_1n.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          22,
+          34
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "78Ni",
+        "unit": "keV",
+        "observable": "Q(β⁻n)"
+      },
+      "hint": {
+        "en": "Q(β⁻n)=ME(Z,N)−ME(Z+1,N−2)−ME(n). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(β⁻n)=ME(Z,N)−ME(Z+1,N−2)−ME(n)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(β⁻n)=ME(Z,N)−ME(Z+1,N−2)−ME(n). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. A signed total energy allowance, not a delayed-neutron probability.",
+        "zh": "Q(β⁻n)=ME(Z,N)−ME(Z+1,N−2)−ME(n)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qda": {
+      "label": "56Fe · Q(d,α) · AME2026",
+      "source": "AME2026_Q_d_alpha.csv",
+      "settings": {
+        "N": [
+          22,
+          40
+        ],
+        "Z": [
+          20,
+          32
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "56Fe",
+        "unit": "keV",
+        "observable": "Q(d,α)"
+      },
+      "hint": {
+        "en": "Q(d,α)=ME(Z,N)+ME(d)−ME(Z−1,N−1)−ME(α). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(d,α)=ME(Z,N)+ME(d)−ME(Z−1,N−1)−ME(α)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(d,α)=ME(Z,N)+ME(d)−ME(Z−1,N−1)−ME(α). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Reaction Q value for the selected target; not a cross section.",
+        "zh": "Q(d,α)=ME(Z,N)+ME(d)−ME(Z−1,N−1)−ME(α)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qpa": {
+      "label": "56Fe · Q(p,α) · AME2026",
+      "source": "AME2026_Q_p_alpha.csv",
+      "settings": {
+        "N": [
+          22,
+          40
+        ],
+        "Z": [
+          20,
+          32
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "56Fe",
+        "unit": "keV",
+        "observable": "Q(p,α)"
+      },
+      "hint": {
+        "en": "Q(p,α)=ME(Z,N)+ME(¹H)−ME(Z−1,N−2)−ME(α). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(p,α)=ME(Z,N)+ME(¹H)−ME(Z−1,N−2)−ME(α)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(p,α)=ME(Z,N)+ME(¹H)−ME(Z−1,N−2)−ME(α). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Reaction energy, not a reaction rate.",
+        "zh": "Q(p,α)=ME(Z,N)+ME(¹H)−ME(Z−1,N−2)−ME(α)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "ame2026_filter_qna": {
+      "label": "56Fe · Q(n,α) · AME2026",
+      "source": "AME2026_Q_n_alpha.csv",
+      "settings": {
+        "N": [
+          22,
+          40
+        ],
+        "Z": [
+          20,
+          32
+        ],
+        "parity": "all",
+        "mode": "hist3d",
+        "palette": "coolwarm",
+        "target": "56Fe",
+        "unit": "keV",
+        "observable": "Q(n,α)"
+      },
+      "hint": {
+        "en": "Q(n,α)=ME(Z,N)+ME(n)−ME(Z−2,N−1)−ME(α). Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Q(n,α)=ME(Z,N)+ME(n)−ME(Z−2,N−1)−ME(α)；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Q(n,α)=ME(Z,N)+ME(n)−ME(Z−2,N−1)−ME(α). Unrounded published AME2026 values and marginal uncertainties; original # flags preserved. Reaction energy, not a reaction rate.",
+        "zh": "Q(n,α)=ME(Z,N)+ME(n)−ME(Z−2,N−1)−ME(α)；使用 AME2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
+    },
+    "nubase2026_half_life_100sn": {
+      "label": "100Sn · Ground-state half-life · NUBASE2026",
+      "source": "NUBASE2026_ground_state_half_life.csv",
+      "settings": {
+        "N": [
+          42,
+          60
+        ],
+        "Z": [
+          44,
+          56
+        ],
+        "parity": "all",
+        "mode": "scatter",
+        "palette": "viridis",
+        "target": "100Sn",
+        "unit": "s",
+        "observable": "Ground-state half-life"
+      },
+      "hint": {
+        "en": "Finite ground-state T½ in seconds. Use the evaluated table as the baseline. Select one Z for an isotope chain in XZ; switch to unit-cell maps for systematics. Copy the input; for mass observables, recalculate a new ground-state mass against AME; save CSV/TXT and a portable session. Names, numerical labels and uncertainties are separate checkboxes.",
+        "zh": "Finite ground-state T½ in seconds；以评价表为基准，固定 Z 并用 XZ 绘同位素链；可切换单位核素格。复制输入，质量相关量可与 AME 重算；保存 CSV/TXT 及会话，名称、数值、误差独立勾选。"
+      },
+      "caution": {
+        "en": "Finite ground-state T½ in seconds. Finite positive unqualified ground-state half-lives only, converted to seconds. Stable, limited and missing states not assigned zero; original half-life tokens and Jπ retained. Stable, limit-only, or missing half-lives are excluded by the source table. No zero-filled lifetimes.",
+        "zh": "Finite ground-state T½ in seconds；使用 NUBASE2026 评价值和边际误差，保留 #。不将反应能等同于衰变或反应观测。"
+      }
     }
   },
   "visual": {

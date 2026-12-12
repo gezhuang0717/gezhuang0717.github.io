@@ -49,7 +49,7 @@ test('new Sn mass propagates with opposite S2n shifts; original source and uncer
 });
 test('guide coverage and standard evaluated source precedence',()=>{
  const g=JSON.parse(read('example-guides.json')),cfg=JSON.parse(read('scientific-presets.json')),m=JSON.parse(read('primary-evaluated-manifest.json'));
- assert.equal(cfg.presets.length,22);assert.equal(Object.keys(g.visual).length,21);assert.equal(Object.keys(g.modes).length,16);assert.equal(m.tables.length,19);
+ assert.equal(cfg.presets.length,58);assert.equal(Object.keys(g.visual).length,21);assert.equal(Object.keys(g.modes).length,16);assert.equal(m.tables.length,19);
  for(const p of cfg.presets)assert.ok(g.scientific[p.id].hint.en&&g.scientific[p.id].hint.zh);
  for(const q of m.tables)assert.ok(q.git_blob_sha1&&q.txt_git_blob_sha1);
  for(const [id,value,sigma] of [['al22_qbeta_ame2026',-13734.798,54.027],['fe56_bea_ame2026',8790.346,.006],['u238_qa_ame2026',4269.86,2.12]])assert.deepEqual(cfg.presets.find(p=>p.id===id).expected,[value,sigma]);
