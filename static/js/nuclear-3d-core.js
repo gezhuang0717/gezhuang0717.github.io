@@ -284,7 +284,7 @@ function filterRecords(rows,opt={}){
  for(const row of rows){
    const g=opt.coordinates;
    if(g?.enabled&&(!Number.isInteger(row.Z)||!Number.isInteger(row.N)||row.Z<0||row.N<0||!within(row.Z,g.zMin,g.zMax)||!within(row.N,g.nMin,g.nMax)||!within(row.Z+row.N,g.aMin,g.aMax))){counts.coordinateGate++;continue;}
-   const s=String(row.state??'').toLowerCase(),ground=['g','ground','0'].includes(s),coordinate=s==='coordinate',isomer=/^(?:m\d*|[npqrxij]|\d+)$/.test(s)&&!ground;
+   const s=String(row.state??'').toLowerCase(),ground=['g','ground','0'].includes(s),coordinate=s==='coordinate',isomer=/^(?:m\d*|[npqrxij])$/.test(s)&&!ground;
    if(state!=='all'&&!({ground,coordinate,isomer,other:!ground&&!coordinate&&!isomer})[state]){counts.stateGate++;continue;}
    let reason=null;
    for(const g of gates){

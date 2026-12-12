@@ -75,6 +75,24 @@ select('weight',words('Weight column for weighted-mean heatmap','加权平均热
 axes.append(mk('small',{text:words('Only positive finite weights contribute. Invalid weights remain in the raw point count; aggregate uncertainty is not inferred.','仅正有限权重参与加权。无效权重保留在原始点计数中；不推断聚合不确定度。')}));
 select('parity',t(67),[['all',t(12)],['ee',t(13)],['eo',t(14)],['oe',t(15)],['oo',t(16)]],'all',axes);
 check('measured',t(17),false,axes);
+const extended=section(words('Independent N/Z/A, quantity and uncertainty gates','独立 N/Z/A、物理量及不确定度筛选'));
+check('localNZ',words('Enable additional Studio N/Z/A gate','启用工作台附加 N/Z/A 范围'),false,extended);
+for(const k of ['n','z','a'])for(const end of ['Min','Max'])num(k+end,k.toUpperCase()+' '+end,'',0,999,1,extended);
+select('stateGate',words('State label filter','核态标签筛选'),[['all','All'],['ground','Ground labels'],['isomer','Isomer labels'],['coordinate','Coordinate only'],['other','Other / unspecified']],'all',extended);
+for(const i of [1,2]){
+ select('gate'+i+'Key','Gate '+i+' · '+t(59),[['','Off']],'',extended);
+ select('gate'+i+'Kind','Gate '+i+' · observable',[['value','Value'],['abs','Absolute value'],['sigma','Reported σ']],'value',extended);
+ for(const e of ['Min','Max'])num('gate'+i+e,'Gate '+i+' '+e,'','','','any',extended);
+}
+extended.append(mk('small',{text:words('Independent inclusive ranges in original units. Gates are AND-combined; unknown σ is excluded only when a σ gate is enabled. The global chart N/Z gate still applies.','原始单位下的独立闭区间；筛选取交集。仅启用 σ 筛选时排除未知 σ。全局核素图 N/Z 范围仍生效。')}));
+button('reset-extended',words('Reset Studio gates only','仅重置工作台筛选'),extended,()=>{clearFilters();requestRefresh();});
+const classes=section(words('Colour limits and discrete classes','颜色范围及离散分类'));
+select('classMethod',words('Colour scale / class method','颜色标度／分类方法'),[['continuous','Continuous'],['equal','Equal intervals'],['quantile','Quantiles'],['manual','Manual boundaries'],['zero','Symmetric around zero']],'continuous',classes);
+num('classCount','Classes',9,2,20,1,classes);const edges=input('classEdges','text','0.1, 1, 2, 5, 10, 50, 100, 200');control.classEdges=edges;classes.append(mk('label',{class:'ns-field'},[mk('span',{text:'Manual boundaries (original units)'}),edges]));
+num('classMin','Colour min','','','','any',classes);num('classMax','Colour max','','','','any',classes);
+select('classSelection',words('Gate by primary colour class','主面板颜色类别筛选'),[['all','All classes']],'all',classes);
+const classInfo=mk('p',{class:'zg-small','data-studio-class-info':''});classes.append(classInfo,mk('small',{text:words('Colour mapping alone does not filter records. Class selection uses the primary point-colour variable and freezes the class boundaries before filtering. Heatmaps use classes of the actual bin statistic. Manual boundaries follow each panel’s units; check them before comparing different quantities.','颜色映射本身不筛选数据。类别筛选使用主面板颜色变量，先固定边界再筛选。热图按分箱统计量着色。不同单位面板须核查手动边界。')}));
+button('reset-classes',words('Reset colour classes','重置颜色分类'),classes,()=>{resetClasses();requestRefresh();});
 const panelControls=section(t(41),true);
 check('multi',t(41),false,panelControls);
 check('common',words('Same complete-record cohort across panels','多个面板使用相同完整记录集'),true,panelControls);
@@ -84,6 +102,13 @@ const style=section(words('Plot, projection and figure styles','绘图、投影�
 const modes=[['scatter','3D / 2D scatter'],['lines','Chain lines + points'],['stems','3D stems'],['surface','Observed-grid surface'],['wireframe','Observed-grid wireframe'],['hist3d','3D count histogram'],['heat-count','2D count heatmap'],['heat-mean','2D mean heatmap'],['heat-weighted','2D weighted-mean heatmap'],['heat-median','2D median heatmap'],['heat-min','2D minimum heatmap'],['heat-max','2D maximum heatmap'],['heat-std','2D sample standard deviation'],['hist1d','1D histogram']];
 select('mode',t(7),modes,'scatter',style);
 select('plane',t(8),[['3d','3D'],['xy','XY'],['xz','XZ'],['yz','YZ']],'3d',style);
+const projections=section(words('Combined 3D + orthogonal projections','三维及正交投影组合'));
+for(const k of ['xy','xz','yz']){check('wall-'+k,k.toUpperCase()+' · 3D wall',false,projections);check('side-'+k,k.toUpperCase()+' · 2D panel',false,projections);}
+select('projectionStyle','2D panel style',[['scatter','Scatter'],['lines','Chain lines'],['heat-count','Count heatmap'],['heat-mean','Mean heatmap']],'scatter',projections);
+projections.append(mk('small',{text:'Wall shadows are visual projections of the same XYZ records, not additional data. Side panels retain the same filtered cohort. Histograms use count rather than the third observable as height.'}));
+button('all-walls','All 3 walls',projections,()=>{for(const k of ['xy','xz','yz'])set('wall-'+k,true);set('plane','3d');scheduleRender();});
+button('all-projections','All 3 side panels',projections,()=>{for(const k of ['xy','xz','yz'])set('side-'+k,true);rebuildPanels();scheduleRender();});
+button('clear-projections','Clear projections',projections,()=>{for(const k of ['xy','xz','yz']){set('side-'+k,false);set('wall-'+k,false);}rebuildPanels();scheduleRender();});
 select('histAxis',t(64),[['0','X'],['1','Y'],['2','Z']],'2',style);
 select('palette',words('Colour palette','颜色方案'),Object.keys(C.palettes).map(k=>[k,k]),defaults.palette,style);
 select('marker',t(61),['circle','square','triangle','diamond'].map(k=>[k,k]),defaults.marker,style);
@@ -94,7 +119,10 @@ num('renderLimit',words('Max displayed points (exports retain all)','最大显�
 check('legend',words('Show colour legend','显示颜色图例'),true,style);check('selectedLabel',words('Selected-point label','选中点标签'),true,style);check('points',t(24),true,style);check('grid',t(25),true,style);check('axes',t(26),true,style);check('connect',t(27),false,style);check('gaps',t(28),false,style);check('dark',t(62),false,style);
 select('template',t(44),[['custom','Custom'],['single','Single column · 85 mm'],['double','Double column · 178 mm'],['presentation','Presentation · 16:9'],['poster','Poster']],'custom',style);
 num('width',words('Figure export width (px)','导出图宽度（像素）'),2400,600,6000,100,style);
-num('ratio',words('Figure width / height','图宽／高'),1.7,.8,3,.1,style);
+num('ratio',words('Figure width / height','图宽／高'),1.45,.8,3,.05,style);
+for(const [k,n] of [['marginLeft',58],['marginRight',58],['marginTop',42],['marginBottom',44]])num(k,k.replace('margin','')+' margin (px)',n,0,180,2,style);
+num('ticks','Approximate tick intervals',4,2,8,1,style);
+button('roomy','Roomy figure',style,()=>{for(const [k,x] of Object.entries({ratio:1.35,marginLeft:74,marginRight:74,marginTop:54,marginBottom:58,ticks:4}))set(k,x);scheduleRender();});
 check('showSigma',t(42),true,style);select('notation',t(43),[['plusminus','±'],['parentheses','( )']],'plusminus',style);
 button('reset-style',t(20),style,()=>{resetStyle();scheduleRender();});
 const overlay=section(t(66));
@@ -143,11 +171,24 @@ const reset=section(words('Independent existing chart resets','独立重置原�
 button('reset-chart',t(56),reset,()=>api.reset('chart'));button('reset-chain',t(57),reset,()=>api.reset('plot'));button('reset-chart-filters',t(19),reset,()=>api.reset('filters'));
 button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'||values()==='chain'||values()==='residual')changeSource(true);});
 function syncCamera(){set('az',camera.az);set('el',camera.el);set('zoom',camera.zoom);}
-function clearFilters(){for(const k of ['xmin','xmax','ymin','ymax','zmin','zmax'])set(k,'');set('parity','all');set('measured',false);}
-function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes','legend','selectedLabel'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.7);set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
+function clearFilters(){for(const k of ['xmin','xmax','ymin','ymax','zmin','zmax','nMin','nMax','zMin','zMax','aMin','aMax','gate1Min','gate1Max','gate2Min','gate2Max','gate1Key','gate2Key'])set(k,'');set('parity','all');set('stateGate','all');set('localNZ',false);set('measured',false);set('gate1Kind','value');set('gate2Kind','value');set('classSelection','all');}
+function resetClasses(){set('classMethod','continuous');set('classCount',9);set('classEdges','0.1, 1, 2, 5, 10, 50, 100, 200');set('classMin','');set('classMax','');opts(control.classSelection,[['all','All classes']],'all');}
+function classOptions(){return {method:v('classMethod'),count:v('classCount'),edges:v('classEdges'),lo:v('classMin'),hi:v('classMax')};}
+function localGate(){
+ const raw=Object.fromEntries(['nMin','nMax','zMin','zMax','aMin','aMax'].map(k=>[k,v(k)]));
+ if(!on('localNZ'))return {enabled:false};
+ const g=window.ZGChainPlot.coordinateGate(true,raw);
+ for(const k of ['aMin','aMax']){const a=raw[k];if(a===''){g[k]=null;continue;}const n=C.number(a);if(!Number.isInteger(n)||n<0||n>999)throw Error('Use integer A limits (0–999)');g[k]=n;}
+ if(g.aMin!==null&&g.aMax!==null&&g.aMin>g.aMax)throw Error('A minimum exceeds maximum');
+ return g;
+}
+function numericGates(){return [1,2].map(i=>C.numericGate(v('gate'+i+'Key'),v('gate'+i+'Min'),v('gate'+i+'Max'),v('gate'+i+'Kind')));}
+function wallPlanes(){return C.enabledPlanes(['xy','xz','yz'].filter(k=>on('wall-'+k)));}
+function sidePlanes(){return C.enabledPlanes(['xy','xz','yz'].filter(k=>on('side-'+k)));}
+function resetStyle(){root.zgSetUncertaintyDisplay?.(true,'plusminus');for(const k of ['mode','plane','palette','marker','size','opacity','line','font','bins','renderLimit'])set(k,defaults[k]);for(const k of ['points','grid','axes','legend','selectedLabel'])set(k,true);for(const k of ['connect','gaps','dark'])set(k,false);set('template','custom');set('width',2400);set('ratio',1.45);for(const [k,x] of Object.entries({marginLeft:58,marginRight:58,marginTop:42,marginBottom:44,ticks:4}))set(k,x);for(const k of ['xy','xz','yz']){set('wall-'+k,false);set('side-'+k,false);}set('projectionStyle','scatter');resetClasses();rebuildPanels();set('histAxis',2);set('errorMode','selected');set('group','Z');camera={...defaults.camera};syncCamera();}
 function selections(){return [v('x'),v('y'),v('z')];}
 function enabledExtras(){return on('multi')?[v('extra1'),v('extra2'),v('extra3')].filter(k=>k&&k!==v('z')):[];}
-function allKeys(){return [...new Set(selections().concat(enabledExtras(),v('colour'),v('sizecol'),v('weight')).filter(Boolean))];}
+function allKeys(){return [...new Set(selections().concat(enabledExtras(),v('colour'),v('sizecol'),v('weight'),v('gate1Key'),v('gate2Key')).filter(Boolean))];}
 function activeOverlays(){return overlayKeys.map(x=>x[0]).filter(k=>on('ov-'+k));}
 function cols(){return dataset?.columns||[];}
 function col(k){return cols().find(c=>c.key===k)||{key:k,label:k,unit:''};}
@@ -155,7 +196,7 @@ function label(k){const c=col(k);return c.label+(c.unit?' ['+c.unit+']':'');}
 function populateColumns(columns,resetAxes=false){
  const choices=columns.map(c=>[c.key,c.label+(c.unit?' ['+c.unit+']':'')]);
  if(!choices.length)throw Error('No columns available');
- const previous=Object.fromEntries(['x','y','z','colour','sizecol','weight','extra1','extra2','extra3'].map(k=>[k,v(k)]));
+ const previous=Object.fromEntries(['x','y','z','colour','sizecol','weight','extra1','extra2','extra3','gate1Key','gate2Key'].map(k=>[k,v(k)]));
  const has=k=>choices.some(x=>x[0]===k);
  const defX=has('N')?'N':columns[0].key,defY=has('Z')?'Z':columns[Math.min(1,columns.length-1)].key;
  const defZ=has('delta')?'delta':has('me')?'me':has('ex')?'ex':has('value')?'value':columns[Math.min(2,columns.length-1)].key;
@@ -163,8 +204,9 @@ function populateColumns(columns,resetAxes=false){
  opts(control.colour,[['','Same as panel Z'],...choices],!resetAxes&&has(previous.colour)?previous.colour:'');
  opts(control.sizecol,[['','Fixed size'],...choices],!resetAxes&&has(previous.sizecol)?previous.sizecol:'');
  opts(control.weight,[['','Unit weight'],...choices],!resetAxes&&has(previous.weight)?previous.weight:'');
+ for(const i of [1,2]){const k='gate'+i+'Key';opts(control[k],[['','Off'],...choices],!resetAxes&&has(previous[k])?previous[k]:'');}
  for(let i=1;i<=3;i++)opts(control['extra'+i],[['','—'],...choices],!resetAxes&&has(previous['extra'+i])?previous['extra'+i]:'');
- if(resetAxes){clearFilters();for(const k of ['xscale','yscale','zscale'])set(k,'linear');}
+ if(resetAxes){clearFilters();resetClasses();for(const k of ['xscale','yscale','zscale'])set(k,'linear');}
 }
 // Compare only unambiguous ground-state mass-derived observables, with explicit units.
 const comparisonQuantities={
@@ -252,10 +294,25 @@ async function refresh(){
    const limits=['x','y','z'].map(k=>[C.number(v(k+'min')),C.number(v(k+'max'))]);
   if(limits.some(([a,b])=>a!==null&&b!==null&&a>b))throw Error('Minimum must not exceed maximum');
   const scale=['xscale','yscale','zscale'].map(v),zkeys=[v('z'),...new Set(enabledExtras())];
+
   const gate=root.zgGetCoordinateGate?.(),sourceRows=dataset.rows;
-  const gatedRows=gate?.enabled?sourceRows.filter(r=>window.ZGChainPlot.inCoordinateGate(gate,r.Z,r.N)):sourceRows;
-  const gateExcluded=sourceRows.length-gatedRows.length;
-  prepared=zkeys.map(z=>{const keys=[v('x'),v('y'),z],colourKey=v('colour')||z,p=C.prepare(gatedRows,{keys,scales:scale,limits:z===v('z')?limits:[limits[0],limits[1],[]],parity:v('parity'),measured:on('measured'),colourKey});if(gate?.enabled){p.total=sourceRows.length;p.excluded.coordinateGate=gateExcluded;}return {keys,scales:scale,colourKey,prep:p};});
+  const globalRows=gate?.enabled?sourceRows.filter(r=>window.ZGChainPlot.inCoordinateGate(gate,r.Z,r.N)):sourceRows;
+  const filtered=C.filterRecords(globalRows,{coordinates:localGate(),gates:numericGates(),state:v('stateGate')});
+  const gatedRows=filtered.rows;
+  prepared=zkeys.map(z=>{const keys=[v('x'),v('y'),z],colourKey=v('colour')||z,p=C.prepare(gatedRows,{keys,scales:scale,limits:z===v('z')?limits:[limits[0],limits[1],[]],parity:v('parity'),measured:on('measured'),colourKey});p.total=sourceRows.length;if(gate?.enabled)p.excluded.globalNZ=sourceRows.length-globalRows.length;Object.assign(p.excluded,filtered.excluded);return {keys,scales:scale,colourKey,prep:p};});
+  const primary=prepared[0],map=C.colourMapping(primary.prep.points.map(p=>p.colour),classOptions(),primary.prep.colourDomain);
+  const oldClass=v('classSelection'),choice=[['all','All classes']];
+  if(map.method!=='continuous'&&map.domain){
+   for(let i=0;i<map.counts.length;i++){const lo=i?String(map.edges[i-1]):'−∞',hi=i<map.edges.length?String(map.edges[i]):'+∞';choice.push([String(i),(i+1)+': ('+lo+', '+hi+'] · '+map.counts[i]]);}
+   if(map.missing)choice.push(['missing','Missing colour · '+map.missing]);
+  }
+  opts(control.classSelection,choice,oldClass);
+  for(const p of prepared)p.mapping=p===primary?map:C.colourMapping(p.prep.points.map(q=>q.colour),classOptions(),p.prep.colourDomain);
+  classInfo.textContent='Primary colour: '+label(primary.colourKey)+' · '+map.method+' · '+(map.edges.length?'edges '+map.edges.join(', ')+' · ':'')+'counts '+map.counts.join(', ')+' · missing '+map.missing;
+  if(v('classSelection')!=='all'){
+   const chosen=C.applyClassGate(primary.prep,map,v('classSelection')),keep=new Set(chosen.points.map(p=>p.row));primary.prep=chosen;
+   for(const p of prepared.slice(1)){const before=p.prep,points=before.points.filter(q=>keep.has(q.row));p.prep={...before,points,domains:[0,1,2].map(i=>C.extent(points.map(q=>q.v[i]))),excluded:{...before.excluded,colourClass:before.points.length-points.length}};}
+  }
   if(on('common')&&prepared.length>1){for(const q of prepared){q.preCommonCount=q.prep.points.length;q.sourceCount=q.prep.total;}const cohort=new Set(prepared[0].prep.points.map(p=>p.row));for(const q of prepared.slice(1)){const keep=new Set(q.prep.points.map(p=>p.row));for(const row of cohort)if(!keep.has(row))cohort.delete(row);}for(const q of prepared){const before=q.prep;const shared=C.prepare(gatedRows.filter(row=>cohort.has(row)),{keys:q.keys,scales:scale,colourKey:q.colourKey});shared.total=before.total;shared.excluded={...before.excluded,cohort:before.points.length-shared.points.length};q.prep=shared;}}
   const old=Number(v('active'))||0;opts(control.active,prepared.map((p,i)=>[String(i),t(65)+' '+(i+1)+' · '+col(p.keys[2]).label]),String(Math.min(old,prepared.length-1)));active=Number(v('active'))||0;
   selected=null;selectedBin=null;dirty=false;loading=false;sourceInfo.textContent=t(68)+': '+sourceLabel()+' · '+(dataset.edition||'')+' · '+(dataset.precision||'full')+' · '+(dataset.availability||'')+' · '+(dataset.note||'')+(dataset.reference?' · '+dataset.reference:'');
@@ -265,7 +322,7 @@ async function refresh(){
 function requestRefresh(){if(!ready||!dataset||dataset.selectionId!==values())return;seq++;loading=false;refresh();}
 function styleOptions(panel,index){
  const keys=panel.keys,labels=keys.map(k=>col(k).label),units=keys.map(k=>col(k).unit);
- return {camera:{...camera},mode:v('mode'),plane:v('plane'),scales:panel.scales,labels,units,palette:v('palette'),marker:v('marker'),opacity:cap('opacity',.85,.1,1),size:cap('size',3.8,1,14),line:cap('line',1.3,.3,5),font:cap('font',12,9,24),bins:cap('bins',24,2,80),histAxis:Number(v('histAxis')),renderLimit:cap('renderLimit',12000,100,50000),group:v('group'),weightKey:v('weight'),errorMode:v('errorMode'),axes:on('axes'),grid:on('grid'),points:on('points'),legend:on('legend'),labelsVisible:on('selectedLabel'),connect:on('connect'),adjacent:!on('gaps'),dark:on('dark'),sizeKey:v('sizecol'),sizeDomain:v('sizecol')?C.extent(panel.prep.points.map(p=>C.field(p.row,v('sizecol'))?.v)):null,selected:index===active?selected?.row.id:null,overlayKeys:activeOverlays(),title:labels.join(' / ')+' · '+sourceLabel(),colourLabel:label(panel.colourKey),emptyText:t(23),countLabel:t(21),meanLabel:t(22)};
+ return {margins:{left:cap('marginLeft',58,0,180),right:cap('marginRight',58,0,180),top:cap('marginTop',42,0,180),bottom:cap('marginBottom',44,0,180)},ticks:cap('ticks',4,2,8),wallPlanes:wallPlanes(),colourClasses:classOptions(),pointColourMapping:panel.mapping,camera:{...camera},mode:v('mode'),plane:v('plane'),scales:panel.scales,labels,units,palette:v('palette'),marker:v('marker'),opacity:cap('opacity',.85,.1,1),size:cap('size',3.8,1,14),line:cap('line',1.3,.3,5),font:cap('font',12,9,24),bins:cap('bins',24,2,80),histAxis:Number(v('histAxis')),renderLimit:cap('renderLimit',12000,100,50000),group:v('group'),weightKey:v('weight'),errorMode:v('errorMode'),axes:on('axes'),grid:on('grid'),points:on('points'),legend:on('legend'),labelsVisible:on('selectedLabel'),connect:on('connect'),adjacent:!on('gaps'),dark:on('dark'),sizeKey:v('sizecol'),sizeDomain:v('sizecol')?C.extent(panel.prep.points.map(p=>C.field(p.row,v('sizecol'))?.v)):null,selected:index===active?selected?.row.id:null,overlayKeys:activeOverlays(),title:labels.join(' / ')+' · '+sourceLabel(),colourLabel:label(panel.colourKey),emptyText:t(23),countLabel:t(21),meanLabel:t(22)};
 }
 function rebuildPanels(){
  plotHost.replaceChildren();
@@ -273,6 +330,7 @@ function rebuildPanels(){
   const panel=mk('div',{class:'ns-panel'}),title=mk('div',{class:'ns-panel-title',text:t(65)+' '+(i+1)+' · '+label(p.keys[2])}),canvas=mk('canvas',{width:960,height:560,tabindex:'0','aria-label':t(65)+' '+(i+1)+' '+label(p.keys[2]),'data-studio-canvas':i});
   panel.append(title,canvas,mk('p',{class:'ns-panel-note zg-small','data-studio-note':i}));plotHost.append(panel);
   attachPointer(canvas,i);studioKeyboard?.attach(canvas);
+  if(sidePlanes().length){const grid=mk('div',{class:'ns-side-grid'});for(const plane of sidePlanes()){const box=mk('div',{class:'ns-side-panel'}),cv=mk('canvas',{width:480,height:360,tabindex:'0','data-studio-projection':i+':'+plane,'aria-label':plane.toUpperCase()+' projection'});box.append(mk('strong',{text:plane.toUpperCase()}),cv);grid.append(box);studioKeyboard?.attach(cv);cv.addEventListener('click',e=>selectPick(cv,i,e,cv._scene));}panel.append(grid);}
  });
 }
 function render(){
@@ -280,12 +338,13 @@ function render(){
  host.dataset.studioPhase='render';
  const n=prepared.length;plotHost.classList.toggle('ns-multi',n>1);
  scenes=prepared.map((p,i)=>{
-  const canvas=plotHost.querySelector('[data-studio-canvas="'+i+'"]'),w=Math.max(300,Math.round(canvas.getBoundingClientRect().width)||960),h=Math.max(300,Math.round(w/cap('ratio',1.7,.8,3))),scale=Math.min(2,window.devicePixelRatio||1);
+  const canvas=plotHost.querySelector('[data-studio-canvas="'+i+'"]'),w=Math.max(300,Math.round(canvas.getBoundingClientRect().width)||960),h=Math.max(360,Math.round(w/cap('ratio',1.45,.8,3))),scale=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);canvas.style.aspectRatio=w+' / '+h;
   const scene=R.build(p.prep,styleOptions(p,i),w,h);R.canvas(scene,canvas.getContext('2d'),scale);
   const u=p.prep.points.filter(p=>p.ds.some(d=>d.s===null)).length,e=p.prep.points.filter(p=>p.ds.some(d=>d.estimated||d.sigmaEstimated)).length;
   plotHost.querySelector('[data-studio-note="'+i+'"]').textContent=t(49)+': '+p.prep.points.length+'/'+p.prep.total+' · '+t(50)+': '+u+' · '+t(51)+': '+e+' · excluded '+JSON.stringify(p.prep.excluded)+(p.preCommonCount!=null?' · Common cohort '+p.prep.points.length+' of '+p.preCommonCount+' eligible / '+p.sourceCount+' source rows':'')+' · '+scene.note;
-  canvas.dataset.points=String(p.prep.points.length);canvas.dataset.rendered=String(scene.rendered);canvas.dataset.bins=String(scene.bins.length);canvas.dataset.errorBars=String(scene.errorBars);
+  for(const plane of sidePlanes()){const side=plotHost.querySelector('[data-studio-projection="'+i+':'+plane+'"]');if(!side)continue;const sw=Math.max(300,Math.round(side.getBoundingClientRect().width)||480),sh=Math.max(330,Math.round(sw/1.35));const view=R.build(p.prep,{...styleOptions(p,i),mode:v('projectionStyle'),plane,wallPlanes:[],camera:{...defaults.camera},title:plane.toUpperCase()+' · '+sourceLabel()},sw,sh);side.width=Math.round(sw*scale);side.height=Math.round(sh*scale);side.style.aspectRatio=sw+' / '+sh;R.canvas(view,side.getContext('2d'),scale);side._scene=view;side.dataset.points=String(p.prep.points.length);}
+  canvas.dataset.wallPoints=String(scene.wallPoints);canvas.dataset.omittedLabels=String(scene.omittedLabels);canvas.dataset.points=String(p.prep.points.length);canvas.dataset.rendered=String(scene.rendered);canvas.dataset.bins=String(scene.bins.length);canvas.dataset.errorBars=String(scene.errorBars);
   return scene;
  });
  const p=prepared[active]?.prep,s=scenes[active];
@@ -305,7 +364,7 @@ function showDetail(){
   detail.append(mk('p',{text:Object.entries(selectedBin).map(([k,x])=>k+': '+fmt(x)).join(' · ')}));openCard.disabled=true;
  }else{detail.append(mk('p',{text:words('Select a point or occupied bin.','请选择数据点或非空分箱。')}));openCard.disabled=true;}
 }
-function selectPick(canvas,i,e){const scene=scenes[i];if(!scene)return;const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*scene.width/b.width,y=(e.clientY-b.top)*scene.height/b.height,p=C.nearest(scene.picks,x,y,18);
+function selectPick(canvas,i,e,view=null){const scene=view||scenes[i];if(!scene)return;const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*scene.width/b.width,y=(e.clientY-b.top)*scene.height/b.height,p=C.nearest(scene.picks,x,y,18);
  active=i;set('active',i);selected=p?.point||null;selectedBin=p?.bin||null;showDetail();scheduleRender();}
 function attachPointer(canvas,i){
  let drag=null;
@@ -330,7 +389,7 @@ function exportPanel(format){
  canvas.toBlob(b=>{if(!b)fail(Error('PNG export failed'));else save(b,suffix+'.png');},'image/png');
 }
 function exportBins(){if(dirty||loading)throw Error('No prepared panel');if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}const bins=scenes[active]?.bins;if(!bins?.length)throw Error('Choose a histogram or heatmap');const keys=prepared[active].keys,head=[...new Set(bins.flatMap(b=>Object.keys(b)).filter(k=>!['sum','scaledWeight','weightScale'].includes(k)))],meta=['source','plot_mode','projection','x_column','y_column','z_column','weight_column'];save(new Blob([C.delimited([...meta,...head],bins.map(b=>[sourceLabel(),v('mode'),v('plane'),...keys.map(label),v('weight')?label(v('weight')):'unit weight',...head.map(k=>b[k]??null)]))],{type:'text/csv;charset=utf-8'}),'bins.csv');}
-const settingsKeys=['source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];
+const settingsKeys=['localNZ','nMin','nMax','zMin','zMax','aMin','aMax','stateGate','gate1Key','gate1Kind','gate1Min','gate1Max','gate2Key','gate2Kind','gate2Min','gate2Max','classMethod','classCount','classEdges','classMin','classMax','classSelection','marginLeft','marginRight','marginTop','marginBottom','ticks','projectionStyle',...['xy','xz','yz'].flatMap(k=>['side-'+k,'wall-'+k]),'source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];
 function saveSettings(){
  const pairs=[['schema','nuclear-studio-settings-v1'],['edition',root.dataset.activeEvaluation||'2026'],...settingsKeys.map(k=>[k,control[k].type==='checkbox'?String(on(k)):control[k].type==='number'&&v(k)!==''?C.number(v(k)):v(k)]),...Object.entries(camera).map(([k,x])=>['camera.'+k,x]),['notation',root.dataset.uncertaintyNotation||'plusminus'],['showSigma',root.dataset.uncertaintyVisible||'true']];
  const gate=root.zgGetCoordinateGate?.();if(gate)pairs.push(['nz_gate',JSON.stringify(gate)]);
@@ -348,15 +407,17 @@ async function restoreSettings(text){
   if(!root.zgSetCoordinateGate?.(g.enabled,g))throw Error('Could not restore N/Z gate');
  }
  set('source',src);await changeSource(true);
- for(const k of settingsKeys){if(k==='source'||k==='active'||!map.has(k))continue;const a=control[k],value=map.get(k);if(a.type==='checkbox'){if(['true','false'].includes(value))set(k,value==='true');}else if(a.tagName==='SELECT'){if([...a.options].some(o=>o.value===value))set(k,value);}else if(value===''||C.number(value)!==null)set(k,value);}
+ for(const k of settingsKeys){if(k==='source'||k==='active'||!map.has(k))continue;const a=control[k],value=map.get(k);if(a.type==='checkbox'){if(['true','false'].includes(value))set(k,value==='true');}else if(a.tagName==='SELECT'){if([...a.options].some(o=>o.value===value))set(k,value);}else if(k==='classEdges'&&value.length<=256)set(k,value);else if(value===''||C.number(value)!==null)set(k,value);}
  const raw=Object.fromEntries(['az','el','zoom','panX','panY'].map(k=>[k,C.number(map.get('camera.'+k))]));camera=C.validatedSettings({camera:raw},[]).camera;syncCamera();
- root.zgSetUncertaintyDisplay?.(map.get('showSigma')!=='false',map.get('notation')==='parentheses'?'parentheses':'plusminus');await refresh();const i=Number(map.get('active'));if(Number.isInteger(i)&&i>=0&&i<prepared.length){active=i;set('active',i);}
+ root.zgSetUncertaintyDisplay?.(map.get('showSigma')!=='false',map.get('notation')==='parentheses'?'parentheses':'plusminus');await refresh();if(map.has('classSelection')&&[...control.classSelection.options].some(o=>o.value===map.get('classSelection'))){set('classSelection',map.get('classSelection'));await refresh();}const i=Number(map.get('active'));if(Number.isInteger(i)&&i>=0&&i<prepared.length){active=i;set('active',i);}
  if(map.has('selected_point')){try{const id=JSON.parse(map.get('selected_point')),hits=prepared[active]?.prep.points.filter(p=>['id','source','state','Z','N','A'].every(k=>p.row[k]===id[k]))||[];if(hits.length===1)selected=hits[0];}catch(_){/* Invalid or absent original identity: do not substitute a different record. */}}
  showDetail();scheduleRender();
 }
 control.source.onchange=()=>changeSource(true);
-for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
-for(const k of ['mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio'])control[k].onchange=scheduleRender;
+for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','localNZ','nMin','nMax','zMin','zMax','aMin','aMax','stateGate','gate1Key','gate1Kind','gate1Min','gate1Max','gate2Key','gate2Kind','gate2Min','gate2Max','classSelection',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
+for(const k of ['classMethod','classCount','classEdges','classMin','classMax'])control[k].onchange=()=>{set('classSelection','all');requestRefresh();};
+for(const k of ['xy','xz','yz']){control['side-'+k].onchange=()=>{rebuildPanels();scheduleRender();};control['wall-'+k].onchange=scheduleRender;}
+for(const k of ['mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio','marginLeft','marginRight','marginTop','marginBottom','ticks','projectionStyle'])control[k].onchange=scheduleRender;
 control.mode.onchange=()=>{if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');scheduleRender();};
 control.active.onchange=()=>{active=Number(v('active'))||0;selected=null;selectedBin=null;showDetail();scheduleRender();};
 for(const k of ['az','el','zoom'])control[k].oninput=()=>{camera={...camera,az:cap('az',38,-180,180),el:cap('el',26,-85,85),zoom:cap('zoom',1,.25,5)};scheduleRender();};
