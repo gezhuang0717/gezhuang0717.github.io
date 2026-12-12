@@ -349,7 +349,7 @@ const scientificNote=mk('p',{class:'zg-small','data-studio-scientific-note':'',t
 let scientificPresets=[],scientificBusy=false,scientificJob=null;
 async function scientificCatalogue(){
  if(scientificJob)return scientificJob;
- scientificJob=(async()=>{const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');const url=new URL('scientific-presets.json',new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');const response=await fetch(url);if(!response.ok)throw Error('Scientific examples HTTP '+response.status);const data=await response.json();if(data.schema!=='studio-scientific-examples-v1'||!Array.isArray(data.presets)||data.presets.some(p=>!p.id||!p.file||!p.target||!/^[-A-Za-z0-9_]+\.csv$/.test(p.file)))throw Error('Invalid scientific example catalogue');scientificPresets=data.presets;opts(scientificControl,[['',localized('Empty (Default)')],...scientificPresets.map(p=>[p.id,lang==='zh'?p.zh:p.label])],scientificControl.value||'');return scientificPresets;})().catch(e=>{scientificJob=null;console.warn('Optional scientific examples:',e);return [];});return scientificJob;
+ scientificJob=(async()=>{const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');const url=new URL('scientific-presets.json',new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');const response=await fetch(url);if(!response.ok)throw Error('Scientific examples HTTP '+response.status);const data=await response.json();if(data.schema!=='studio-scientific-examples-v1'||!Array.isArray(data.presets)||data.presets.some(p=>!p.id||!p.file||!p.target||!/^[-A-Za-z0-9_]+\.csv$/.test(p.file)))throw Error('Invalid scientific example catalogue');scientificPresets=data.presets;opts(scientificControl,[['',localized('Empty (Default)')],...scientificPresets.map(p=>[p.id,p.labels?.[lang]||(lang==='zh'?p.zh:p.label)])],scientificControl.value||'');return scientificPresets;})().catch(e=>{scientificJob=null;console.warn('Optional scientific examples:',e);return [];});return scientificJob;
 }
 async function applyScientificExample(){
  const id=scientificControl.value;if(!id)return; // Empty is strictly a no-op.
@@ -362,7 +362,7 @@ async function applyScientificExample(){
   if(p.composite){enableComposite();set('sideMode',p.mode==='scatter'?'scatter':'heat-value');set('sharedLegend',true);}else{set('sideMode','scatter');for(const q of projectionIds)set('side-'+q,true);}
   await refresh();
   const hits=prepared[0]?.prep.points.filter(q=>q.row.label===p.target)||[];
-  scientificNote.textContent=p.note+(root.zgGetCoordinateGate?.()?.enabled?' · Existing shared N/Z gate remains active.':'')+(hits.length?' · '+p.target+': '+formatD(hits[0].ds[2])+' '+p.unit:' · Target outside current cohort or unavailable.');
+  scientificNote.textContent=(p.notes?.[lang]||p.note)+(root.zgGetCoordinateGate?.()?.enabled?' · Existing shared N/Z gate remains active.':'')+(hits.length?' · '+p.target+': '+formatD(hits[0].ds[2])+' '+p.unit:' · Target outside current cohort or unavailable.');
   host.dataset.studioScientificExample=id;host.dataset.studioScientificTarget=String(hits.length);scheduleRender();
  }finally{scientificBusy=false;scientificControl.disabled=false;}
 }
@@ -677,7 +677,7 @@ async function loadExample(id){
    }
   }catch(e){note+=' · Reference comparison unavailable.';}
  }
- return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:p.filename.includes('E2plus')?'E(2₁⁺)':({'AME2026_S2n_scientific_example.csv':'S₂ₙ','NUBASE2026_first_long_lived_isomer.csv':'First eligible isomer Eₓ','LiveChart_ground_state_magnetic_moment.csv':'Magnetic moment μ','LiveChart_ground_state_charge_radius.csv':'RMS charge radius'})[p.filename]||p.label.replace(/^NuDat 3 · /,'')};
+ return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:p.filename.includes('E2plus')?'E(2₁⁺)':({'UserScenario_100Sn_S2n.csv':'S₂ₙ · user-defined scenario (not measured)','UserScenario_94mAg_Ex.csv':'Eₓ · user-defined scenario (not measured)','AME2026_S2n_scientific_example.csv':'S₂ₙ','NUBASE2026_first_long_lived_isomer.csv':'First eligible isomer Eₓ','LiveChart_ground_state_magnetic_moment.csv':'Magnetic moment μ','LiveChart_ground_state_charge_radius.csv':'RMS charge radius'})[p.filename]||p.label.replace(/^NuDat 3 · /,'')};
 }
 
 const comparisonSpec={
@@ -827,6 +827,7 @@ function showDetail(){
  if(selected){
   detail.append(mk('p',{text:selected.row.label+(selected.row.state?' ['+selected.row.state+']':'')+' · '+selected.row.source+(selected.row.reference?' · '+selected.row.reference:'')}));
   if(selected.row.publication_status)detail.append(mk('p',{text:selected.row.publication_status==='provisional_compilation'?words('Provisional compilation; consult the cited publication.','暂定汇编值；请查阅原文。'):words('Published table','已发表表格')}));
+  if(selected.row.sourceKind?.startsWith('User-defined hypothetical'))detail.append(mk('p',{text:words('User-defined hypothetical input — not a measurement; original evaluation unchanged.','用户假设输入，非实测；原始评价值保持不变。')}));
   if(selected.row.assignment_status)detail.append(mk('p',{text:words('State assignment: ','核态归属：')+selected.row.assignment_status}));
   const p=prepared[active];if(p){const d=plotViewData(p,selectedView);const hit=d.prep.points.find(q=>q.row===selected.row)||selected;for(let i=0;i<3;i++){const value=hit.ds[i];detail.append(mk('p',{text:d.labels[i]+(d.units[i]?' ('+d.units[i]+')':'')+': '+formatD(value)+(value?.basis?' · '+value.basis:'')}));}}
   openCard.disabled=!Number.isInteger(selected.row.Z)||!Number.isInteger(selected.row.N);
@@ -1009,7 +1010,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!prepared.length&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-host.dataset.studioVersion='20261212-r11.6-scientific-examples';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+host.dataset.studioVersion='20261212-r11.7-user-scenarios';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}

@@ -562,7 +562,7 @@ with sync_playwright() as pw:
             # R11.6: optional scientific selector, verified target values and no-op empty option.
             page.wait_for_function("()=>document.querySelector('[data-studio=scientificExample]').options.length>=14",timeout=60000)
             scientific=json.loads((Path(__file__).resolve().parents[1]/"static/data/examples/nudat3/scientific-presets.json").read_text(encoding="utf-8"))["presets"]
-            for preset in scientific[:5]:
+            for preset in scientific[:5]+[p for p in scientific if p.get("scenario")]:
                 old=revision(studio);loc("scientificExample").select_option(preset["id"])
                 ready(page,source="example:"+preset["file"],mode=preset["mode"],plane="3d",after=old)
                 page.wait_for_function("(id)=>document.querySelector('[data-nc-studio]').dataset.studioScientificExample===id && document.querySelector('[data-nc-studio]').dataset.studioScientificTarget==='1'",arg=preset["id"],timeout=60000)
@@ -571,12 +571,16 @@ with sync_playwright() as pw:
                 assert len(found)==1 and abs(float(found[0]["z_value"])-preset["expected"][0])<1e-7 and abs(float(found[0]["z_sigma"])-preset["expected"][1])<1e-7,(preset,found)
                 if preset.get("flags"):
                     assert found[0]["z_value_extrapolated"]==str(preset["flags"][0]).lower()
+                if preset.get("scenario"):
+                    assert found[0]["source_kind"]=="User-defined hypothetical (not a measurement)"
+                    assert found[0]["state"]==preset["scenario"]["state"]
+                    assert found[0]["z_sigma_extrapolated"]=="false"
                 if width>=850:main_canvas.screenshot(path=str(evdir/(stem+"_science_"+preset["id"]+".png")),animations="disabled")
                 before=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
                 rev=revision(studio);loc("scientificExample").select_option("")
                 after_settings=studio.evaluate("(e)=>Object.fromEntries([...e.querySelectorAll('[data-studio]')].filter(x=>x.type!=='file'&&x.dataset.studio!=='scientificExample').map(x=>[x.dataset.studio,x.type==='checkbox'?x.checked:x.value]))")
                 assert before==after_settings and revision(studio)==rev
-            print("PASS R11.6 five scientific examples, source values and empty no-op",path,width,flush=True)
+            print("PASS R11.7 five scientific examples plus two user scenarios, source values and empty no-op",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)

@@ -413,6 +413,124 @@
         0.0030863868036651847
       ],
       "note": "NuDat deformation snapshot; preserve sign and original units."
+    },
+    {
+      "id": "sn100_s2n_user",
+      "label": "¹⁰⁰Sn · S₂ₙ · user-defined scenario (not measured)",
+      "zh": "¹⁰⁰Sn · S₂ₙ · 用户假设值（非实测）",
+      "file": "UserScenario_100Sn_S2n.csv",
+      "target": "100Sn",
+      "observable": "S₂ₙ",
+      "unit": "keV",
+      "N": [
+        40,
+        72
+      ],
+      "Z": [
+        40,
+        56
+      ],
+      "parity": "ee",
+      "mode": "hist3d",
+      "palette": "viridis",
+      "composite": true,
+      "magic": true,
+      "expected": [
+        32100,
+        32
+      ],
+      "flags": [
+        false,
+        false
+      ],
+      "note": "User-defined hypothetical input: 32291# ± 557# → 32100 ± 32 keV; Δ = -191 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment.",
+      "labels": {
+        "en": "¹⁰⁰Sn · S₂ₙ · user-defined scenario (not measured)",
+        "zh": "¹⁰⁰Sn · S₂ₙ · 用户假设值（非实测）",
+        "fi": "¹⁰⁰Sn · S₂ₙ · käyttäjän skenaario (ei mitattu)",
+        "de": "¹⁰⁰Sn · S₂ₙ · Nutzerszenario (nicht gemessen)",
+        "ja": "¹⁰⁰Sn · S₂ₙ · ユーザー仮定値（未測定）",
+        "fr": "¹⁰⁰Sn · S₂ₙ · scénario utilisateur (non mesuré)"
+      },
+      "notes": {
+        "en": "User-defined hypothetical input: 32291# ± 557# → 32100 ± 32 keV; Δ = -191 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment.",
+        "zh": "用户假设输入：32291# ± 557# → 32100 ± 32 keV；差值 -191 keV。非实测，未修改 AME/NUBASE；相邻评价值与原始 # 标志保留，不调整质量。",
+        "fi": "Hypoteesi: 32291# ± 557# → 32100 ± 32 keV. Ei mittaus eikä AME/NUBASE-päivitys.",
+        "de": "Hypothese: 32291# ± 557# → 32100 ± 32 keV. Keine Messung oder AME/NUBASE-Änderung.",
+        "ja": "仮定値：32291# ± 557# → 32100 ± 32 keV。測定値・AME/NUBASE 更新ではない。",
+        "fr": "Hypothèse : 32291# ± 557# → 32100 ± 32 keV. Ni mesure ni mise à jour AME/NUBASE."
+      },
+      "scenario": {
+        "base_id": "sn100_s2n",
+        "baseline": [
+          32291,
+          557
+        ],
+        "state": "g",
+        "baseline_url": "https://github.com/gezhuang0717/gezhuang0717.github.io/blob/67e152400ffacdd7429be7012f3161a629f791db/tools/data/ame2026/rct1.mas26#L1205",
+        "baseline_label": "AME2026 rct1.mas26 line 1205",
+        "input_date": "2026-12-12",
+        "kind": "user_defined_hypothetical"
+      }
+    },
+    {
+      "id": "ag94_isomer_user",
+      "label": "⁹⁴ᵐAg · Eₓ · user-defined scenario (not measured)",
+      "zh": "⁹⁴ᵐAg · Eₓ · 用户假设值（非实测）",
+      "file": "UserScenario_94mAg_Ex.csv",
+      "target": "94Ag",
+      "observable": "First eligible isomer Eₓ",
+      "unit": "keV",
+      "N": [
+        35,
+        65
+      ],
+      "Z": [
+        38,
+        56
+      ],
+      "parity": "all",
+      "mode": "hist3d",
+      "palette": "plasma",
+      "composite": true,
+      "magic": true,
+      "expected": [
+        950,
+        45
+      ],
+      "flags": [
+        false,
+        false
+      ],
+      "note": "User-defined hypothetical input: 1350# ± 400# → 950 ± 45 keV; Δ = -400 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment. Source state m/index 1, tentative (7+), T1/2 = 484(5) ms; state identity unchanged.",
+      "labels": {
+        "en": "⁹⁴ᵐAg · Eₓ · user-defined scenario (not measured)",
+        "zh": "⁹⁴ᵐAg · Eₓ · 用户假设值（非实测）",
+        "fi": "⁹⁴ᵐAg · Eₓ · käyttäjän skenaario (ei mitattu)",
+        "de": "⁹⁴ᵐAg · Eₓ · Nutzerszenario (nicht gemessen)",
+        "ja": "⁹⁴ᵐAg · Eₓ · ユーザー仮定値（未測定）",
+        "fr": "⁹⁴ᵐAg · Eₓ · scénario utilisateur (non mesuré)"
+      },
+      "notes": {
+        "en": "User-defined hypothetical input: 1350# ± 400# → 950 ± 45 keV; Δ = -400 keV. Not a measurement or AME/NUBASE update. Neighboring evaluated records unchanged. Baseline columns retain raw flags. No mass adjustment. Source state m/index 1, tentative (7+), T1/2 = 484(5) ms; state identity unchanged.",
+        "zh": "用户假设输入：1350# ± 400# → 950 ± 45 keV；差值 -400 keV。非实测，未修改 AME/NUBASE；相邻评价值与原始 # 标志保留，不调整质量。 保留 m/索引 1、暂定 (7+) 与半衰期 484(5) ms。",
+        "fi": "Hypoteesi: 1350# ± 400# → 950 ± 45 keV. Ei mittaus eikä AME/NUBASE-päivitys.",
+        "de": "Hypothese: 1350# ± 400# → 950 ± 45 keV. Keine Messung oder AME/NUBASE-Änderung.",
+        "ja": "仮定値：1350# ± 400# → 950 ± 45 keV。測定値・AME/NUBASE 更新ではない。",
+        "fr": "Hypothèse : 1350# ± 400# → 950 ± 45 keV. Ni mesure ni mise à jour AME/NUBASE."
+      },
+      "scenario": {
+        "base_id": "ag94_isomer",
+        "baseline": [
+          1350,
+          400
+        ],
+        "state": "m",
+        "baseline_url": "https://github.com/gezhuang0717/gezhuang0717.github.io/blob/67e152400ffacdd7429be7012f3161a629f791db/tools/data/ame2026/nubase.mas26#L1632",
+        "baseline_label": "NUBASE2026 nubase.mas26 line 1632",
+        "input_date": "2026-12-12",
+        "kind": "user_defined_hypothetical"
+      }
     }
   ]
 }
