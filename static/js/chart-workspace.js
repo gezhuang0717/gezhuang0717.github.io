@@ -116,7 +116,8 @@ function touchKeys(container,commands,dispatch,options={}){
   canvas.addEventListener('pointermove',e=>{if(start&&start.id===e.pointerId&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){start=null;last=null;}});
   canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);start=null;last=null;});
   canvas.addEventListener('lostpointercapture',e=>{pointers.delete(e.pointerId);if(start?.id===e.pointerId)start=null;});
-  canvas.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(e.pointerType==='mouse'||!start||start.id!==e.pointerId||multi||e.timeStamp-start.time>300){start=null;last=null;return;}const now={x:e.clientX,y:e.clientY,time:e.timeStamp,type:e.pointerType};start=null;if(flag.checked&&tapPair(last,now)){last=null;openedAt=e.timeStamp;open();}else last=now;});
+  canvas.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(e.pointerType==='mouse'||!start||start.id!==e.pointerId||multi||e.timeStamp-start.time>300){start=null;last=null;return;}const now={x:e.clientX,y:e.clientY,time:e.timeStamp,type:e.pointerType};start=null;if(flag.checked&&tapPair(last,now)){last=null;openedAt=e.timeStamp;if(e.cancelable)e.preventDefault();open();}else last=now;});
+  canvas.addEventListener('click',e=>{if(e.timeStamp-openedAt>=0&&e.timeStamp-openedAt<500){e.preventDefault();e.stopImmediatePropagation();if(doc.activeElement!==field)field.focus({preventScroll:true});}},true);
   // Retain mouse double-click fit; suppress only the synthetic touch double-click after opening.
   canvas.addEventListener('dblclick',e=>{if(e.timeStamp-openedAt>=0&&e.timeStamp-openedAt<500){e.preventDefault();e.stopImmediatePropagation();}},true);
  }

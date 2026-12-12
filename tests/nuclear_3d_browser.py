@@ -75,7 +75,7 @@ def receipt(page, action):
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
     for path,width in [("lab/",1200),("zh-hans/lab/",390),("CoN_PT/",850)]:
-        context=browser.new_context(viewport={"width":width,"height":920},accept_downloads=True,service_workers="block")
+        context=browser.new_context(viewport={"width":width,"height":920},has_touch=True,accept_downloads=True,service_workers="block")
         if args.built:context.route("**/*",serve)
         page=context.new_page();errors=[]
         page.on("pageerror",lambda e:(errors.append(str(e)),print('STUDIO PAGEERROR',str(e),flush=True)))
@@ -109,6 +109,58 @@ with sync_playwright() as pw:
                 if loc(name).input_value()!=value:
                     loc(name).select_option(value);ready(page,3,source="local",after=old)
                 else:ready(page,3,source="local")
+
+            # Mobile shortcuts work without a hardware keyboard. A real Chromium touch
+            # sequence tests focus, not the physical iOS software-keyboard implementation.
+            hot=studio.locator(".zg-touch-keys")
+            assert hot.count()==1
+            canvas3=studio.locator("canvas[data-studio-canvas]").first
+            for _ in range(3):
+                hot.locator("[data-touch-keys=open]").click()
+                key_input=hot.locator("[data-touch-keys=input]")
+                assert key_input.evaluate("(e)=>document.activeElement===e")
+                old=revision(studio);key_input.fill("p")
+                ready(page,3,plane="xy",after=old)
+                old=revision(studio);loc("plane").select_option("3d");ready(page,3,plane="3d",after=old)
+                hot.locator("[data-touch-keys=close]").click()
+                assert not key_input.is_visible()
+                canvas3.scroll_into_view_if_needed()
+                rect=canvas3.bounding_box()
+                x=rect["x"]+min(18,rect["width"]/3);y=rect["y"]+min(18,rect["height"]/3)
+                page.touchscreen.tap(x,y);page.touchscreen.tap(x,y)
+                key_input.wait_for(state="visible",timeout=5000)
+                assert key_input.evaluate("(e)=>document.activeElement===e")
+                hot.locator("[data-touch-keys=close]").click()
+            print("PASS touch keyboard opening, three real double taps and typed shortcuts",path,width,flush=True)
+            # Class selection and independent uncertainty gates preserve zero and
+            # unknown uncertainty semantics. Restore the complete cohort before exports.
+            loc("classMethod").evaluate("(e)=>e.closest('details').open=true")
+            old=revision(studio);loc("classMethod").select_option("manual");ready(page,3,after=old)
+            old=revision(studio);loc("classEdges").fill("0, 3");loc("classEdges").press("Tab");ready(page,3,after=old)
+            old=revision(studio);loc("classSelection").select_option("0");ready(page,1,after=old)
+            old=revision(studio);loc("classSelection").select_option("all");ready(page,3,after=old)
+            old=revision(studio);action("reset-classes").click();ready(page,3,after=old)
+            loc("gate1Key").evaluate("(e)=>e.closest('details').open=true")
+            old=revision(studio);loc("gate1Key").select_option("c2");ready(page,3,after=old)
+            old=revision(studio);loc("gate1Kind").select_option("sigma");ready(page,3,after=old)
+            old=revision(studio);loc("gate1Max").fill("0.2");loc("gate1Max").press("Tab");ready(page,2,after=old)
+            old=revision(studio);action("reset-extended").click();ready(page,3,after=old)
+            # Three wall projections and separate 2D panels must not duplicate records.
+            loc("wall-xy").evaluate("(e)=>e.closest('details').open=true")
+            old=revision(studio);action("all-walls").click();ready(page,3,plane="3d",after=old)
+            assert int(canvas3.get_attribute("data-wall-points"))==9
+            old=revision(studio);action("all-projections").click();ready(page,3,after=old)
+            assert studio.locator("canvas[data-studio-projection]").count()==3
+            assert studio.locator("canvas[data-studio-projection]").evaluate_all("(a)=>a.every(e=>e.dataset.points==='3')")
+            assert b"<svg" in receipt(page,action("projection-svg"))
+            assert receipt(page,action("projection-png")).startswith(b"\x89PNG\r\n\x1a\n")
+            old=revision(studio);action("clear-projections").click();ready(page,3,after=old)
+            assert studio.locator("canvas[data-studio-projection]").count()==0
+            loc("marginLeft").evaluate("(e)=>e.closest('details').open=true")
+            old=revision(studio);action("roomy").click();ready(page,3,after=old)
+            assert float(loc("ratio").input_value())==1.35
+            print("PASS independent sigma gate, colour classes, three wall and side projections, roomy figures and composite export",path,width,flush=True)
+
             loc("bins").fill("2");loc("bins").press("Tab")
             loc("mode").select_option("heat-weighted");loc("plane").select_option("xy")
             ready(page,3,mode="heat-weighted",plane="xy")
@@ -260,6 +312,24 @@ with sync_playwright() as pw:
             root.locator("[data-nc=mine-clear]").click()
             assert not gate.is_checked()
             print("PASS N/Z gate, three background/drip cycles, invariant exports and unlisted lattice",path,flush=True)
+
+            # Verify published examples and independent popup from the exact selected source.
+            loc("recipe").evaluate("(e)=>e.closest('details').open=true")
+            old=revision(studio);loc("recipe").select_option("ag");action("apply-recipe").click()
+            ready(page,4,source="example:JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv",after=old)
+            rows=list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))
+            assert len(rows)==4 and any(r["state"]=="m" for r in rows),rows
+            assert set(r["z_unit"] for r in rows)=={"keV"}
+            with context.expect_page(timeout=30000) as opened:action("popup").click()
+            child=opened.value
+            try:
+                child.wait_for_load_state("domcontentloaded",timeout=90000)
+                ready(child,4,source="example:JYFLTRAP_Ag95_96_96m_97_mass_excess_2024.csv")
+                assert "workspace=studio" in child.url and "local_table" not in child.url
+                assert child.locator("[data-nc-studio]").evaluate("(e)=>e.open")
+            finally:child.close()
+            print("PASS JYFLTRAP Ag example, state identity, keV units and independent popup",path,width,flush=True)
+
             assert not errors,errors
             assert studio.evaluate("(e)=>e.scrollWidth<=e.clientWidth+4"),"Studio horizontal overflow"
             print("PASS Studio browser case",path,width,"3 reversible format cycles, weighted bins, multi-panel cohort, exports and restored local session",flush=True)

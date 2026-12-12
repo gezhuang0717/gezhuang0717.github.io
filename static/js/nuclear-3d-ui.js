@@ -187,6 +187,8 @@ const exportBar=section(t(40),true);
 const formats=['csv','txt','xlsx','png','svg','pdf'];
 for(const f of formats)button(f,'↓ '+f.toUpperCase(),exportBar,()=>exportPanel(f));
 button('bins-csv',t(52),exportBar,()=>exportBins());
+button('projection-svg','↓ 3D + 2D SVG',exportBar,()=>exportProjectionSheet('svg'));
+button('projection-png','↓ 3D + 2D PNG',exportBar,()=>exportProjectionSheet('png'));
 button('save-settings',t(38),exportBar,()=>saveSettings());
 const settingsFile=mk('input',{type:'file',accept:'.txt,.tsv','data-studio':'settings-file','aria-label':t(39)});exportBar.append(settingsFile);
 button('load-settings',t(39),exportBar,()=>settingsFile.click());
@@ -422,6 +424,21 @@ function exportPanel(format){
  const canvas=document.createElement('canvas'),scale=w/scene.width;canvas.width=Math.round(scene.width*scale);canvas.height=Math.round(scene.height*scale);R.canvas(scene,canvas.getContext('2d'),scale);
  if(format==='pdf'){window.zgExport.pdf(canvas,'nuclide-studio-'+suffix);return;}
  canvas.toBlob(b=>{if(!b)fail(Error('PNG export failed'));else save(b,suffix+'.png');},'image/png');
+}
+function exportProjectionSheet(format){
+ if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}
+ const scene=scenes[active];if(!scene||dirty||loading)throw Error('No prepared panel');
+ const views=[scene,...sidePlanes().map(k=>plotHost.querySelector('[data-studio-projection="'+active+':'+k+'"]')?._scene).filter(Boolean)];
+ const width=Math.max(...views.map(s=>s.width)),heights=views.map(s=>Math.round(s.height*width/s.width)),height=heights.reduce((a,b)=>a+b,0)+12*(views.length-1);
+ let y=0;
+ if(format==='svg'){
+  const groups=views.map((s,i)=>{const a='<g transform="translate(0 '+y+') scale('+width/s.width+')">'+R.svg(s).replace(/^.*?<svg[^>]*>/s,'').replace(/<\/svg>$/,'')+'</g>';y+=heights[i]+12;return a;});
+  save(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+groups.join('')+'</svg>'],{type:'image/svg+xml;charset=utf-8'}),'projection-sheet.svg');return;
+ }
+ const scale=Math.min(cap('width',2400,600,6000)/width,8192/height,Math.sqrt(24000000/(width*height)));
+ const out=mk('canvas');out.width=Math.max(1,Math.round(width*scale));out.height=Math.max(1,Math.round(height*scale));const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);
+ for(const [i,s] of views.entries()){const cv=mk('canvas');cv.width=out.width;cv.height=Math.max(1,Math.round(heights[i]*scale));R.canvas(s,cv.getContext('2d'),out.width/s.width);ctx.drawImage(cv,0,Math.round(y*scale));y+=heights[i]+12;}
+ out.toBlob(blob=>{if(blob)save(blob,'projection-sheet.png');else fail(Error('PNG encoding failed'));},'image/png');
 }
 function exportBins(){if(dirty||loading)throw Error('No prepared panel');if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}const bins=scenes[active]?.bins;if(!bins?.length)throw Error('Choose a histogram or heatmap');const keys=prepared[active].keys,head=[...new Set(bins.flatMap(b=>Object.keys(b)).filter(k=>!['sum','scaledWeight','weightScale'].includes(k)))],meta=['source','plot_mode','projection','x_column','y_column','z_column','weight_column'];save(new Blob([C.delimited([...meta,...head],bins.map(b=>[sourceLabel(),v('mode'),v('plane'),...keys.map(label),v('weight')?label(v('weight')):'unit weight',...head.map(k=>b[k]??null)]))],{type:'text/csv;charset=utf-8'}),'bins.csv');}
 const settingsKeys=['localNZ','nMin','nMax','zMin','zMax','aMin','aMax','stateGate','gate1Key','gate1Kind','gate1Min','gate1Max','gate2Key','gate2Kind','gate2Min','gate2Max','classMethod','classCount','classEdges','classMin','classMax','classSelection','marginLeft','marginRight','marginTop','marginBottom','ticks','projectionStyle',...['xy','xz','yz'].flatMap(k=>['side-'+k,'wall-'+k]),'source','x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3','active','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','template','width','ratio',...overlayKeys.map(x=>'ov-'+x[0])];

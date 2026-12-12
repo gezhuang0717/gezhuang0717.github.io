@@ -60,13 +60,13 @@ function build(prep,opt={},width=960,height=560){
  if(mode==='hist1d'||mode.startsWith('heat-')){
   const x0=frame.x0,y0=frame.y1,x1=frame.x1,y1=frame.y0;
   if(mode==='hist1d'){
-   const bins=C.bins1D(pt,domains[histAxis],binN,histAxis),max=Math.max(1,...bins.map(b=>b.count));
+   const bins=C.bins1D(pt,domains[histAxis],binN,histAxis),max=Math.max(1,...bins.map(b=>b.count)),mapping=colourMap(bins.map(b=>b.count),[0,max]);
    r.bins=bins.map(b=>({...b,loRaw:C.inverse(b.lo,scales[histAxis]),hiRaw:C.inverse(b.hi,scales[histAxis])}));
    const px=x=>x0+C.normalize(x,domains[histAxis])*(x1-x0),py=n=>y0-n/max*(y0-y1);
-   bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi);rect(a+.5,py(b.count),Math.max(0,bb-a-1),y0-py(b.count),C.color(b.count,[0,max],style.palette));if(b.count)r.picks.push({x:(a+bb)/2,y:py(b.count),bin:r.bins[i]});});
+   bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi);rect(a+.5,py(b.count),Math.max(0,bb-a-1),y0-py(b.count),C.mappedColor(b.count,mapping,style.palette));if(b.count)r.picks.push({x:(a+bb)/2,y:py(b.count),bin:r.bins[i]});});
    for(let i=0;i<=4;i++){const x=domains[histAxis][0]+i*(domains[histAxis][1]-domains[histAxis][0])/4;text(px(x),y0+19,fmt(C.inverse(x,scales[histAxis])));const n=max*i/4;line([x0,py(n)],[x1,py(n)],grid,1,.55);text(x0-8,py(n)+4,fmt(n),'right');}
    line([x0,y0],[x1,y0],ink);line([x0,y0],[x0,y1],ink);text((x0+x1)/2,y0+42,unitLabel(histAxis));text(x0-8,y1-10,opt.countLabel||'Count','left');
-   r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows';return r;
+   legend(mapping.domain,opt.countLabel||'Count',mapping);r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows';return r;
   }
   const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),d0=domains[i],d1=domains[j],bins=C.bins2D(pt,domains,binN,binN,[i,j],opt.weightKey||''),metric=({'heat-weighted':'weightedMean','heat-mean':'mean','heat-median':'median','heat-min':'min','heat-max':'max','heat-std':'std'})[mode]||'count',cd=C.extent(bins.map(b=>b[metric]));
   r.bins=bins.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
@@ -91,13 +91,13 @@ function build(prep,opt={},width=960,height=560){
   }
  }
  if(histogram){
-  const cd=[0,maxCount],faces=[];r.bins=hb.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[0]),x1Raw:C.inverse(b.x1,scales[0]),y0Raw:C.inverse(b.y0,scales[1]),y1Raw:C.inverse(b.y1,scales[1])}));
+  const cd=[0,maxCount],mapping=colourMap(hb.map(b=>b.count),cd),faces=[];r.bins=hb.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[0]),x1Raw:C.inverse(b.x1,scales[0]),y0Raw:C.inverse(b.y0,scales[1]),y1Raw:C.inverse(b.y1,scales[1])}));
   for(const [i,b] of hb.entries()){
-   const x0=b.x0,x1=b.x1,y0=b.y0,y1=b.y1,z0=0,z1=b.count,vertices=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]].map(P),clr=C.color(b.count,cd,style.palette);
+   const x0=b.x0,x1=b.x1,y0=b.y0,y1=b.y1,z0=0,z1=b.count,vertices=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]].map(P),clr=C.mappedColor(b.count,mapping,style.palette);
    for(const f of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]])faces.push({points:f.map(i=>coords(vertices[i])),depth:mean(f.map(i=>vertices[i].depth)),fill:clr,opacity:f[0]===4?.96:.63});
    r.picks.push({...P([(x0+x1)/2,(y0+y1)/2,z1]),bin:r.bins[i]});
   }
-  faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,bg,.55,f.opacity));legend(cd,opt.countLabel||'Count');r.rendered=hb.length;r.note='3D histogram: vertical axis is count, not the selected Z observable';return r;
+  faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,bg,.55,f.opacity));legend(mapping.domain,opt.countLabel||'Count',mapping);r.rendered=hb.length;r.note='3D histogram: vertical axis is count, not the selected Z observable';return r;
  }
  let points=pt,limit=Math.max(1,Math.floor(opt.renderLimit||pt.length));if(pt.length>limit){const stride=pt.length/limit;points=Array.from({length:limit},(_,i)=>pt[Math.floor(i*stride)]);r.note='Deterministic display sample; exports include every filtered point';}
  const mapping=opt.pointColourMapping||colourMap(pt.map(p=>p.colour),prep.colourDomain);
