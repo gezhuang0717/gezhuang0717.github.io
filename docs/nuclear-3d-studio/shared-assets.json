@@ -1,12 +1,12 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "c2ba284e38fa0a8e67c9575bb93cc967d544ddf4",
-  "release": "20261213-r13.2-visual-readability-followup",
+  "canonical_source_commit": "82de737bc045a9ad561bece27127dc445627aa82",
+  "release": "20261213-r13.2-webkit-compatibility",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
-    "static/js/nuclide-chart.js": "626357680a2d0c33ca00d10ca622d59078065304",
+    "static/js/nuclide-chart.js": "d438c5946b1e51bd31d0fe30471c7620edcf7f8e",
     "static/js/ame-display-precision.js": "f0e17c7dc4287be241fd38380f5670cefc0c804e",
     "static/js/chart-workspace.js": "21f418722121e47532e005ee851df5c917d47a78",
     "static/js/chain-plot.js": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
@@ -14,7 +14,7 @@
     "static/js/chart-typed-data.js": "3a87cfd110d1f5b15c862021793e1ae8f74f5774",
     "static/js/nuclear-3d-core.js": "2ff4d8672a59af58e1d5dbfb4ce28254b32003dc",
     "static/js/nuclear-3d-render.js": "9289ebcdd0312232642278a6f8335649855bc1cd",
-    "static/js/nuclear-3d-ui.js": "4979df7739d91a930c2e82462b0bd86a91f52ece",
+    "static/js/nuclear-3d-ui.js": "94507d5fe4df6b654288aa30ce6c234d54bf5106",
     "static/css/nuclear-3d-studio.css": "391a03299de5e6f5a7b4c19ba840dcf86124febe",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -265,10 +265,11 @@
     "docs/nuclear-3d-studio/R132_FINAL_INTERACTION_RECHECK.json": "f98bdcfa86cba5e654e37f9ab6ad207d4b28e26b",
     "static/js/chart-user-data.js": "625b141988b082fed06b2226196933714c2cd51d",
     "docs/nuclear-3d-studio/R132_PAIRING_COLUMN_IDENTITY_EN_ZH.md": "3cacae945cb7feae7e74959b2f7518fa21453126",
-    "tests/nuclear_3d_action_browser.py": "90b02fbdf2960ffebdfb72a0b6dd7791919110e7",
-    "tests/nuclear_3d_five_pass.test.cjs": "f978d2f336c175ea0a12cd95e743a8b122a168f5",
+    "tests/nuclear_3d_action_browser.py": "adb5946a300b97bbc76a8f0305ea690367d71aa8",
+    "tests/nuclear_3d_five_pass.test.cjs": "9e4a610e85e3cd04d21ea87710a51a223176b1e5",
     "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e",
     "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2",
-    "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45"
+    "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45",
+    "static/js/zg-export.js": "4d1f5aad3f75db81ad21de96b93cdb370419f526"
   }
 }
