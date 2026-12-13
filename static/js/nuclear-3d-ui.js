@@ -312,6 +312,7 @@ let dataset=null,localData=null,localRaw='',sourceList=[],catalogueList=[],examp
    const label=control['ref'+i+'Source'].selectedOptions[0]?.textContent||id;
    const config={id,slot:i,label,color:v('ref'+i+'Color'),opacity:cap('ref'+i+'Opacity',.45,.05,1),style:v('ref'+i+'Style')};
    try{
+    if(!dataset?.rows?.some(C.validNuclearIdentity))return {...config,error:'Nuclear coordinates required'};
     const columns=api.columns(id),map=C.referenceAxisMapping(dataset,columns,keys,v('refObservable')),mapped=Object.values(map).map(x=>x.key);
     if(!mapped.length)return {...config,error:'No compatible axes or quantity'};
     const d=await api.read(id,[...new Set(['N','Z','A',...mapped])],[]);
@@ -456,9 +457,9 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
   const k=name=>dataset.columns.find(c=>c.label===name)?.key;
   for(const [name,field] of [['N','x'],['Z','y'],['value','z']])if(k(name))set(field,k(name));
   for(const k of ['xmin','xmax','ymin','ymax','rangeX','rangeY'])set(k,filters[k]);set('parity',filters.parity);set('measured',false);set('multi',false);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');
-  set('mode','hist3d');set('plane','3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('palette','coolwarm');
+  set('mode',refSlots.some(i=>v('ref'+i+'Source'))?'scatter':'hist3d');set('plane','3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('palette','coolwarm');set('refObservable','');if(k('value'))set('chainQuantity',k('value'));
  }
- if(axisName){const k=dataset.columns.find(c=>c.label===axisName)?.key;if(!k)throw Error('Requested comparison column unavailable: '+axisName);set('z',k);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');}
+ if(axisName){const k=dataset.columns.find(c=>c.label===axisName)?.key;if(!k)throw Error('Requested comparison column unavailable: '+axisName);set('z',k);if(chainActive())set('chainQuantity',k);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');}
  await refresh();if(actionEpoch!==fileEpoch||values()!=='local'||dataset?.inputRaw!==raw||localRaw!==raw)return false;
  const applied=!dirty&&['ready','empty'].includes(host.dataset.studioState);if(!applied){editStatus.textContent=words('Source loaded; plot not ready. Check the axis and filter settings.','源已载入；图形未就绪，请检查坐标与筛选。');syncDataHub();return false;}
  scheduleRender();editStatus.textContent=words('Applied local input; original source unchanged.','已应用本地输入；原始源不变。')+' '+dataset.rows.length+' '+words('rows','行');
@@ -579,7 +580,7 @@ button('compare-input-original',words('Compare edited observable with saved orig
  if(!ta.value)copyInput();const raw=W.markEdits(draftOriginal,ta.value),out=W.compareOriginal(raw);
  setDraft(out,draftName,draftLabel);await applyDraft({mark:false,axisName:'delta'});set('comparisonView','delta');
 });
-button('show-comparison-column',words('Plot selected comparison column','绘制所选比较列'),massEditor,async()=>{const name=v('comparisonView'),k=dataset?.columns.find(c=>c.label===name)?.key;if(!k)throw Error('Calculate or load a comparison first; selected column missing');set('z',k);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');await refresh();});
+button('show-comparison-column',words('Plot selected comparison column','绘制所选比较列'),massEditor,async()=>{const name=v('comparisonView'),k=dataset?.columns.find(c=>c.label===name)?.key;if(!k)throw Error('Calculate or load a comparison first; selected column missing');set('z',k);if(chainActive())set('chainQuantity',k);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');await refresh();});
 button('compare-three-panels',words('Show new, AME and difference panels','显示新值、AME 及差值三面板'),massEditor,async()=>{const k=name=>dataset?.columns.find(c=>c.label===name)?.key;const a=k('value'),b=k('ame_value')||k('original_value'),d=k('delta');if(!a||!b||!d)throw Error('Calculate a comparison first');set('z',a);set('extra1',b);set('extra2',d);set('extra3','');set('multi',true);set('common',true);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');await refresh();});
 massEditor.append(mk('small',{text:words('For mass-derived quantities, only the affected rows are recalculated; unchanged rows retain AME reference values. The difference is new − AME; no delta uncertainty without covariance. Non-AME observables (Eₓ, μ, radii, etc.) use saved original instead.','质量推导量只重算受影响行；其余保留 AME 值。差值新值减 AME，未知协方差不计算差值误差。非 AME 物理量（Eₓ、μ、半径等）与保存原始源比较。')}));
 const exampleControls=section(localized('Scientific figure examples'),true);
@@ -1703,7 +1704,7 @@ root.addEventListener('zg-studio-my-data-change',()=>{
  }else syncDataHub();
 });
 root.addEventListener('zg-nz-gate-change',()=>{if(ready&&dataset&&dataset.selectionId===values())requestRefresh();});
-const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new MutationObserver(()=>{if(host.open&&ready&&values()==='ame')requestRefresh();}).observe(reaction,{attributes:true,attributeFilter:['data-ready']});
+const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new MutationObserver(()=>{if(host.open&&ready&&(values()==='ame'||refSlots.some(i=>v('ref'+i+'Source')==='ame')))requestRefresh();}).observe(reaction,{attributes:true,attributeFilter:['data-ready']});
 
  // R13.1 — one data workspace shared by 1D, 2D and 3D.
  const DH={
@@ -1773,8 +1774,8 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   const items=C.referenceDifferences(dataset.rows,l.rows,k,l.edition);
   if(!items.some(x=>x.status==='matched'))throw Error('No unambiguous same-state reference matches');
   const token=d=>d?.v==null?'':String(d.v)+(d.estimated?'#':''),sigma=d=>d?.s==null?'':String(d.s)+(d.sigmaEstimated?'#':'');
-  const unit=column.unit,rc=unit?'reference_value ['+unit+']':'reference_value',header=['Z','N','A','nuclide','state','measurement_id','quantity','unit','value','sigma',rc,rc+'_sigma','delta','delta_sigma','source','reference','reference_edition','match_status','source_state_index','uncertainty_model','delta_uncertainty_model','primary_reference','source_kind','primary_reference_edition'];
-  const rows=items.filter(x=>x.primary&&C.validNuclearIdentity(x.row)).map(x=>[x.row.Z,x.row.N,x.row.A,x.row.label,x.row.state,x.row.id,l.map[k].key,unit,token(x.primary),sigma(x.primary),token(x.baseline),sigma(x.baseline),x.delta===null?'':String(x.delta)+(x.primary?.estimated||x.baseline?.estimated?'#':''),'',x.row.source,l.label+' · '+(x.reference?.id||''),l.edition,x.status,x.row.catalogueState?.split('-').at(-1)||'',x.primary?.basis||'','Cross-source covariance unavailable',x.row.reference,x.row.sourceKind,x.row.referenceEdition]);
+  const unit=column.unit,rc=unit?'reference_value ['+unit+']':'reference_value',header=['Z','N','A','nuclide','state','measurement_id','quantity','unit','value','sigma',rc,rc+'_sigma','delta','delta_sigma','source','reference','reference_edition','match_status','source_state_index','uncertainty_model','delta_uncertainty_model','primary_reference','source_kind','compared_reference_edition'];
+  const rows=items.filter(x=>x.primary&&C.validNuclearIdentity(x.row)).map(x=>[x.row.Z,x.row.N,x.row.A,x.row.label,x.row.state,x.row.id,l.map[k].key,unit,token(x.primary),sigma(x.primary),token(x.baseline),sigma(x.baseline),x.delta===null?'':String(x.delta)+(x.primary?.estimated||x.baseline?.estimated?'#':''),'',x.row.source,l.label+' · '+(x.reference?.id||''),x.row.referenceEdition||'',x.status,x.row.catalogueState?.split('-').at(-1)||'',x.primary?.basis||'','Cross-source covariance unavailable',x.row.reference,x.row.sourceKind,l.edition]);
   setDraft(W.table(header,rows),sourceLabel()+' − '+l.label,displayColumn(column));openEditor();
   referenceStatus.textContent=items.filter(x=>x.status==='matched').length+' / '+items.length+' matched; comparison draft only, primary dataset unchanged.';
  });
@@ -1827,6 +1828,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  function resetChainDataWindows(){for(const flag of ['chainRangeX','chainRangeXYX','chainRangeY']){for(const k of C.axisRangeGroups[flag])set(k,'');set(flag,false);}set('chainMeasured',false);set('chainState','all');hiddenChainSeries.clear();}
  function resetExampleSelections(){set('scientificExample','');set('examplePreset','');setGuide(null,null);scientificNote.textContent='';delete host.dataset.studioScientificExample;delete host.dataset.studioScientificTarget;}
  function clearActiveData(){
+  referenceData=[];referenceStatus.textContent='';delete referenceStatus.dataset.referenceCounts;
   cancelFileRead();seq++;loading=false;dirty=false;dataset={source:'empty',selectionId:'empty',rows:[],columns:[]};prepared=[];scenes=[];projectionScenes=[];selected=null;selectedBin=null;chainData=null;chainScene=null;chainPickIndex=-1;plotHost.replaceChildren();
   chainCanvas.getContext('2d')?.clearRect(0,0,chainCanvas.width,chainCanvas.height);chainStatus.textContent=DH.inactive;chainDetail.textContent=DH.inactive;opts(chainRecord,[['','—']],'');chainSeriesList.replaceChildren();
   for(const k of axisKeys)opts(control[k],[['','—']],'');
