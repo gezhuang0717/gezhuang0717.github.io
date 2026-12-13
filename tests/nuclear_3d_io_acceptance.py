@@ -14,6 +14,7 @@ import mimetypes
 import struct
 import time
 import zipfile
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -91,12 +92,30 @@ def xlsx_rows(raw):
 def png_dimensions(raw):
     assert raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR"
     width, height = struct.unpack(">II", raw[16:24])
-    assert width > 0 and height > 0 and b"IDAT" in raw and raw.endswith(b"IEND\xaeB\x60\x82")
+    assert width > 0 and height > 0 and raw.endswith(b"IEND\xaeB\x60\x82")
+    offset, idat, terminal = 8, [], False
+    while offset + 12 <= len(raw):
+        length = struct.unpack(">I", raw[offset:offset+4])[0]
+        chunk = raw[offset+4:offset+8+length]
+        assert len(chunk) == length + 4
+        expected = struct.unpack(">I", raw[offset+8+length:offset+12+length])[0]
+        assert zlib.crc32(chunk) & 0xffffffff == expected
+        if chunk[:4] == b"IDAT":
+            idat.append(chunk[4:])
+        offset += length + 12
+        if chunk[:4] == b"IEND":
+            terminal = True
+            break
+    assert terminal and offset == len(raw) and idat
+    assert len(zlib.decompress(b"".join(idat))) >= height
     return [width, height]
 
 def pdf_check(raw):
     assert raw.startswith(b"%PDF-") and raw.rstrip().endswith(b"%%EOF")
     assert b"/Subtype /Image" in raw and b"startxref" in raw and len(raw) > 1000
+    xref = int(raw.rsplit(b"startxref", 1)[1].split()[0])
+    assert raw[xref:xref+4] == b"xref"
+    assert b"\xff\xd8" in raw and b"\xff\xd9" in raw
 
 def svg_check(raw):
     el = ET.fromstring(raw)
@@ -256,8 +275,13 @@ def run_pass(browser, number, url, width):
         reveal("[data-studio-learn=input]").uncheck()
         disabled("learn-apply-input"); disabled("download-input-example")
         reveal("[data-studio-learn=input]").check()
-        sample = receipt("download-input-example", ".csv", lambda b: exact_table(b, 4))
-        assert rows(sample)[0]["Z"] == "-2" and rows(sample)[1]["w"] == "3"
+        def sample_check(b):
+            rr = rows(b)
+            assert len(rr) == 4 and [x["Z"] for x in rr] == ["-2", "2", "4", "6"]
+            assert [x["w"] for x in rr] == ["1", "3", "-1", ""]
+            assert rr[0]["comment"] == "synthetic demonstration"
+            return "four actual synthetic values and weights match the tutorial"
+        sample = receipt("download-input-example", ".csv", sample_check)
         action("learn-apply-input").click()
         page.wait_for_function("document.querySelector('[data-studio-draft-table]')?.dataset.totalRows==='4'")
         assert hub.get_attribute("data-draft-status") == "draft" and hub.get_attribute("data-source-rows") == "0"
@@ -341,7 +365,9 @@ def run_pass(browser, number, url, width):
             action("load-settings").click()
         fc.value.set_files({"name": "portable.txt", "mimeType": "text/plain", "buffer": portable})
         wait(state="ready", source="local", count=4, full=4, mode="scatter")
-        mark("load-settings", "real chooser; portable data and scatter settings restored")
+        assert ctl("weightEnabled").is_checked()
+        assert ctl("weight").locator("option:checked").inner_text().strip() == "w"
+        mark("load-settings", "real chooser; portable data, scatter settings and active weight restored")
 
         # Real exported workbook roundtrip, then compressed two-sheet workbook.
         ctl("autoApplyFile").check()
@@ -356,7 +382,13 @@ def run_pass(browser, number, url, width):
         wait(state="ready", source="local", count=3, full=3, mode="chain1d")
         assert "9" in ctl("local-text").input_value()
         mark("input-sheet", "deflated XLSX second worksheet selected; independent two-column XY")
-        receipt("chain-csv", ".csv", lambda b: exact_table(b, 3))
+        def xy_check(b):
+            rr = rows(b)
+            assert len(rr) == 3 and sorted(float(x["x_value"]) for x in rr) == [1,2,3]
+            assert sorted(float(x["value"]) for x in rr) == [2,4,9]
+            assert all(not x["Z"] and not x["N"] and not x["A"] for x in rr)
+            return "true XY: 1→2, 2→4, 3→9; no nuclear identity fabricated"
+        receipt("chain-csv", ".csv", xy_check)
         receipt("chain-xlsx", ".xlsx", lambda b: "three XY rows" if len(xlsx_rows(b)) == 4 else (_ for _ in ()).throw(AssertionError("chain XLSX census")))
         receipt("chain-svg", ".svg", svg_check)
         receipt("chain-png", ".png", png_dimensions)
@@ -407,6 +439,16 @@ def run_pass(browser, number, url, width):
         wait(state="ready", count=4, full=4)
         assert not ctl("recordFiltersEnabled").is_checked()
         mark("reset-record-filters", "all four source records restored to plot")
+        ctl("gate1Enabled").check()
+        axis("gate1Key", "value [keV]")
+        ctl("gate1Min").fill("1000000")
+        ctl("gate1Min").press("Tab")
+        wait(state="empty", source="local", count=0, full=4)
+        disabled("csv"); disabled("svg"); disabled("bins-csv")
+        receipt("full-table-csv", ".csv", lambda b: exact_table(b, 4))
+        mark("empty-cohort", "no eligible points; source retained; source export works, plot output disabled")
+        action("reset-record-filters").click()
+        wait(state="ready", count=4, full=4)
         ctl("binMode").select_option("unit")
         ctl("histMetric").select_option("count") if ctl("histMetric").is_enabled() else None
         for mode in MODES:
@@ -468,6 +510,10 @@ def run_pass(browser, number, url, width):
         assert hub.get_attribute("data-source-rows") == "1"
         receipt("full-table-csv", ".csv", lambda b: exact_table(b, 1))
         mark("chart-file:rejected", "malformed draft; last applied linked chart row still exportable")
+        reveal("[data-studio-example-menu=quick-output]").select_option("full-csv")
+        receipt("learn-apply-quick-output", ".csv", lambda b: exact_table(b, 1))
+        reveal("[data-studio-learn=quick-output]").uncheck()
+        disabled("learn-apply-quick-output")
         # Clear local Studio data while chart is active: no mutation of chart.
         action("clear-local").click()
         wait(state="ready", source="mine", count=1, full=1)
