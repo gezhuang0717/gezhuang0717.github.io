@@ -206,7 +206,10 @@ def run_action_audit(browser, base, route_handler, ready):
                     target = targets[0]
                     assert target["base_x_column"] == "X" and target["base_y_column"] == "Y" and target["aggregate_column"] == "Z", target
                     assert abs(float(target["weightedMean"]) - value) < 1e-12
-                    return {"count": 4, "two_record_weighted_mean": value, "weightCount": target["weightCount"]}
+                    assert target["single_point_index"] == ""
+                    singles=[r for r in rows if r["count"]=="1"]
+                    assert sorted(int(r["single_point_index"]) for r in singles)==[2,3], singles
+                    return {"count": 4, "two_record_weighted_mean": value, "weightCount": target["weightCount"],"single_point_indexes":[2,3]}
 
                 download("bins-csv", lambda b: weighted(b, 1))
                 old = rev()
@@ -266,6 +269,11 @@ def run_action_audit(browser, base, route_handler, ready):
                 assert rev() == old and hub.get_attribute("data-source-rows") == "3"
                 assert download("full-table-csv", lambda b: count_csv(b, 3)) == before
                 record("malformed file nonreplacement", {"source_preserved": True, "file_state": "error"})
+                loc("local-file").set_input_files({"name":"bad-uncertainty.csv","mimeType":"text/csv","buffer":b"X,Y,Y_sigma\n1,2,-0.1\n"})
+                page.wait_for_function("document.querySelector('[data-studio-file-receipt]').dataset.state==='error' && document.querySelector('[data-studio-file-receipt]').textContent.includes('Invalid paired uncertainty')")
+                assert rev()==old and hub.get_attribute("data-source-rows")=="3"
+                assert download("full-table-csv",lambda b:count_csv(b,3))==before
+                record("invalid generic uncertainty cannot replace applied source",{"source_preserved":True,"rows":3})
                 draft = loc("local-text").input_value()
                 loc("local-text").fill("X,Y\n1,2\n2,4\n3,6\n4,8\n")
                 action("restore-draft").click()
@@ -421,6 +429,13 @@ def run_action_audit(browser, base, route_handler, ready):
                 loc("rowNuclide").fill("100Sn");loc("rowState").fill("g")
                 loc("rowValue").fill("8.5");loc("rowSigma").fill("")
                 loc("rowReference").fill("Synthetic browser audit, not measured")
+                old_draft=loc("local-text").input_value()
+                loc("rowUnit").fill("keV");action("update-input-row").click()
+                assert loc("local-text").input_value()==old_draft and "unit differs" in studio.get_attribute("data-studio-action-error")
+                loc("rowUnit").fill("MeV");loc("rowZ").fill("51");action("update-input-row").click()
+                assert loc("local-text").input_value()==old_draft and "differs from selected identity" in studio.get_attribute("data-studio-action-error")
+                loc("rowZ").fill("50");loc("rowN").fill("50")
+                record("row update rejects incompatible coordinate or unit", {"draft_unchanged":True,"active_rows":4})
                 action("update-input-row").click()
                 draft = csv_rows(loc("local-text").input_value().encode())
                 row = next(r for r in draft if r["nuclide"] == "100Sn")
