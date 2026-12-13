@@ -371,7 +371,24 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
 file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>16000000)throw Error('Table exceeds 16 MB');const raw=await f.text();W.validate(raw);setDraft(raw,f.name);}catch(e){actionError(e);}};
 function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),stem+'.'+format);}
 button('copy-current-input',WL('Copy current input to editor','复制当前输入到编辑区','Kopioi syöte','Eingabe kopieren','入力をコピー','Copier les données'),local,copyInput);
-button('download-original-input',WL('Download original CSV','下载原始 CSV','Lataa alkuperäinen CSV','Original-CSV herunterladen','元のCSVを保存','Télécharger le CSV original'),local,async()=>{const id=values();if(id.startsWith('example:')||id.startsWith('compare:')){const name=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(name))throw Error('Invalid example filename');const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase,url=new URL(name,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');const response=await fetch(url);if(!response.ok)throw Error('Example data unavailable');save(new Blob([await response.text()],{type:'text/csv;charset=utf-8'}),name);}else{const s=inputSnapshot();saveInput('csv',s.text,'loaded-input-snapshot');}});
+ async function downloadSource(format){
+  const id=values();if(dataset?.selectionId!==id||loading)throw Error('Load the selected source first');
+  const source=exampleMap.get(id),base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;
+  let raw,name='loaded-input-snapshot';
+  if(source?.evaluation){raw=dataset.inputRaw;name=id.split(':')[1].replace(/\.csv$/,'');}
+  else if(id.startsWith('example:')||id.startsWith('compare:')){
+   const file=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(file))throw Error('Invalid example filename');
+   const url=new URL(file,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');
+   const response=await fetch(url);if(!response.ok)throw Error('Example data unavailable');
+   raw=await response.text();name=file.replace(/\.csv$/,'');
+  }else raw=inputSnapshot().text;
+  if(format==='csv'&&id.startsWith('example:')&&!source?.evaluation)save(new Blob([raw],{type:'text/csv;charset=utf-8'}),name+'.csv');
+  else saveInput(format,raw,name);
+ }
+ button('download-original-input',WL('Download source CSV','下载源数据 CSV','Lataa lähde-CSV','Quell-CSV herunterladen','元データCSVを保存','Télécharger le CSV source'),local,()=>downloadSource('csv'));
+ button('download-original-txt',WL('Download source TXT (tab-separated)','下载源数据 TXT（制表符）','Lataa lähde-TXT','Quell-TXT herunterladen','元データTXTを保存','Télécharger le TXT source'),local,()=>downloadSource('txt'));
+ const rawEvaluationButton=button('download-raw-evaluation',WL('Download original evaluation text','下载原始评价文本','Lataa alkuperäinen arviointi','Originalauswertung herunterladen','評価原文を保存','Télécharger l’évaluation originale'),local,()=>{if(!dataset?.originalRaw||dataset.selectionId!==values())throw Error('Load a complete evaluated table first');save(new Blob([dataset.originalRaw],{type:'text/plain;charset=utf-8'}),dataset.rawFilename);});
+ rawEvaluationButton.disabled=true;
 button('apply-local',t(37),local,()=>applyDraft());
 button('save-input-csv',WL('Save input CSV','保存输入 CSV','Tallenna CSV','CSV speichern','入力CSVを保存','Enregistrer CSV'),local,()=>saveInput('csv'));
 button('save-input-txt',WL('Save input TXT','保存输入 TXT','Tallenna TXT','TXT speichern','入力TXTを保存','Enregistrer TXT'),local,()=>saveInput('txt'));
@@ -827,6 +844,7 @@ async function loadExample(id){
  const p=exampleMap.get(id);if(!p)throw Error('Unknown example');
  const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase;if(!base)throw Error('Example data unavailable');
  if(!/^[A-Za-z0-9_]+\.csv$/.test(p.filename))throw Error('Invalid example filename');
+  if(p.evaluation){const rawName=W.evaluationSources[p.filename]?.raw;if(!rawName)throw Error('Unknown evaluation file');const url=new URL('../../'+rawName,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');const response=await fetch(url);if(!response.ok)throw Error('Evaluation HTTP '+response.status);const originalRaw=await response.text(),tab=W.evaluatedTable(originalRaw,p.filename),d=C.importTable(tab.text,p.label);d.columns=d.columns.filter(c=>!/_raw$|_raw\b|source_line|raw_line/i.test(c.label));return {...d,inputRaw:tab.text,originalRaw,rawFilename:rawName,edition:'2026',availability:'complete evaluation table',precision:tab.spec.kind==='rounded'?'official rounded':'published source',observableLabel:tab.observableLabel,note:words('Complete source records; original fixed-width text and raw tokens retained. Stable, qualified and missing half-lives are not invented as numeric values.','完整源记录；保留原始定宽文本及原始字段。稳定、限定和缺失半衰期不虚构数值。'),reference:tab.spec.reference};}
  const url=new URL(p.filename,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Example outside this website');
  const response=await fetch(url);if(!response.ok)throw Error('Example HTTP '+response.status);
  const inputRaw=await response.text();let d={...C.importTable(inputRaw,p.label),inputRaw},note=p.note||'';
@@ -901,7 +919,7 @@ async function refresh(){
   prepared=zkeys.map(z=>{const keys=[v('x'),v('y'),z],colourKey=v('colour')||z,p=C.prepare(gatedRows,{keys,scales:scale,limits:z===v('z')?limits:[limits[0],limits[1],[]],parity:v('parity'),measured:on('measured'),colourKey});if(gate?.enabled&&nuclear){p.total=sourceRows.length;p.excluded.coordinateGate=gateExcluded;}return {keys,scales:scale,colourKey,prep:p};});
   if(on('common')&&prepared.length>1){for(const q of prepared){q.preCommonCount=q.prep.points.length;q.sourceCount=q.prep.total;}const cohort=new Set(prepared[0].prep.points.map(p=>p.row));for(const q of prepared.slice(1)){const keep=new Set(q.prep.points.map(p=>p.row));for(const row of cohort)if(!keep.has(row))cohort.delete(row);}for(const q of prepared){const before=q.prep;const shared=C.prepare(gatedRows.filter(row=>cohort.has(row)),{keys:q.keys,scales:scale,colourKey:q.colourKey});shared.total=before.total;shared.excluded={...before.excluded,cohort:before.points.length-shared.points.length};q.prep=shared;}}
   const old=Number(v('active'))||0;opts(control.active,prepared.map((p,i)=>[String(i),t(65)+' '+(i+1)+' · '+col(p.keys[2]).label]),String(Math.min(old,prepared.length-1)));active=Number(v('active'))||0;
-  selected=null;selectedBin=null;dirty=false;loading=false;sourceInfo.textContent=[t(68)+': '+sourceLabel(),dataset.edition,dataset.precision||'full',dataset.availability,dataset.note,dataset.reference].filter(Boolean).join(' · ');
+  selected=null;selectedBin=null;dirty=false;loading=false;rawEvaluationButton.disabled=!dataset.originalRaw;sourceInfo.textContent=[t(68)+': '+sourceLabel(),dataset.edition,dataset.precision||'full',dataset.availability,dataset.note,dataset.reference].filter(Boolean).join(' · ');
   rebuildPanels();render();showDetail();
  }catch(e){if(token===seq)fail(e);}
 }
