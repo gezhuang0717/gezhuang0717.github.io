@@ -654,8 +654,8 @@ function referenceComparison(foreground,reference,externalKey){
 // A reference value may be used for a two-coordinate + observable view.
 function referenceVectors(layer,labels,scales,mode,plane,metric='value',heightScale='linear'){
  if(!layer?.records?.length||labels.length!==3||!['N','Z','A'].includes(labels[0])||!['N','Z','A'].includes(labels[1])||labels[0]===labels[1]||['N','Z','A'].includes(labels[2])||scales[0]!=='linear'||scales[1]!=='linear'||mode==='hist1d')return [];
- const useValue=layer.mode==='value'&&(mode!=='hist3d'||metric==='value');
  const pair={xy:[0,1],xz:[0,2],yz:[1,2]}[plane]||[0,1,2];
+ const useValue=layer.mode==='value'&&pair.includes(2)&&(mode!=='hist3d'||metric==='value');
  if(!useValue&&plane!=='3d'&&pair.includes(2))return [];
  const seen=new Set(),out=[];
  for(const r of layer.records){
