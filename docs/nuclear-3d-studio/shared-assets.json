@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "d9943bc138d247103bec86b29cc54a54c83f97fb",
+  "canonical_source_commit": "871c505b483cc9b6d8fad1b07f4f41bb00e01050",
   "release": "20261213-r13.2-input-controls",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
@@ -259,6 +259,7 @@
     "docs/nuclear-3d-studio/R131_REGRESSION_RECONCILIATION.json": "daf7ac91b9ff6e626b3325dcac29957049c5a76e",
     "docs/nuclear-3d-studio/R132_INPUT_LEARNING_FILTERS_EN_ZH.md": "1b43b6493744fa8adb3cadabb33d63aa00169832",
     "tests/nuclear_3d_r132_filters.test.cjs": "dbfb622bd1fe27e28195ef83d7742274e5038096",
-    "tests/nuclear_3d_r132_input.test.cjs": "198aeae48a767eb1730d6c20e79e8679b29e42eb"
+    "tests/nuclear_3d_r132_input.test.cjs": "198aeae48a767eb1730d6c20e79e8679b29e42eb",
+    "static/js/chart-user-data.js": "625b141988b082fed06b2226196933714c2cd51d"
   }
 }
