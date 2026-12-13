@@ -374,7 +374,7 @@ function updateAxisFromName(before){
  for(const [k,a] of Object.entries(before)){if(!a)continue;const candidate=dataset.columns.find(c=>c.label===a.label&&c.unit===a.unit);if(candidate)set(k,candidate.key);}
 }
 async function applyDraft({mark=true,axisName='',mass=false}={}){
- const actionEpoch=fileEpoch,pendingReceipt=fileReceipt.dataset.state==='loaded';
+ const actionEpoch=fileEpoch,pendingReceipt=['loaded','edited'].includes(fileReceipt.dataset.state);
  let raw=W.normalizeInput(ta.value).text;
  const context=W.draftContext(draftOriginal,raw,dataset?.inputRaw||'',draftMap,draftMapSource,dataset?.selectionId||values());
  if(mark){if(draftOriginal&&!context.compatible){draftName='Local table';draftLabel='';}raw=W.markEdits(context.compatible?draftOriginal:'',raw);}else W.validate(raw);
@@ -402,7 +402,7 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
  await refresh();if(values()!=='local'||dataset?.inputRaw!==raw||localRaw!==raw)return false;
  const applied=!dirty&&['ready','empty'].includes(host.dataset.studioState);if(!applied){editStatus.textContent=words('Source loaded; plot not ready. Check the axis and filter settings.','源已载入；图形未就绪，请检查坐标与筛选。');syncDataHub();return false;}
  scheduleRender();editStatus.textContent=words('Applied local input; original source unchanged.','已应用本地输入；原始源不变。')+' '+dataset.rows.length+' '+words('rows','行');
- if(actionEpoch===fileEpoch&&pendingReceipt&&fileReceipt.dataset.state==='loaded'){fileReceipt.dataset.state='applied';fileReceipt.textContent+=' · '+words('Applied to active table','已应用为当前表');}
+ if(actionEpoch===fileEpoch&&pendingReceipt&&['loaded','edited'].includes(fileReceipt.dataset.state)){const edited=fileReceipt.dataset.state==='edited';fileReceipt.dataset.state='applied';fileReceipt.textContent=edited?draftName+' · '+dataset.rows.length+' '+words('rows','行')+' · '+words('Edited input applied to active table','已将编辑后的输入应用为当前表'):fileReceipt.textContent+' · '+words('Applied to active table','已应用为当前表');}
  recordAction('input',editStatus.textContent);syncDataHub();return true;
 }
 const fileOptions=mk('div',{class:'ns-grid ns-file-options'});file.after(fileOptions);
@@ -1625,7 +1625,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   const raw=ta.value;
   if(raw!==draftPreviewRaw){force=true;draftPreviewRaw=raw;draftPage=0;draftPreviewTable=null;if(raw.trim())try{const normalized=W.normalizeInput(raw);draftPreviewTable=C.readTable(normalized.text);}catch(e){draftPreviewStatus.textContent=words('Draft not ready: ','草稿尚未就绪：')+String(e.message||e);draftTableEl.replaceChildren();delete draftPreview.dataset.totalRows;draftPrev.disabled=draftNext.disabled=true;return;}}
   const t=draftPreviewTable;if(!t){draftPreviewStatus.textContent=raw.trim()?words('Draft not ready; check the input format.','草稿尚未就绪，请检查输入格式。'):DH.blank;draftTableEl.replaceChildren();delete draftPreview.dataset.totalRows;draftPrev.disabled=draftNext.disabled=true;return;}
-  if(!draftPreview.open)return;
+  if(!draftPreview.open){draftPreview.dataset.totalRows=String(t.rows.length);draftTableEl.replaceChildren();return;}
   if(!force&&draftPreview.dataset.totalRows===String(t.rows.length)&&draftPreview.dataset.rawRevision===String(draftPreviewRaw.length)&&draftTableEl.children.length&&draftPreview.dataset.page===String(draftPage+1))return;
   const p=W.tablePage(t,t.rows.map(()=>false),{page:draftPage,pageSize:25});draftPage=p.page;
   draftTableEl.replaceChildren(mk('thead',{},[mk('tr',{},[mk('th',{text:'#'}),...t.header.map(h=>mk('th',{text:h}))])]),mk('tbody',{},p.indices.map(i=>mk('tr',{},[mk('td',{text:i+1}),...t.rows[i].map(v=>mk('td',{text:v}))]))));
