@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "cb7f355af6f63fb78a8d4768eedec404c81f0cf5",
-  "release": "20261213-r13.2-five-pass-action-audit",
+  "canonical_source_commit": "cb05307780d47fe7f1dd743539860b51fdd8e88d",
+  "release": "20261213-r13.2-extended-action-audit",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -14,7 +14,7 @@
     "static/js/chart-typed-data.js": "3a87cfd110d1f5b15c862021793e1ae8f74f5774",
     "static/js/nuclear-3d-core.js": "ecacb4f1103fa9501e30b36b35e39b267328a309",
     "static/js/nuclear-3d-render.js": "78647af5d8f030840b4368168f65ccdbc4e23547",
-    "static/js/nuclear-3d-ui.js": "f2ef32d575e39ea69462dcea59316b35c9b47830",
+    "static/js/nuclear-3d-ui.js": "5238b22af7bad80ff02a52c4fec4b104888e5267",
     "static/css/nuclear-3d-studio.css": "391a03299de5e6f5a7b4c19ba840dcf86124febe",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -265,8 +265,8 @@
     "docs/nuclear-3d-studio/R132_FINAL_INTERACTION_RECHECK.json": "f98bdcfa86cba5e654e37f9ab6ad207d4b28e26b",
     "static/js/chart-user-data.js": "625b141988b082fed06b2226196933714c2cd51d",
     "docs/nuclear-3d-studio/R132_PAIRING_COLUMN_IDENTITY_EN_ZH.md": "3cacae945cb7feae7e74959b2f7518fa21453126",
-    "tests/nuclear_3d_action_browser.py": "9862d748a4edbef3163c546f76415b1202b51b34",
+    "tests/nuclear_3d_action_browser.py": "d58fa373dad58947cd8c8c7baf6b2c61bf84b611",
     "tests/nuclear_3d_five_pass.test.cjs": "43742c9208988d12a6c66be5ca392f71f646fba2",
-    "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "b2b38cc1b4be22fcfcdf5f1ea27428d8414cdd26"
+    "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e"
   }
 }
