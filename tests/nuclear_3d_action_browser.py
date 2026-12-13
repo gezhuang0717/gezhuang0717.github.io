@@ -111,9 +111,22 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
             def download(key, check):
                 item = action(key)
                 assert item.is_enabled(), key + " unexpectedly disabled"
-                with page.expect_download(timeout=60000) as event:
-                    item.click()
-                download = event.value
+                previous = int(item.get_attribute("data-studio-action-count") or 0)
+                item.scroll_into_view_if_needed()
+                try:
+                    with page.expect_download(timeout=60000) as event:
+                        item.click()
+                    download = event.value
+                except Exception as exc:
+                    diagnostic = {"button": key, "before": previous,
+                                  "after": item.get_attribute("data-studio-action-count"),
+                                  "handler_state": item.get_attribute("data-studio-action-state"),
+                                  "last_action": studio.get_attribute("data-studio-last-action"),
+                                  "action_error": studio.get_attribute("data-studio-action-error"),
+                                  "receipt": studio.locator("[data-studio-action-receipt]").inner_text()}
+                    print("DOWNLOAD FAILURE DIAGNOSTICS", json.dumps(diagnostic, ensure_ascii=False), flush=True)
+                    raise AssertionError(diagnostic) from exc
+                assert int(item.get_attribute("data-studio-action-count") or 0) == previous + 1
                 assert download.failure() is None, download.failure()
                 data = Path(download.path()).read_bytes()
                 assert data, key + " empty download"
@@ -166,6 +179,17 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
                 return keys[0]
 
             if name == "weighted-outputs":
+                canvas = studio.locator("[data-studio-canvas='0']")
+                old_width = canvas.evaluate("(e)=>e.getBoundingClientRect().width")
+                for target in (390, 850, 1200):
+                    old = rev()
+                    page.set_viewport_size({"width":target,"height":920})
+                    ready(page, source="ame", after=old)
+                    page.wait_for_function("""()=>{const c=document.querySelector('canvas.nc-canvas');return c&&c._cw>0&&Math.abs(c.getBoundingClientRect().width-c._cw)<=3}""", timeout=20000)
+                    assert canvas.evaluate("(e)=>e.getBoundingClientRect().width") > 0
+                assert abs(canvas.evaluate("(e)=>e.getBoundingClientRect().width")-old_width)<5
+                assert not errors, errors
+                record("responsive resize replay", {"widths":[390,850,1200],"source":"ame","page_errors":errors})
                 action("clear-active-source").click()
                 empty_source()
                 blocked = ["csv", "txt", "xlsx", "svg", "png", "pdf", "bins-csv", "bar-csv", "full-table-csv", "save-portable-session"]
@@ -563,11 +587,31 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
                 assert "Δ/σ" not in missing and "Covariance not specified" in missing, missing
                 record("covariance difference calculator", {"difference":7,"sigma":2,"significance":3.5,"unknown_covariance_no_significance":True},
                        verified_buttons=["difference-calculate"])
+                before_mass=download("full-table-csv",lambda b:count_csv(b,4))
                 action("open-mass-editor").click()
-                old=rev();action("mass-demo-100sn").click()
-                assert rev()==old and hub.get_attribute("data-source-rows")=="4"
+                mass_text=loc("mass-input-text")
+                assert not mass_text.input_value().strip()
+                assert action("save-mass-csv").is_disabled() and action("recalculate-mass-inputs").is_disabled()
+                demo=action("mass-demo-100sn");demo.scroll_into_view_if_needed();demo.click()
+                assert demo.get_attribute("data-studio-action-state")=="returned", studio.get_attribute("data-studio-action-error")
+                draft=csv_rows(mass_text.input_value().encode())
+                assert len(draft)==1 and draft[0]["nuclide"]=="100Sn" and draft[0]["input_kind"]=="hypothetical"
+                assert hub.get_attribute("data-source-rows")=="4"
+                record("mass template draft postcondition", {"rows":1,"nuclide":"100Sn","active_rows":4},verified_buttons=["mass-demo-100sn"])
                 massfile=download("save-mass-csv",lambda b:count_csv(b,1))
+                mass_txt=download("save-mass-txt",lambda b:count_csv(b,1,"\t"))
+                assert csv_rows(massfile)==csv_rows(mass_txt,"\t")==draft
                 row=csv_rows(massfile)[0]
+                good=massfile.decode("utf-8-sig").encode("utf-16")
+                picker=loc("mass-input-file")
+                picker.set_input_files({"name":"mass-utf16.txt","mimeType":"text/plain","buffer":good})
+                page.wait_for_function("""()=>document.querySelector('[data-studio-mass-status]').textContent.includes('mass-utf16.txt')""")
+                assert csv_rows(mass_text.input_value().encode())==draft
+                picker.set_input_files({"name":"bad-mass.csv","mimeType":"text/csv","buffer":b"invalid"})
+                page.wait_for_function("""()=>!!document.querySelector('[data-nc-studio]').dataset.studioActionError""")
+                assert csv_rows(mass_text.input_value().encode())==draft
+                assert download("full-table-csv",lambda b:count_csv(b,4))==before_mass
+                record("mass file encoding and nonreplacement", {"utf16":True,"invalid_preserved":True,"active_rows":4,"source_bytes_unchanged":True})
                 assert row["nuclide"]=="100Sn" and row["input_kind"]=="hypothetical" and row["unit"]=="keV"
                 record("100Sn hypothetical input template is not an applied source", {"input_kind":"hypothetical"},verified_buttons=["mass-demo-100sn"])
                 loc("massQuantity").select_option("s2n");loc("massCohort").select_option("affected")
@@ -592,6 +636,10 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
             record("sequence completed", {"page_errors": errors})
         except Exception as exc:
             failure = {"sequence": index, "page": path, "error": repr(exc), "page_errors": errors}
+            try:
+                failure["diagnostics"] = page.evaluate("""()=>{const s=document.querySelector('[data-nc-studio]');return {last:s?.dataset.studioLastAction,actionError:s?.dataset.studioActionError,receipt:s?.querySelector('[data-studio-action-receipt]')?.textContent,massDraft:s?.querySelector('[data-studio=mass-input-text]')?.value?.slice(0,500)}}""")
+            except Exception:
+                pass
             failures.append(failure)
             screenshot = stem + "-FAIL.png"
             try:
