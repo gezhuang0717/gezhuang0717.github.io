@@ -23,22 +23,35 @@ CHART = b"Z,N,A,nuclide,state,measurement_id,value [keV],value [keV]_sigma,Other
 def run_action_audit(browser, base, route_handler, ready):
     evidence = Path(os.environ.get("STUDIO_EVIDENCE_DIR", "studio-ui-evidence")) / "action-audit"
     evidence.mkdir(parents=True, exist_ok=True)
-    records, failures = [], []
+    records, failures, inventories = [], [], []
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
     def persist():
         report = {"commit": commit, "base": base, "scope": "built site" if route_handler else "live site",
-                  "browser": browser.version, "records": records, "failed_sequences": failures}
+                  "browser": browser.version, "records": records, "failed_sequences": failures,
+                  "button_inventory": inventories}
         (evidence / "ACTION_ACCEPTANCE.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         with (evidence / "ACTION_ACCEPTANCE.csv").open("w", encoding="utf-8", newline="") as stream:
-            out = csv.DictWriter(stream, fieldnames=["sequence", "page", "viewport", "action", "result", "evidence", "screenshot"])
+            out = csv.DictWriter(stream, fieldnames=["sequence", "page", "viewport", "action", "result", "evidence", "screenshot", "verified_buttons"])
             out.writeheader()
             for row in records:
-                out.writerow({**row, "evidence": json.dumps(row["evidence"], ensure_ascii=False)})
+                out.writerow({**row, "evidence": json.dumps(row["evidence"], ensure_ascii=False),
+                              "verified_buttons": ";".join(row.get("verified_buttons", []))})
+        verified = {(r["sequence"], button) for r in records if r["result"] == "PASS"
+                    for button in r.get("verified_buttons", [])}
+        with (evidence / "ACTION_INVENTORY.csv").open("w", encoding="utf-8", newline="") as stream:
+            out = csv.writer(stream)
+            out.writerow(["sequence", "page", "viewport", "button_id", "label", "initially_disabled", "action_result"])
+            for row in inventories:
+                out.writerow([row["sequence"], row["page"], row["viewport"], row["id"], row["label"],
+                              row["disabled"], "PASS" if (row["sequence"], row["id"]) in verified else "NOT_RUN"])
 
     cases = [("lab/", 1200, "weighted-outputs"), ("zh-hans/lab/", 390, "preview-xlsx"),
              ("CoN_PT/", 850, "chart-sync"), ("fi/lab/", 768, "pairing"),
-             ("ja/lab/", 390, "race-projection")]
+             ("ja/lab/", 390, "race-projection"),
+             ("de/lab/", 960, "table-navigation"), ("fr/lab/", 850, "row-edit"),
+             ("lab/", 1200, "session-preflight"), ("CoN_PT/", 850, "format-reset"),
+             ("zh-hans/lab/", 390, "scientific-actions")]
     for index, (path, width, name) in enumerate(cases, 1):
         context = browser.new_context(viewport={"width": width, "height": 920}, has_touch=width < 500,
                                       accept_downloads=True, service_workers="block")
@@ -60,6 +73,11 @@ def run_action_audit(browser, base, route_handler, ready):
             hub = studio.locator("[data-studio-data-hub]")
             table = studio.locator("[data-studio-data-table]")
             receipt_box = studio.locator("[data-studio-file-receipt]")
+            buttons = studio.locator("button[data-studio-action]").evaluate_all(
+                "(all)=>all.map(b=>({id:b.dataset.studioAction,label:b.textContent.trim(),disabled:b.disabled}))")
+            for item in buttons:
+                inventories.append({"sequence": index, "page": path, "viewport": width, **item})
+            persist()
 
             def reveal(item):
                 item.evaluate("(e)=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true}")
@@ -83,9 +101,10 @@ def run_action_audit(browser, base, route_handler, ready):
                     page.screenshot(path=str(evidence / file), animations="disabled")
                 return file
 
-            def record(label, detail, screenshot=""):
+            def record(label, detail, screenshot="", verified_buttons=()):
                 records.append({"sequence": index, "page": path, "viewport": width, "action": label,
-                                "result": "PASS", "evidence": detail, "screenshot": screenshot})
+                                "result": "PASS", "evidence": detail, "screenshot": screenshot,
+                                "verified_buttons": list(verified_buttons)})
                 print("ACTION PASS", stem, label, json.dumps(detail, ensure_ascii=False), flush=True)
                 persist()
 
@@ -102,7 +121,7 @@ def run_action_audit(browser, base, route_handler, ready):
                 file = stem + "-" + str(len(records)) + "-" + re.sub(r"[^A-Za-z0-9._-]", "_", download.suggested_filename)
                 (evidence / file).write_bytes(data)
                 record(key, {"file": file, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-                             "verified": detail})
+                             "verified": detail}, verified_buttons=[key])
                 return data
 
             def csv_rows(data, sep=","):
@@ -333,6 +352,222 @@ def run_action_audit(browser, base, route_handler, ready):
                 record("cancelled slow file cannot reactivate cleared source", {"source_rows": 0, "file_state": "cancelled"}, capture("cancelled"))
                 upload(WEIGHTED)
                 record("new file accepted after cancellation", {"source_rows": 4}, capture("recovered", studio.locator("[data-studio-canvas='0']")))
+            elif name == "table-navigation":
+                raw = ("X,Y,Z,w,comment\n" + "".join(f"{i},{i%5},{i*2},1,row-{i:03d}\n" for i in range(37))).encode()
+                upload(raw, count=37)
+                loc("workspaceMode").select_option("studio3d")
+                for k, label in [("x", "X"), ("y", "Y"), ("z", "Z")]:
+                    loc(k).select_option(axis(k, label))
+                ready(page, 37, source="local")
+                reveal(table)
+                page.wait_for_function("document.querySelector('[data-studio-data-table]').dataset.totalRows==='37'")
+                size = reveal(table.locator("[data-studio-table-page-size]"))
+                size.select_option("10")
+                assert table.locator("tbody tr").count() == 10
+                assert table.get_attribute("data-page") == "1"
+                assert action("table-prev").is_disabled()
+                action("table-next").click()
+                assert table.get_attribute("data-page") == "2"
+                assert table.locator("tbody tr").first.get_attribute("data-studio-source-row") == "11"
+                action("table-prev").click()
+                assert table.get_attribute("data-page") == "1"
+                record("full-source pagination", {"page_size": 10, "rows": 37, "forward_and_back": True},
+                       capture("table-page", table), ["table-next", "table-prev"])
+                search = reveal(table.locator("[data-studio-table-search]"))
+                search.fill("row-031")
+                assert table.locator("tbody tr").count() == 1
+                assert "row-031" in table.locator("tbody").inner_text()
+                assert action("table-next").is_disabled()
+                search.fill("")
+                old = rev()
+                loc("xmin").fill("5");loc("xmin").dispatch_event("change")
+                loc("xmax").fill("10");loc("xmax").dispatch_event("change")
+                ready(page, 6, source="local", after=old)
+                page.wait_for_function("document.querySelector('[data-studio-data-table]').dataset.plotRows==='6'")
+                reveal(table.locator("[data-studio-cohort-only]")).check()
+                assert table.locator("tbody tr").count() == 6
+                assert table.get_attribute("data-total-rows") == "37"
+                download("full-table-csv", lambda b: count_csv(b, 37))
+                download("csv", lambda b: count_csv(b, 6))
+                record("table search and plot-cohort-only", {"source": 37, "plot": 6})
+                preview = reveal(studio.locator("[data-studio-draft-table]"))
+                action("draft-next").click()
+                assert preview.get_attribute("data-page") == "2"
+                assert preview.locator("tbody tr").count() == 12
+                action("draft-prev").click()
+                assert preview.get_attribute("data-page") == "1"
+                record("draft preview pagination", {"total": 37, "page_two_rows": 12}, verified_buttons=["draft-next", "draft-prev"])
+                action("clear-active-source").click();empty_source()
+                assert action("table-next").is_disabled() and action("table-prev").is_disabled()
+                assert size.is_disabled() and search.is_disabled()
+                assert preview.get_attribute("data-total-rows") == "37"
+                record("clear active source preserves independent draft", {"table_controls_disabled": True, "draft_rows": 37},
+                       verified_buttons=["clear-active-source"])
+                action("clear-local").click()
+                assert loc("local-text").input_value() == ""
+                assert hub.get_attribute("data-draft-status") == "empty"
+                assert action("draft-next").is_disabled()
+                record("clear local removes draft", {"draft_empty": True}, verified_buttons=["clear-local"])
+
+            elif name == "row-edit":
+                upload(NUCLEAR)
+                original = download("full-table-csv", lambda b: count_csv(b, 4))
+                action("open-input-editor").click()
+                loc("rowNuclide").fill("100Sn");loc("rowState").fill("g")
+                loc("rowValue").fill("8.5");loc("rowSigma").fill("")
+                loc("rowReference").fill("Synthetic browser audit, not measured")
+                action("update-input-row").click()
+                draft = csv_rows(loc("local-text").input_value().encode())
+                row = next(r for r in draft if r["nuclide"] == "100Sn")
+                assert float(row["value"]) == 8.5 and row["sigma"] == ""
+                assert float(row["baseline_value"]) == 1.0 and row["source_kind"].startswith("User-defined hypothetical")
+                assert download("full-table-csv", lambda b: count_csv(b, 4)) == original
+                record("update row edits draft only", {"value": 8.5, "baseline": 1.0, "sigma": "unknown"},
+                       verified_buttons=["update-input-row"])
+                loc("rowAnnotation").fill("Browser audit label")
+                action("set-row-annotation").click()
+                assert next(r for r in csv_rows(loc("local-text").input_value().encode()) if r["nuclide"] == "100Sn")["annotation"] == "Browser audit label"
+                record("row annotation", {"annotation": "Browser audit label"}, verified_buttons=["set-row-annotation"])
+                loc("rowNuclide").fill("104Sn");loc("rowZ").fill("50");loc("rowN").fill("54")
+                loc("rowValue").fill("5");loc("rowSigma").fill("0.2");loc("rowUnit").fill("MeV")
+                action("add-input-row").click()
+                assert len(csv_rows(loc("local-text").input_value().encode())) == 5
+                assert hub.get_attribute("data-source-rows") == "4"
+                draftfile = download("save-input-csv", lambda b: count_csv(b, 5))
+                assert any(r["nuclide"] == "104Sn" for r in csv_rows(draftfile))
+                record("add row without changing active source", {"draft": 5, "active": 4}, verified_buttons=["add-input-row"])
+                old = rev();action("apply-local").click();ready(page, 5, source="local", after=old)
+                applied = download("full-table-csv", lambda b: count_csv(b, 5))
+                assert next(r for r in csv_rows(applied) if r["nuclide"] == "100Sn")["annotation"] == "Browser audit label"
+                record("apply edited draft", {"active": 5}, verified_buttons=["apply-local"])
+                action("delete-input-row").click()
+                assert len(csv_rows(loc("local-text").input_value().encode())) == 4
+                assert hub.get_attribute("data-source-rows") == "5"
+                old = rev();action("apply-local").click();ready(page, 4, source="local", after=old)
+                deleted = download("full-table-csv", lambda b: count_csv(b, 4))
+                assert all(r["nuclide"] != "104Sn" for r in csv_rows(deleted))
+                record("delete explicit row and apply", {"active": 4, "removed": "104Sn"},
+                       capture("row-edited", table), ["delete-input-row", "apply-local"])
+
+            elif name == "session-preflight":
+                upload(WEIGHTED)
+                loc("workspaceMode").select_option("studio3d")
+                loc("x").select_option(axis("x", "X"));loc("y").select_option(axis("y", "Y"));loc("z").select_option(axis("z", "Z"))
+                loc("weight").select_option(axis("weight", "w"))
+                old = rev();loc("xmax").fill("1");loc("xmax").dispatch_event("change")
+                ready(page, 3, source="local", after=old)
+                saved = download("save-portable-session", lambda b: {"keys": len(list(csv.reader(io.StringIO(b.decode("utf-8-sig")), delimiter="\t")))})
+                pairs = dict(list(csv.reader(io.StringIO(saved.decode("utf-8-sig")), delimiter="\t"))[1:])
+                assert pairs["source"] == "local" and pairs["weightEnabled"] == "true"
+                assert pairs["xmax"] == "1" and pairs["local_table"].startswith("TABLE\n")
+                source_bytes = download("full-table-csv", lambda b: count_csv(b, 4))
+                draft = loc("local-text").input_value()
+                def bad_session(changes):
+                    candidate = {**pairs, **changes}
+                    stream = io.StringIO()
+                    csv.writer(stream, delimiter="\t", lineterminator="\n").writerows([["key", "value"], *candidate.items()])
+                    before = rev()
+                    loc("settings-file").set_input_files({"name":"bad-session.txt","mimeType":"text/plain","buffer":stream.getvalue().encode()})
+                    page.wait_for_function("!!document.querySelector('[data-nc-studio]').dataset.studioActionError")
+                    assert rev() == before and hub.get_attribute("data-source-rows") == "4"
+                    assert loc("local-text").input_value() == draft
+                    assert loc("weightEnabled").is_checked() and loc("xmax").input_value() == "1"
+                    assert download("full-table-csv", lambda b: count_csv(b, 4)) == source_bytes
+                bad_session({"local_table": "TABLE\nX,Y,Z\n9,9,9\n", "nz_gate": json.dumps({"enabled":True,"nMin":90,"nMax":1})})
+                bad_session({"local_table": "TABLE\nX,Y,Z\n9,9,9\n", "chain_hidden_series": "{}"})
+                bad_session({"rangeX":"true","xmin":"10","xmax":"1"})
+                bad_session({"local_table":"TABLE\nX,Y,Z\n1,2\n"})
+                record("four malformed session preflight rejections", {"source_and_draft_unchanged": True, "weight_and_range_unchanged": True})
+                action("clear-active-source").click();empty_source()
+                old = rev()
+                loc("settings-file").set_input_files({"name":"session-utf16.txt","mimeType":"text/plain","buffer":saved.decode("utf-8-sig").encode("utf-16")})
+                ready(page, 3, source="local", after=old)
+                assert hub.get_attribute("data-source-rows") == "4"
+                assert loc("weightEnabled").is_checked() and loc("xmax").input_value() == "1"
+                assert download("full-table-csv", lambda b: count_csv(b, 4)) == source_bytes
+                record("UTF-16 portable session restores applied data and controls", {"source":4,"plot":3,"weight":True},
+                       capture("restored-session", studio.locator("[data-studio-canvas='0']")))
+
+            elif name == "format-reset":
+                upload(NUCLEAR)
+                loc("workspaceMode").select_option("studio3d")
+                loc("formatRecipe").select_option("")
+                assert action("apply-format-recipe").is_disabled()
+                assert action("apply-example-format").is_disabled()
+                assert action("reapply-scientific").is_disabled()
+                assert action("apply-example-preset").is_disabled()
+                original = download("full-table-csv", lambda b: count_csv(b, 4))
+                loc("formatRecipe").select_option("projection");old=rev();action("apply-format-recipe").click()
+                ready(page, 4, source="local", mode="scatter", plane="xz", after=old)
+                assert download("full-table-csv", lambda b: count_csv(b, 4)) == original
+                record("apply format recipe without replacing scientific data", {"plane":"xz","rows":4},
+                       verified_buttons=["apply-format-recipe"])
+                loc("formatRecipe").select_option("paper");old=rev();action("apply-format-recipe").click()
+                ready(page, 4, source="local", after=old)
+                assert loc("font").input_value() == "14"
+                def format_contents(b):
+                    p = dict(list(csv.reader(io.StringIO(b.decode("utf-8-sig")), delimiter="\t"))[1:])
+                    assert p["schema"] == "nuclear-studio-format-v1" and p["font"] == "14"
+                    assert "source" not in p and "x" not in p and "weight" not in p
+                    return {"font":14,"workspace":p["workspace"]}
+                fmt = download("save-figure-format", format_contents)
+                loc("font").fill("10");loc("font").dispatch_event("change")
+                old=rev()
+                loc("format-file").set_input_files({"name":"format-utf16.txt","mimeType":"text/plain","buffer":fmt.decode("utf-8-sig").encode("utf-16")})
+                ready(page, 4, source="local", after=old)
+                assert loc("font").input_value() == "14"
+                before = rev()
+                loc("format-file").set_input_files({"name":"invalid-format.txt","mimeType":"text/plain","buffer":b"key\tvalue\nschema\tnuclear-studio-format-v1\nworkspace\tstudio3d\nfont\t-100\n"})
+                page.wait_for_function("!!document.querySelector('[data-nc-studio]').dataset.studioActionError")
+                assert rev()==before and loc("font").input_value()=="14"
+                record("figure-format file roundtrip and invalid-format rejection", {"font":14,"active_source_unchanged":True})
+                old=rev();loc("pairingGate").select_option("p5n");ready(page,3,source="local",after=old)
+                old=rev();action("reset-style").click();ready(page,3,source="local",mode="scatter",plane="3d",after=old)
+                assert loc("recordFiltersEnabled").is_checked()
+                record("reset style preserves scientific filters", {"plot":3,"filter":"p5n"}, verified_buttons=["reset-style"])
+                old=rev();action("reset-filters").click();ready(page,4,source="local",after=old)
+                assert not loc("recordFiltersEnabled").is_checked()
+                assert download("full-table-csv", lambda b: count_csv(b,4)) == original
+                record("reset filters restores all original source rows", {"plot":4}, capture("reset",studio.locator("[data-studio-canvas='0']")), ["reset-filters"])
+
+            elif name == "scientific-actions":
+                upload(NUCLEAR)
+                for key,value in [("diffA","10"),("diffSA","2"),("diffB","3"),("diffSB","2"),("diffRho","0.5")]:
+                    loc(key).evaluate("(e,v)=>{e.value=v}",value)
+                action("difference-calculate").click()
+                result = studio.locator("[data-studio-difference]").inner_text()
+                assert "3.50000" in result and "Δ =" in result, result
+                loc("diffRho").evaluate("(e)=>{e.value=''}")
+                action("difference-calculate").click()
+                missing = studio.locator("[data-studio-difference]").inner_text()
+                assert "Δ/σ" not in missing and "Covariance not specified" in missing, missing
+                record("covariance difference calculator", {"difference":7,"sigma":2,"significance":3.5,"unknown_covariance_no_significance":True},
+                       verified_buttons=["difference-calculate"])
+                action("open-mass-editor").click()
+                old=rev();action("mass-demo-100sn").click()
+                assert rev()==old and hub.get_attribute("data-source-rows")=="4"
+                massfile=download("save-mass-csv",lambda b:count_csv(b,1))
+                row=csv_rows(massfile)[0]
+                assert row["nuclide"]=="100Sn" and row["input_kind"]=="hypothetical" and row["unit"]=="keV"
+                record("100Sn hypothetical input template is not an applied source", {"input_kind":"hypothetical"},verified_buttons=["mass-demo-100sn"])
+                loc("massQuantity").select_option("s2n");loc("massCohort").select_option("affected")
+                old=rev();action("recalculate-mass-inputs").click();ready(page,source="local",after=old)
+                massrows=csv_rows(loc("local-text").input_value().encode())
+                assert len(massrows)==2
+                a=next(r for r in massrows if r["nuclide"]=="100Sn")
+                b=next(r for r in massrows if r["nuclide"]=="102Sn")
+                assert abs(float(a["stencil_shift"])-100)<1e-6 and abs(float(b["stencil_shift"])+100)<1e-6
+                assert a["delta_sigma"]=="" and a["value_raw"].endswith("#")
+                record("AME-only hypothetical mass recalculation", {"100Sn_S2n_shift_keV":100,"102Sn_S2n_shift_keV":-100,"delta_sigma":"unavailable"},
+                       capture("mass-scenario",table),["recalculate-mass-inputs"])
+                old=rev();loc("scientificExample").select_option("sn100_s2n")
+                assert rev()==old and loc("source").input_value()=="local"
+                assert action("reapply-scientific").is_enabled()
+                action("reapply-scientific").click()
+                ready(page,source="example:AME2026_S2n_scientific_example.csv",mode="hist3d",after=old)
+                page.wait_for_function("document.querySelector('[data-studio-example-guide]').dataset.example==='sn100_s2n'")
+                record("explicit scientific example load", {"source":"AME2026_S2n_scientific_example.csv","example":"sn100_s2n"},
+                       capture("scientific-example",studio.locator("[data-studio-canvas='0']")),["reapply-scientific"])
             assert not errors, errors
             record("sequence completed", {"page_errors": errors})
         except Exception as exc:
@@ -352,4 +587,4 @@ def run_action_audit(browser, base, route_handler, ready):
     persist()
     if failures:
         raise AssertionError(f"Action audit failed: {failures}")
-    print("PASS five real-browser action sequences; verified action receipts", len(records), flush=True)
+    print("PASS ten independent real-browser action sequences; verified action receipts", len(records), flush=True)
