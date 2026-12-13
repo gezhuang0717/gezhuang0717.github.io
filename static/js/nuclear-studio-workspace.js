@@ -175,6 +175,23 @@ function compareAME(raw,quantity,reference,edition){
  return {text:table([...new Set(result.flatMap(Object.keys))],result),matched:result.length,skipped};
 }
 
+// Append to local foreground only, never modify an evaluated source.
+function appendLocalTables(active,additional,activeLabel='Existing local data',additionalLabel='Additional local data'){
+ const a=validate(active),b=validate(additional),scientific=h=>h.filter(k=>k!=='source');
+ const ah=scientific(a.header),bh=scientific(b.header);
+ if(ah.length!==bh.length||ah.some(k=>!bh.includes(k)))throw Error('Append requires the same scientific columns; align headers first');
+ if(a.header.includes('unit')){
+  const units=new Set(a.rows.map(r=>trim(r.unit)));
+  if(b.rows.some(r=>!units.has(trim(r.unit))))throw Error('Append has a new or incompatible unit; convert explicitly before combining');
+ }
+ if(a.rows.length+b.rows.length>50000)throw Error('Combined table exceeds 50,000 rows');
+ const h=a.header.includes('source')?a.header.slice():[...a.header,'source'];
+ const project=(t,label)=>t.rows.map(r=>h.map(k=>k==='source'&&!t.header.includes(k)?label:r[k]??''));
+ const rowsA=project(a,activeLabel),rowsB=project(b,additionalLabel);
+ if(JSON.stringify(rowsA)===JSON.stringify(rowsB))throw Error('The additional table is identical to the existing table');
+ const text=table(h,[...rowsA,...rowsB]);validate(text);
+ return {text,existing:a.rows.length,added:b.rows.length,total:rowsA.length+rowsB.length};
+}
 function appendReferenceComparison(dataset,reference,externalKey,referenceLabel,unit){
  const src=snapshot(dataset,{includeEmptyColumns:true}),t=C.readTable(src.text),results=C.referenceComparison(dataset.rows,reference,externalKey);
  if(t.rows.length!==results.length)throw Error('Source record census mismatch');
@@ -377,5 +394,5 @@ function tablePage(t,flags,{query='',usedOnly=false,page=0,pageSize=25}={}){
  return {indices:matches.slice(index*size,(index+1)*size),total:t.rows.length,matched:matches.length,page:index,pages,size};
 }
 
-return Object.freeze({appendReferenceComparison,inputExamples,normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+return Object.freeze({appendLocalTables,appendReferenceComparison,inputExamples,normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });
