@@ -619,6 +619,54 @@ function nuclearPlane(prep,pair,scale='linear'){
  }
  return {...prep,points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),excluded:{...prep.excluded,nuclearCoordinates:excluded},coordinatePair:axes.slice(),planeExcluded:excluded};
 }
+// Independent reference layer. Never insert reference records into the
+// foreground cohort, bin arrays, pick list or colour statistics.
+function referenceUnitFactor(from,to){
+ const a=String(from??'').trim(),b=String(to??'').trim();
+ if(a===b&&a)return 1;
+ const energy={'eV':1,'keV':1e3,'MeV':1e6,'GeV':1e9,'eV/nucleon':1,'keV/nucleon':1e3,'MeV/nucleon':1e6,'GeV/nucleon':1e9};
+ if(Object.hasOwn(energy,a)&&Object.hasOwn(energy,b)&&a.endsWith('/nucleon')===b.endsWith('/nucleon'))return energy[a]/energy[b];
+ throw Error('Reference and foreground units must be known and compatible: '+a+' / '+b);
+}
+function referenceState(row){const s=String(row.state??'').trim().toLowerCase();return chainState(row)==='ground'?'g':chainState(row)==='unknown'?null:s;}
+function referenceIdentity(row){if(!validNuclearIdentity(row))return null;const state=referenceState(row);return state===null?null:JSON.stringify([row.Z,row.N,state]);}
+function referenceRecords(rows,key='',factor=1,state='all'){
+ if(!['all','ground','excited'].includes(state)||!finite(factor)||factor<=0)throw Error('Invalid reference selection');
+ return rows.filter(r=>validNuclearIdentity(r)&&(state==='all'||chainState(r)===state)).map(row=>{
+  const d=key?field(row,key):null,converted=d&&finite(d.v)?datum(d.v*factor,d.s===null?null:d.s*factor,d.estimated,d.sigmaEstimated,d.basis):null;
+  return {Z:row.Z,N:row.N,A:row.A,id:row.id,label:row.label,state:row.state,source:row.source,reference:row.reference||'',catalogueState:row.catalogueState||null,datum:converted,originalDatum:d||null};
+ }).filter(r=>!key||r.datum);
+}
+function referenceComparison(foreground,reference,externalKey){
+ const by=new Map();
+ for(const r of reference){const k=referenceIdentity(r);if(!k||!finite(r.datum?.v))continue;if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
+ return foreground.map(row=>{
+  const k=referenceIdentity(row),d=field(row,externalKey),hits=k?by.get(k)||[]:[];
+  let status=!k?'unassigned_state_or_coordinate':hits.length>1?'ambiguous_reference':!hits.length?'unmatched':!finite(d?.v)?'missing_foreground_value':'matched';
+  const ref=status==='matched'?hits[0]:null;
+  // Do not match different evaluated state indices even when a short label agrees.
+  if(ref&&row.catalogueState&&ref.catalogueState&&row.catalogueState!==ref.catalogueState)status='state_index_mismatch';
+  const hit=status==='matched'?ref:null;
+  return {status,reference:hit,external:d||null,delta:hit?datum(d.v-hit.datum.v,null,d.estimated||hit.datum.estimated,false,'Cross-source covariance unavailable; central difference only'):null};
+ });
+}
+// Return display coordinates only. Coverage has no physical third value.
+// A reference value may be used for a two-coordinate + observable view.
+function referenceVectors(layer,labels,scales,mode,plane,metric='value',heightScale='linear'){
+ if(!layer?.records?.length||labels.length!==3||!['N','Z','A'].includes(labels[0])||!['N','Z','A'].includes(labels[1])||labels[0]===labels[1]||['N','Z','A'].includes(labels[2])||scales[0]!=='linear'||scales[1]!=='linear'||mode==='hist1d')return [];
+ const useValue=layer.mode==='value'&&(mode!=='hist3d'||metric==='value');
+ const pair={xy:[0,1],xz:[0,2],yz:[1,2]}[plane]||[0,1,2];
+ if(!useValue&&plane!=='3d'&&pair.includes(2))return [];
+ const seen=new Set(),out=[];
+ for(const r of layer.records){
+  const a=r[labels[0]],b=r[labels[1]];if(!finite(a)||!finite(b))continue;
+  const z=useValue?transform(r.datum?.v,mode==='hist3d'?heightScale:scales[2]):null;
+  if(useValue&&!finite(z))continue;
+  const key=JSON.stringify(useValue?[a,b,z,r.state,r.id]:[a,b]);if(seen.has(key))continue;seen.add(key);
+  out.push({v:[a,b,z],row:r,value:useValue});
+ }
+ return out;
+}
 const histogramMetrics={value:'Single cell value',count:'Count',mean:'Mean',weightedMean:'Weighted mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation',sum:'Sum'};
 function histogramHeight(bins,metric='count',scale='linear'){
  if(!Object.hasOwn(histogramMetrics,metric))throw Error('Unknown histogram statistic');
@@ -755,5 +803,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({referenceUnitFactor,referenceIdentity,referenceRecords,referenceComparison,referenceVectors,pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
