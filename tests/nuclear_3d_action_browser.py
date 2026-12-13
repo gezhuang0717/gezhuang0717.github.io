@@ -191,6 +191,8 @@ def run_action_audit(browser, base, route_handler, ready):
                 ready_file(4)
                 record("CSV automatic apply", {"rows": 4, "receipt": receipt_box.inner_text()})
                 loc("workspaceMode").select_option("studio3d")
+                assert [loc(k).input_value() for k in ("x","y","z")] == [axis("x","X"),axis("y","Y"),axis("z","Z")]
+                record("Cartesian default axis identity", {"axes":["X","Y","Z"],"generic_Z_not_proton_number":True})
                 loc("mode").select_option("heat-weighted");loc("plane").select_option("xy");loc("binMode").select_option("uniform")
                 loc("weight").select_option(axis("weight", "w"))
                 ready(page, 4, source="local", mode="heat-weighted")
@@ -199,7 +201,10 @@ def run_action_audit(browser, base, route_handler, ready):
                 def weighted(data, value):
                     rows = csv_rows(data)
                     assert sum(int(r["count"]) for r in rows) == 4
-                    target = next(r for r in rows if r["count"] == "2")
+                    targets = [r for r in rows if r["count"] == "2"]
+                    assert len(targets) == 1, {"expected_duplicate_xy_bin":True,"bins":rows}
+                    target = targets[0]
+                    assert target["base_x_column"] == "X" and target["base_y_column"] == "Y" and target["aggregate_column"] == "Z", target
                     assert abs(float(target["weightedMean"]) - value) < 1e-12
                     return {"count": 4, "two_record_weighted_mean": value, "weightCount": target["weightCount"]}
 
