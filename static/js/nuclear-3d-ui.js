@@ -598,6 +598,16 @@ async function loadReference(){
  const target=mode==='value'?dataset?.columns.find(x=>x.key===v('refLayerTarget')):null,descriptor=mode==='value'?refQuantities(sourceId).find(x=>x.key===quantity):null;
  if(mode==='value'&&(!target||!descriptor||!dataLoaded()||!dataset.rows.some(C.validNuclearIdentity)))throw Error('Choose matching reference and foreground observables');
  if(target&&(['ame','states','hybrid'].includes(values())||values().startsWith('model:'))&&target.key!==quantity)throw Error('Different physical quantities: choose the same reference observable');
+ if(target&&dataset.inputRaw&&C.columnParts(target.label,target.unit).name.toLowerCase()==='value'){
+  const t=C.readTable(dataset.inputRaw),i=t.header.findIndex(k=>k.toLowerCase()==='quantity');
+  if(i>=0){
+   const aliases={mass_excess:'me',half_life:'half_life_s',excitation:'ex',dvpn:'vpn'};
+   const q=new Set(t.rows.map(r=>String(r[i]||'').trim().toLowerCase()).filter(Boolean).map(x=>aliases[x]||x));
+   const known=new Set([...Object.keys(W.quantities).map(x=>x.toLowerCase()),'ex','half_life_s','beta2','dme','relmass']);
+   if(q.size>1)throw Error('Mixed physical quantities in the value column; split the data before comparing');
+   if(q.size===1&&known.has([...q][0])&&[...q][0]!==quantity.toLowerCase())throw Error('Declared foreground quantity does not match the selected reference');
+  }
+ }
  const binding=target?referenceBinding(target):null,factor=target?C.referenceUnitFactor(refUnit(descriptor),refUnit(target)):1,token=++referenceEpoch;
  referenceReading=true;referenceLayerData=null;referenceMessage='';syncReferenceControls();scheduleRender();
  try{
