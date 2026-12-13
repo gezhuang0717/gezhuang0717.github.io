@@ -1645,7 +1645,7 @@ control.showSigma.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v(
 new MutationObserver(syncSigma).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
 let lastWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width!==lastWidth){lastWidth=width;if(host.open&&prepared.length)scheduleRender();}}).observe(plotHost);
 root.addEventListener('zg-studio-my-data-change',()=>{
- updateSourceOptions();if(values()==='mine'&&ready){dataTable.open=true;
+ if(values()==='mine')invalidateReferenceBinding();updateSourceOptions();if(values()==='mine'&&ready){dataTable.open=true;
   const signature=cols=>JSON.stringify(cols.map(c=>[c.key,c.label,c.unit||'']));
   const compatible=dataset?.selectionId==='mine'&&signature(dataset.columns||[])===signature(api.columns('mine'));
   changeSource(!compatible);
@@ -1755,8 +1755,11 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   referenceBox.dataset.referenceState=referenceReading?'loading':valid?'ready':referenceBinding?'mapping-required':'unbound';
   referenceBox.dataset.referenceRows=String(valid?referenceBinding.data.rows.length:0);
   referenceBox.dataset.referenceSource=v('refSource')||'';
+  const physicalAxes=!chainActive()&&[v('x'),v('y')].map(k=>col(k).label).every(k=>['N','Z','A'].includes(k));
+  referenceBox.dataset.referenceDrawable=String(valid&&on('refVisible')&&(chainActive()?v('chainType')!=='xy':physicalAxes&&v('mode')!=='hist3d'&&v('mode')!=='hist1d'&&!v('mode').startsWith('heat-')));
   const label=target?C.columnCaption(target.display,target.unit):'—';
   referenceStatus.textContent=referenceReading?words('Loading independent reference…','正在载入独立参考…'):valid?referenceBinding.label+' · '+referenceBinding.data.rows.length+' '+words('reference records; foreground: ','参考记录；前景：')+label+(!on('refVisible')?' · '+words('hidden','已隐藏'):!chainActive()&&(v('mode')==='hist3d'||v('mode')==='hist1d'||v('mode').startsWith('heat-'))?' · '+words('Background not drawn in binned modes; comparison remains available.','分箱模式不绘制背景；仍可比较。'):''):referenceMessage||words('Current foreground observable: ','当前前景物理量：')+label+' · '+words('Choose the matching reference observable, then Load independent reference.','选择匹配参考物理量后载入。');
+  if(valid&&on('refVisible')&&(chainActive()?v('chainType')==='xy':!physicalAxes))referenceStatus.textContent+=' · '+words('Choose physical nuclear-coordinate axes for background geometry.','背景绘制需选择核素物理坐标轴。');
  }
  async function loadIndependentReference(expected=null){
   const target=currentReferenceTarget(),id=v('refSource'),key=v('refQuantity'),scope=v('refScope');
@@ -1819,7 +1822,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  }
  function referenceRecipe(){return {source:v('refSource'),quantity:v('refQuantity'),scope:v('refScope'),colour:v('refColour'),opacity:cap('refOpacity',.45,.05,1),visible:on('refVisible'),coordinateGround:on('refCoordinateGround'),bound:referenceReady(),target:referenceReady()?referenceBinding.target:null};}
  function validateReferenceRecipe(raw){
-  if(!raw||typeof raw!=='object'||!(/^(?:ame|states|model:[A-Za-z0-9_.-]+)$/.test(raw.source))||typeof raw.quantity!=='string'||raw.quantity.length>100||!['ground','all'].includes(raw.scope)||!/^#[0-9a-f]{6}$/i.test(raw.colour)||!C.finite(raw.opacity)||raw.opacity<.05||raw.opacity>1||typeof raw.bound!=='boolean'||typeof raw.visible!=='boolean'||typeof raw.coordinateGround!=='boolean'||raw.bound&&(!raw.target||typeof raw.target.label!=='string'||typeof raw.target.unit!=='string'))throw Error('Invalid independent reference settings');
+  if(!raw||typeof raw!=='object'||!(/^(?:ame|states|model:[A-Za-z0-9_.-]+)$/.test(raw.source))||typeof raw.quantity!=='string'||raw.quantity.length>100||!['ground','all'].includes(raw.scope)||!['#9ca3af','#64748b','#94a3b8','#2563eb','#dc2626','#15803d'].includes(raw.colour)||!C.finite(raw.opacity)||raw.opacity<.05||raw.opacity>1||typeof raw.bound!=='boolean'||typeof raw.visible!=='boolean'||typeof raw.coordinateGround!=='boolean'||raw.bound&&(!raw.target||typeof raw.target.label!=='string'||typeof raw.target.unit!=='string'))throw Error('Invalid independent reference settings');
   return raw;
  }
  async function restoreReferenceRecipe(saved,isCurrent){
