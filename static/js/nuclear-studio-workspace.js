@@ -175,6 +175,20 @@ function compareAME(raw,quantity,reference,edition){
  return {text:table([...new Set(result.flatMap(Object.keys))],result),matched:result.length,skipped};
 }
 
+function appendReferenceComparison(dataset,reference,externalKey,referenceLabel,unit){
+ const src=snapshot(dataset,{includeEmptyColumns:true}),t=C.readTable(src.text),results=C.referenceComparison(dataset.rows,reference,externalKey);
+ if(t.rows.length!==results.length)throw Error('Source record census mismatch');
+ const suffix=unit?' ['+unit+']':'',base=['reference_value'+suffix,'reference_value'+suffix+'_sigma','reference_difference'+suffix,'reference_difference'+suffix+'_sigma','reference_match_status','reference_source_label','reference_state_id','reference_origin','reference_uncertainty_basis','reference_difference_uncertainty_basis'];
+ if(base.some(k=>t.header.includes(k)))throw Error('Comparison columns already exist; start from the original source or remove old comparison columns explicitly');
+ const rows=t.rows.map((r,i)=>{
+  const x=results[i],q=x.reference?.datum;
+  return [...r,rawToken(q),rawToken(q,true),rawToken(x.delta),'',x.status,referenceLabel,x.reference?.catalogueState||x.reference?.id||'',x.reference?.source||'',q?.basis||'',x.delta?.basis||''];
+ });
+ const counts=Object.create(null);for(const x of results)counts[x.status]=(counts[x.status]||0)+1;
+ if(!counts.matched)throw Error('No uniquely matched nuclear states for the chosen observable');
+ return {text:table([...t.header,...base],rows),counts,columns:{reference:base[0],difference:base[2]}};
+}
+
 // Small, explicitly synthetic, editable training inputs. No evaluation values.
 const inputExamples=Object.freeze({
  xy:'Time [us],Time [us]_sigma,Signal [mV],Signal [mV]_sigma,comment\n1.00,0.02,10,1,synthetic demonstration\n2.00,0.02,15,1,synthetic demonstration\n3.00,?,21,2,synthetic demonstration\n4.00,0.02,25,2,synthetic demonstration\n',
@@ -363,5 +377,5 @@ function tablePage(t,flags,{query='',usedOnly=false,page=0,pageSize=25}={}){
  return {indices:matches.slice(index*size,(index+1)*size),total:t.rows.length,matched:matches.length,page:index,pages,size};
 }
 
-return Object.freeze({inputExamples,normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+return Object.freeze({appendReferenceComparison,inputExamples,normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });
