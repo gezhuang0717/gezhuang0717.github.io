@@ -135,6 +135,33 @@ function buildGeometry(prep,opt={},width=960,height=560){
    occupied.push(bb);add('text',{x,y,text:label,align,size,fill,kind,bounds:bb,...extra});return true;
  };
  const line=(a,b,stroke=grid,sw=1,opacity=1)=>add('line',{a,b,stroke,sw,opacity}),poly=(points,fill,stroke,sw=1,opacity=1)=>add('poly',{points,fill,stroke,sw,opacity}),rect=(x,y,width,height,fill,stroke='none',sw=1,opacity=1)=>add('rect',{x,y,width,height,fill,stroke,sw,opacity}),circle=(x,y,radius,fill,stroke='none',sw=1,opacity=1)=>add('circle',{x,y,r:radius,fill,stroke,sw,opacity});
+
+ // Marker outlines use the displayed point radius, not an unrelated large
+ // ring. Multiple categories share one perimeter rather than nesting rings.
+ const markerOutlineMode=['compact','double','legacy'].includes(opt.markerOutlineMode)?opt.markerOutlineMode:'compact';
+ const outlineGlyph=(q,radius,colour,kind,row,opacity=1,marker=style.marker,part=0,total=1)=>{
+  const mode=markerOutlineMode,scale=safe(opt.overlayScale,.3,2,.65),w0=Math.max(.65,Math.min(1.35,style.line*.72));
+  const rr=Math.max(1,radius)+(mode==='legacy'?2.7:Math.max(.15,.55*scale));
+  const mark=()=>Object.assign(shapes.at(-1),{kind,rowId:row?.id||'',markerRadius:rr,baseMarkerRadius:radius,outlineMode:mode});
+  function trace(rad,stroke,sw){
+   if(total===1){if(marker==='square')rect(q.x-rad,q.y-rad,2*rad,2*rad,'none',stroke,sw,opacity);
+    else if(marker==='diamond')poly([[q.x,q.y-rad],[q.x+rad,q.y],[q.x,q.y+rad],[q.x-rad,q.y]],'none',stroke,sw,opacity);
+    else if(marker==='triangle')poly([[q.x,q.y-rad*1.25],[q.x-rad,q.y+rad],[q.x+rad,q.y+rad]],'none',stroke,sw,opacity);
+    else circle(q.x,q.y,rad,'none',stroke,sw,opacity);mark();return;}
+   // Segment the perimeter of the actual marker shape. One category is one
+   // coloured segment; no arbitrary extra radius for multiple memberships.
+   const vertices=marker==='square'?[[-1,-1],[1,-1],[1,1],[-1,1]]:marker==='diamond'?[[0,-1],[1,0],[0,1],[-1,0]]:marker==='triangle'?[[0,-1.25],[-1,1],[1,1]]:null;
+   const at=t=>{if(!vertices){const a=t*Math.PI*2-Math.PI/2;return [q.x+rad*Math.cos(a),q.y+rad*Math.sin(a)];}
+    const x=t*vertices.length,i=Math.floor(x)%vertices.length,f=x-Math.floor(x),a=vertices[i],b=vertices[(i+1)%vertices.length];return [q.x+rad*(a[0]+f*(b[0]-a[0])),q.y+rad*(a[1]+f*(b[1]-a[1]))];};
+   const a=(part+.035)/total,b=(part+.965)/total,n=Math.max(3,Math.ceil(28/total));
+   for(let i=0;i<n;i++){line(at(a+(b-a)*i/n),at(a+(b-a)*(i+1)/n),stroke,sw,opacity);mark();}
+  }
+  if(mode==='legacy')trace(rr,bg,2.7);
+  if(mode==='double')trace(rr+.85,bg,w0+1.1);
+  trace(rr,colour,w0);
+  if(mode==='double')trace(rr+1.25,colour,Math.max(.55,w0*.7));
+ };
+
  const axisCaption=i=>String(opt.axisCaptions?.[i]||'').trim().slice(0,100)||labels[i];
  const unitLabel=i=>C.columnCaption(axisCaption(i),units[i])+(scales[i]!=='linear'?' · '+scales[i]:'');
  const legend=(domain,title,integer=false,mapping=null)=>{
@@ -240,11 +267,12 @@ function buildGeometry(prep,opt={},width=960,height=560){
   };
   for(const q of candidates){
    if(!inFrame(q))continue;const p=q.point,row=p.row,selected=opt.selected===row.id,highlight=highlightRow(p),magic=eligible&&opt.markersOn!==false&&opt.magicPoints===true&&magicRow(p),marked=opt.markersOn===false||heat&&opt.heatOverlay!==true?[]:(opt.overlayKeys||[]).filter(key=>row.overlays?.includes(key));
-   const radius=Math.max(2.2,q.radius||style.size);
-   marked.forEach((key,n)=>{ring(q,radius+safe(opt.overlayScale,.3,2,1)*(1.6+n*1.6),overlayColours[key]||ink,'overlayMark',row,safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;recordOverlay(key);});
-   if(magic){ring(q,radius+2.7,guideColour,'magicMark',row);r.magicMarks++;}
-   if(highlight){ring(q,radius+4.5,'#dc2626','highlightMark',row);r.highlightMarks++;}
-   if(selected){ring(q,radius+6,'#e5484d','selectedMark',row);r.legendFacts.selected++;}
+   const radius=Math.max(1,q.radius||style.size),categories=marked.filter(key=>!(magic&&key==='magic')).map(key=>({key,colour:overlayColours[key]||ink,kind:'overlayMark'}));
+   for(const key of marked){r.overlayMarks++;recordOverlay(key);}
+   if(magic){categories.unshift({key:'magic',colour:guideColour,kind:'magicMark'});r.magicMarks++;}
+   categories.forEach((a,n)=>outlineGlyph(q,radius,a.colour,a.kind,row,safe(opt.overlayOpacity,.1,1,.75),heat?'circle':style.marker,n,categories.length));
+   if(highlight){ring(q,radius+2.0,'#dc2626','highlightMark',row);r.highlightMarks++;}
+   if(selected){ring(q,radius+(highlight?3.2:2.0),'#e5484d','selectedMark',row);r.legendFacts.selected++;}
    const priority=selected&&opt.labelsVisible!==false?0:highlight&&opt.highlightLabel!==false?1:opt.nuclideLabels===true&&(heat||opt.points!==false||magic||marked.length)?(magic||marked.length?2:3):99;
    if(opt.pointLabelsEnabled!==false&&priority<99&&!hiddenLabel(row))labelsToPlace.push({...q,priority,radius,row});
   }
@@ -403,7 +431,7 @@ function buildGeometry(prep,opt={},width=960,height=560){
    Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
    for(const entry of entries){const xy=project(entry.v);
     if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
-    if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,Math.max(size,safe(opt.overlayScale,.3,2,1)*(2+i*1.2)),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;recordOverlay(k);});
+    if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i,all)=>{outlineGlyph(xy,size,overlayPalette[k]||ink,'wallOverlayMark',entry.row,safe(opt.overlayOpacity,.1,1,.75)*alpha,glyph,i,all.length);r.wallMarks++;r.wallMarksByPlane[q]++;recordOverlay(k);});
    }
    if(above)wallFront.push(...shapes.splice(start));
    if(opt.wallLabels===true&&opt.wallLabelVisible?.[q]!==false){const at=project(c),caption=ii.map(i=>histogram&&i===2?heightAxisLabel:axisCaption(i)).join(' / '),lx=safe(opt.wallLabelX?.[q],-120,120,0),ly=safe(opt.wallLabelY?.[q],-120,120,0);front(()=>{for(const [dx,dy] of [[lx,ly-8],[lx,ly+16],[0,-8]])if(text(at.x+dx,at.y+dy,caption,'center',Math.max(9,style.font-1),ink,'wallLabel',{halo:bg,wall:q}))break;});}
@@ -435,7 +463,7 @@ function buildGeometry(prep,opt={},width=960,height=560){
   faces.sort((a,b)=>b.depth-a.depth).forEach(f=>poly(f.points,f.fill,f.stroke,f.sw,f.opacity));
   for(const [q,caption,withValue,rowId] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){const x=q.x+dx+safe(opt.labelOffsetX,-120,120,0),y=q.y+dy+safe(opt.labelOffsetY,-120,120,0);if(text(x,y,caption,'center',style.font+1,'#dc2626','highlight',{rowId,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;line([q.x,q.y],[x,y+4],'#dc2626',1.2);break;}}}
   if(opt.histMarkers&&opt.markersOn!==false)for(const p of pt){
-   const q=P([p.v[0],p.v[1],heightInfo.baseline]);(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(q.x,q.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayColours[k]||ink,Math.max(.5,style.line*.7),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;recordOverlay(k);});
+   const q=P([p.v[0],p.v[1],heightInfo.baseline]);(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i,all)=>{outlineGlyph(q,Math.max(1,style.size),overlayColours[k]||ink,'overlayMark',p.row,safe(opt.overlayOpacity,.1,1,.75),'circle',i,all.length);r.overlayMarks++;recordOverlay(k);});
   }
   }
   finishAxes();legend(cd,binColourTitle(heightLabel),binColourMode==='statistic'&&metric==='count');r.rendered=heightInfo.valid;
@@ -471,9 +499,9 @@ function buildGeometry(prep,opt={},width=960,height=560){
    else circle(q.x,q.y,sz,fill,stroke,1,style.opacity);
    }
    const marked=(opt.markersOn===false?[]:opt.overlayKeys||[]).filter(k=>point.row.overlays?.includes(k));
-   if(is3&&highlightRow(point)){circle(q.x,q.y,sz+4,'none','#dc2626',1.6);r.highlightMarks++;if(opt.highlightLabel!==false&&!hiddenLabel(point.row)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+6+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,'#dc2626','highlight',{halo:bg,rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}
-   if(is3){marked.forEach((k,i)=>{circle(q.x,q.y,sz+safe(opt.overlayScale,.3,2,1)*(1.1+i*1.4),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.75),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;recordOverlay(k);});
-   if(selected){r.legendFacts.selected++;circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false&&!hiddenLabel(point.row)&&!(highlightRow(point)&&opt.highlightLabel!==false)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+7+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,ink,'selectedPointLabel',{rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}}
+   if(is3&&highlightRow(point)){circle(q.x,q.y,sz+2,'none','#dc2626',1.35);r.highlightMarks++;if(opt.highlightLabel!==false&&!hiddenLabel(point.row)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+6+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,'#dc2626','highlight',{halo:bg,rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}
+   if(is3){marked.forEach((k,i)=>{outlineGlyph(q,sz,overlayPalette[k]||ink,'overlayMark',point.row,safe(opt.overlayOpacity,.1,1,.75),style.marker,i,marked.length);r.overlayMarks++;recordOverlay(k);});
+   if(selected){r.legendFacts.selected++;circle(q.x,q.y,sz+(highlightRow(point)?3.2:2),'none','#e5484d',1.4);if(opt.labelsVisible!==false&&!hiddenLabel(point.row)&&!(highlightRow(point)&&opt.highlightLabel!==false)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+7+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,ink,'selectedPointLabel',{rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}}
    q.radius=sz;
    if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h)r.picks.push({...q,radius:sz});
   }
