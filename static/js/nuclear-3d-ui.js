@@ -1634,7 +1634,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  const scroll=mk('div',{class:'ns-data-scroll',tabindex:'0','aria-label':DH.table});
  const tableEl=mk('table',{'data-studio-source-table':''});scroll.append(tableEl);
  const draftPreview=mk('details',{class:'ns-controls','data-studio-draft-preview':''}),draftPreviewStatus=mk('p',{class:'zg-small','data-studio-draft-preview-status':''}),draftScroll=mk('div',{class:'ns-data-scroll'}),draftTable=mk('table',{'data-studio-draft-table':''});draftScroll.append(draftTable);draftPreview.append(mk('summary',{text:WL('Input preview — before Apply','输入预览 — 应用前','Syötteen esikatselu','Eingabevorschau','入力プレビュー','Aperçu de la saisie')}),draftPreviewStatus,draftScroll);local.append(draftPreview);
- dataTable.append(tableTitle,tableNote,tableControls,tableStatus,exports,scroll);hub.append(dataTable);
+ dataTable.append(tableTitle,tableNote,tableControls,tableStatus,exports,scroll);hub.append(dataTable);const outputLearn=mk('details',{class:'ns-controls','data-studio-output-learning':''});outputLearn.append(mk('summary',{text:WL('Learn output and session formats','学习输出和会话格式','Opettele vientimuodot','Ausgabeformate lernen','出力形式を学ぶ','Apprendre les formats de sortie')}),outputTeaching);hub.append(outputLearn);
  quick.insertBefore(hub,quick.firstChild);Array.from(quick.children).find(el=>el.tagName==='H4').textContent=DH.plot;
  let tableCache=null,tableLoadingFor=null,tablePageIndex=0,lastTableDataset=null,lastTableCohort=null;
  function resetChainDataWindows(){for(const flag of ['chainRangeX','chainRangeXYX','chainRangeY']){for(const k of C.axisRangeGroups[flag])set(k,'');set(flag,false);}set('chainMeasured',false);set('chainState','all');hiddenChainSeries.clear();}
@@ -1643,7 +1643,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   fileEpoch++;seq++;loading=false;dirty=false;dataset={source:'empty',selectionId:'empty',rows:[],columns:[]};prepared=[];scenes=[];projectionScenes=[];selected=null;selectedBin=null;chainData=null;chainScene=null;chainPickIndex=-1;plotHost.replaceChildren();
   chainCanvas.getContext('2d')?.clearRect(0,0,chainCanvas.width,chainCanvas.height);chainStatus.textContent=DH.inactive;chainDetail.textContent=DH.inactive;opts(chainRecord,[['','—']],'');chainSeriesList.replaceChildren();
   for(const k of axisKeys)opts(control[k],[['','—']],'');
-  clearFilters();resetChainDataWindows();filterSummary.textContent='';delete host.dataset.studioScientificExcluded;sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
+  clearFilters();resetChainDataWindows();set('weightEnabled',false);syncWeightInfo();filterSummary.textContent='';delete host.dataset.studioScientificExcluded;sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
  }
  function dataLoaded(){return !!(dataset&&dataset.selectionId===values()&&values()!=='empty'&&!loading&&dataset.rows?.length);}
  function dataCohort(){return chainActive()?chainData?.points:prepared[active]?.prep.points;}
