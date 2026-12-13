@@ -1,0 +1,504 @@
+{
+  "baseline": "bafd65440936b98ece393340cadbf2360a29c77b",
+  "passes": 3,
+  "assertions": 3105,
+  "cases": [
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "all four 1D chains use physical coordinates and no hidden axis"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "duplicates, independent source/state, unknown state and gaps never fabricate lines"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "export retains source state, exact uncertainty, raw flag and missing versus zero"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "reject invalid coordinates, filters and settings without changing input"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 320"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 390"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 960"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 1440"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "log domain crossing uncertainty is counted and never drawn at zero"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "1D workspace is independent and participates in the saved session and source read"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "chain exports retain hidden rows and make visibility explicit; popup strips private source data"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "portable formatting never changes data, axes, filters or physical metadata"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "chain raw values and uncertainty export preserve numeric tokens and protect free text"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "independent 1D colour retains missing third values and source/state identity"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 320"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 390"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 960"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 1440"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "reusable format never imports numeric colour definitions or chain selection"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "legacy chain sessions retain physical selections and manual colours"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "numeric palette independent of source-state line palette"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 320"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 960"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 1440"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "N-A and Z-A physical shell guides and nonphysical/log axis suppression"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "general X-Y requires exactly two selected numerical fields, not nuclear identities or a third observable"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "generic line option preserves duplicate X and original row order"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "two-axis raw tokens, X and Y uncertainties, flags and optional colour are exported"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 320"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 390"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 960"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 1440"
+    },
+    {
+      "pass": 1,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "public settings retain two-axis choices but private popup removes local columns"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "all four 1D chains use physical coordinates and no hidden axis"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "duplicates, independent source/state, unknown state and gaps never fabricate lines"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "export retains source state, exact uncertainty, raw flag and missing versus zero"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "reject invalid coordinates, filters and settings without changing input"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 320"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 390"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 960"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 1440"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "log domain crossing uncertainty is counted and never drawn at zero"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "1D workspace is independent and participates in the saved session and source read"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "chain exports retain hidden rows and make visibility explicit; popup strips private source data"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "portable formatting never changes data, axes, filters or physical metadata"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "chain raw values and uncertainty export preserve numeric tokens and protect free text"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "independent 1D colour retains missing third values and source/state identity"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 320"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 390"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 960"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 1440"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "reusable format never imports numeric colour definitions or chain selection"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "legacy chain sessions retain physical selections and manual colours"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "numeric palette independent of source-state line palette"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 320"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 960"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 1440"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "N-A and Z-A physical shell guides and nonphysical/log axis suppression"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "general X-Y requires exactly two selected numerical fields, not nuclear identities or a third observable"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "generic line option preserves duplicate X and original row order"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "two-axis raw tokens, X and Y uncertainties, flags and optional colour are exported"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 320"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 390"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 960"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 1440"
+    },
+    {
+      "pass": 2,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "public settings retain two-axis choices but private popup removes local columns"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "all four 1D chains use physical coordinates and no hidden axis"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "duplicates, independent source/state, unknown state and gaps never fabricate lines"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "export retains source state, exact uncertainty, raw flag and missing versus zero"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_core.test.cjs",
+      "label": "reject invalid coordinates, filters and settings without changing input"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 320"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 390"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 960"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "1D rendering, independent series, full export and axes 1440"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_render.test.cjs",
+      "label": "log domain crossing uncertainty is counted and never drawn at zero"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "1D workspace is independent and participates in the saved session and source read"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_ui_contract.test.cjs",
+      "label": "chain exports retain hidden rows and make visibility explicit; popup strips private source data"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "portable formatting never changes data, axes, filters or physical metadata"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_format.test.cjs",
+      "label": "chain raw values and uncertainty export preserve numeric tokens and protect free text"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "independent 1D colour retains missing third values and source/state identity"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 320"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 390"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 960"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "1D numeric colour, separate legend and immutable cohort 1440"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r128_chain_colour.test.cjs",
+      "label": "reusable format never imports numeric colour definitions or chain selection"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "legacy chain sessions retain physical selections and manual colours"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_migration.test.cjs",
+      "label": "numeric palette independent of source-state line palette"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 320"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 960"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "physical floor, exact colours and independent guides 1440"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r129_floor.test.cjs",
+      "label": "N-A and Z-A physical shell guides and nonphysical/log axis suppression"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "general X-Y requires exactly two selected numerical fields, not nuclear identities or a third observable"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "generic line option preserves duplicate X and original row order"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "two-axis raw tokens, X and Y uncertainties, flags and optional colour are exported"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 320"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 390"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 960"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "true XY figure, fractional ticks, independent axes and error bars 1440"
+    },
+    {
+      "pass": 3,
+      "path": "nuclear_3d_r130_xy.test.cjs",
+      "label": "public settings retain two-axis choices but private popup removes local columns"
+    }
+  ],
+  "scope": "Direct V8 replay of actual core/renderer and UI syntax; real browser test added, not yet executed",
+  "sourceDataChanged": false
+}
