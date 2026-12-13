@@ -302,7 +302,15 @@ const opts=(el,items,value)=>{el.replaceChildren(...items.map(([v,label])=>mk('o
 const select=(name,label,items,value,where)=>{const s=mk('select',{'data-studio':name});opts(s,items.map(([value,label])=>[value,localized(label)]),value);control[name]=s;const box=mk('label',{class:'ns-field'},[mk('span',{text:localized(label)}),s]);where.append(box);return s;};
 const num=(name,label,value,min,max,step,where)=>{const s=input(name,'number',value,{min,max,step});control[name]=s;where.append(mk('label',{class:'ns-field'},[mk('span',{text:label}),s]));return s;};
 const check=(name,label,value,where)=>{const s=input(name,'checkbox','1',{checked:value});control[name]=s;where.append(mk('label',{class:'ns-check'},[s,document.createTextNode(localized(label))]));return s;};
-const button=(name,label,where,fn)=>{const b=mk('button',{type:'button',class:'zg-btn zg-btn-ghost','data-studio-action':name,text:label});where.append(b);b.onclick=()=>{if(b.disabled)return;clearActionError();try{const p=fn();if(p?.catch)p.catch(actionError);}catch(e){actionError(e);}};return b;};
+const button=(name,label,where,fn)=>{const b=mk('button',{type:'button',class:'zg-btn zg-btn-ghost','data-studio-action':name,text:label});where.append(b);b.onclick=()=>{
+ if(b.disabled)return;clearActionError();
+ // A handler receipt is diagnostic, not proof of a successful download.
+ const count=String(Number(b.dataset.studioActionCount||0)+1);b.dataset.studioActionCount=count;b.dataset.studioActionState='started';
+ host.dataset.studioLastAction=name;
+ const finish=state=>{if(b.dataset.studioActionCount===count)b.dataset.studioActionState=state;};
+ const reject=e=>{finish('error');actionError(e);};
+ try{const p=fn();if(p&&typeof p.then==='function')p.then(()=>finish('returned'),reject);else finish('returned');}catch(e){reject(e);}
+ };return b;};
 const section=(label,open=false)=>{const d=mk('details',{class:'ns-controls'});d.open=open;const g=mk('div',{class:'ns-grid'});d.append(mk('summary',{text:label}),g);content.append(d);return g;};
 const bar=mk('div',{class:'ns-bar'});content.append(bar);
 const status=mk('p',{class:'ns-status zg-small',role:'status','aria-live':'polite'});content.append(status);
@@ -427,7 +435,7 @@ async function useSheet(i,epoch){
 }
 file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const epoch=++fileEpoch;clearActionError();fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='loading';fileReceipt.textContent=words('Reading file: ','正在读取文件：')+f.name;syncDataHub();try{const book=await W.readInputFile(f);if(epoch!==fileEpoch)return;fileWorkbook={...book,name:f.name};opts(sheetSelect,book.sheets.map((s,i)=>[String(i),s.name+(s.error?' · '+words('unavailable','不可用'):'')]),'0');sheetSelect.closest('label').hidden=book.format!=='XLSX';await useSheet(0,epoch);}catch(e){if(epoch===fileEpoch)inputFailure(e);}finally{if(epoch===fileEpoch)file.value='';}};
 sheetSelect.onchange=()=>{clearActionError();return useSheet(Number(sheetSelect.value),++fileEpoch);};
-function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);if(format==='xlsx'){save(new Blob([C.xlsx([t.header,...t.rows.map(r=>t.header.map(k=>r[k]))])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),stem+'.xlsx');return;}save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),stem+'.'+format);}
+function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);if(format==='xlsx'){save(new Blob([C.xlsx([t.header,...t.rows.map(r=>t.header.map(k=>r[k]))])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),stem+'.xlsx');return;}save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:format==='csv'?'text/csv;charset=utf-8':'text/plain;charset=utf-8'}),stem+'.'+format);}
 button('copy-current-input',WL('Copy current plotting columns to editor','复制当前输入到编辑区','Kopioi syöte','Eingabe kopieren','入力をコピー','Copier les données'),local,copyInput);
 button('download-original-input',WL('Download original CSV','下载原始 CSV','Lataa alkuperäinen CSV','Original-CSV herunterladen','元のCSVを保存','Télécharger le CSV original'),local,async()=>{const id=values();if(id.startsWith('example:')||id.startsWith('compare:')){const name=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(name))throw Error('Invalid example filename');const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase,url=new URL(name,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');const response=await fetch(url);if(!response.ok)throw Error('Example data unavailable');save(new Blob([await response.text()],{type:'text/csv;charset=utf-8'}),name);}else{const s=inputSnapshot();saveInput('csv',s.text,'loaded-input-snapshot');}});
 button('copy-all-input',WL('Copy all source columns','复制全部源列','Kopioi kaikki lähdesarakkeet','Alle Quellspalten kopieren','全ソース列をコピー','Copier toutes les colonnes'),local,copyAllInput);
@@ -453,14 +461,55 @@ button('set-row-annotation',words('Add / change / clear row label note','添加 
 rowFields.append(mk('small',{text:words('For arbitrary columns use the full text editor. Value and value_raw (and sigma and sigma_raw) must agree. Add/remove changes only the local copy. A deleted row is not a hidden label.','任意列使用完整文本编辑器；数值和原始数值、误差及原始误差必须一致。增删仅改变本地副本；删除数据行不等于隐藏标签。')}));
 const massEditor=section(WL('Recalculate from new masses · AME only','新质量重算 · 仅与 AME 比较','Laske uusista massoista · vain AME','Neue Massen berechnen · nur AME','新しい質量で再計算・AMEのみ','Recalcul des masses · AME seul'));
 const massText=mk('textarea',{rows:5,'data-studio':'mass-input-text','aria-label':words('Ground-state mass input CSV/TXT','基态质量输入 CSV/TXT'),placeholder:'Z,N,A,nuclide,state,quantity,value,sigma,unit,input_kind,reference\n50,50,100,100Sn,g,me,-57247.859,32,keV,hypothetical,Synthetic example'});
-const massFile=mk('input',{type:'file',accept:'.csv,.txt,.tsv','aria-label':words('Load mass input file','载入质量输入文件')});
+const massFile=mk('input',{type:'file',accept:'.csv,.txt,.tsv','data-studio':'mass-input-file','aria-label':words('Load mass input file','载入质量输入文件')});
 massEditor.append(mk('small',{text:words('Use neutral ground-state mass excess (me in keV/MeV) or neutral atomic mass (atomic in u). Recalculate all affected stencils using the current AME edition only. Hypothetical inputs are not experimental adoption. Blank uncertainty remains unknown.','使用中性基态质量过剩 me（keV/MeV）或中性原子质量 atomic（u）；仅当前 AME 版本重算全部受影响组合。假设输入不当作实测采用，空误差仍未知。')}),massFile,massText);
 select('massQuantity',words('Quantity to recalculate / compare','重算 / 比较物理量'),Object.entries(W.quantities),'s2n',massEditor);
 select('massCohort',words('Mass scenario rows','质量场景记录'),[['all',words('All complete AME stencils','全部完整 AME 组合')],['affected',words('Affected stencils only','仅受影响组合')],['inputs',words('Changed mass centers only','仅输入质量中心')]],'all',massEditor);
 select('comparisonView',words('Compare / display quantity','比较 / 显示物理量'),[['value',words('New + AME / local value','新值 + AME / 本地值')],['ame_value','AME'],['original_value',words('Saved original source','保存的原始源')],['delta',words('New − reference','新值 − 基准')]],'value',massEditor);
 const massStatus=mk('p',{class:'zg-small ns-editor-status','data-studio-mass-status':'',role:'status'});massEditor.append(massStatus);
-massFile.onchange=async()=>{try{const f=massFile.files?.[0];if(!f)return;if(f.size>2000000)throw Error('Mass input exceeds 2 MB');massText.value=await f.text();}catch(e){actionError(e);}};
-button('mass-demo-100sn',words('Load 100Sn hypothetical mass template','载入 100Sn 假设质量模板'),massEditor,()=>{const o=api.localMassReference(),a=o.reference(50,50,'me');if(!a)throw Error('100Sn mass unavailable');const header=['Z','N','A','nuclide','state','quantity','value','sigma','unit','input_kind','reference'];massText.value=W.table(header,[[50,50,100,'100Sn','g','me',a.v-100,32,'keV','hypothetical','Synthetic −100 keV relative to '+o.edition+'; not measured']]);massStatus.textContent=words('Example only: change value and sigma to your own mass input.','仅示例：将值与误差改为你的质量输入。');});
+let massEpoch=0,massReading=false,massCheckedRaw=null,massParsed=null,massParseError='';
+function parseMassDraft(raw){
+ const t=W.parse(raw);
+ if(!['Z','N','state','quantity','value','unit'].every(k=>t.header.includes(k)))throw Error('Mass draft requires Z,N,state,quantity,value,unit columns');
+ return t;
+}
+function massDraftTable(){
+ const raw=massText.value;
+ if(raw!==massCheckedRaw){massCheckedRaw=raw;massParsed=null;massParseError='';
+  if(raw.trim())try{massParsed=parseMassDraft(raw);}catch(e){massParseError=String(e?.message||e);}
+ }
+ return massParsed;
+}
+function syncMassDraft(){
+ const table=massDraftTable(),valid=!!table&&!massReading;
+ massEditor.dataset.massDraftState=massReading?'reading':!massText.value.trim()?'empty':valid?'draft':'invalid';
+ massEditor.dataset.massDraftRows=String(table?.rows.length||0);
+ for(const id of ['save-mass-csv','save-mass-txt','recalculate-mass-inputs']){
+  const b=massEditor.querySelector('[data-studio-action="'+id+'"]');
+  if(b)b.disabled=!valid||(id==='recalculate-mass-inputs'&&loading);
+ }
+}
+function setMassDraft(raw,message){
+ massEpoch++;massReading=false;massFile.value='';massText.value=String(raw??'');
+ syncMassDraft();massStatus.textContent=message||massParseError||(massParsed?words('Draft only: ','仅草稿：')+massParsed.rows.length+' '+words('rows','行'):'');
+}
+massText.addEventListener('input',()=>{
+ massEpoch++;massReading=false;massFile.value='';syncMassDraft();
+ massStatus.textContent=massParseError||(massParsed?words('Draft only: ','仅草稿：')+massParsed.rows.length+' '+words('rows','行'):'');
+});
+massFile.onchange=async()=>{
+ const f=massFile.files?.[0];if(!f)return;
+ const epoch=++massEpoch;massReading=true;clearActionError();syncMassDraft();
+ try{
+  if(f.size>2000000)throw Error('Mass input exceeds 2 MB');
+  const raw=W.decodeInputText(new Uint8Array(await f.arrayBuffer()));
+  if(epoch!==massEpoch)return;
+  parseMassDraft(raw);
+  setMassDraft(raw,words('File loaded as draft, not applied: ','文件载入为草稿，尚未应用：')+f.name);
+ }catch(e){if(epoch===massEpoch){massStatus.textContent=String(e?.message||e);actionError(e);}}
+ finally{if(epoch===massEpoch){massReading=false;massFile.value='';syncMassDraft();}}
+};
+button('mass-demo-100sn',words('Load 100Sn hypothetical mass template','载入 100Sn 假设质量模板'),massEditor,()=>{const o=api.localMassReference(),a=o.reference(50,50,'me');if(!a)throw Error('100Sn mass unavailable');const header=['Z','N','A','nuclide','state','quantity','value','sigma','unit','input_kind','reference'];setMassDraft(W.table(header,[[50,50,100,'100Sn','g','me',a.v-100,32,'keV','hypothetical','Synthetic −100 keV relative to '+o.edition+'; not measured']]),words('Example only: change value and sigma to your own mass input.','仅示例：将值与误差改为你的质量输入。'));});
 button('save-mass-csv',words('Save mass inputs CSV','保存质量输入 CSV'),massEditor,()=>saveInput('csv',massText.value,'mass-inputs'));
 button('save-mass-txt',words('Save mass inputs TXT','保存质量输入 TXT'),massEditor,()=>saveInput('txt',massText.value,'mass-inputs'));
 button('recalculate-mass-inputs',WL('Recalculate with AME','与 AME 重算','Laske AME:n kanssa','Mit AME berechnen','AMEで再計算','Recalculer avec AME'),massEditor,async()=>{
@@ -1374,7 +1423,7 @@ function render(){
  host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);
   state(p?.points.length?'ready':'empty',t(49)+': '+(p?.points.length||0)+' / '+(p?.total||0));
 }
-function scheduleRender(){cancelAnimationFrame(renderFrame);renderFrame=requestAnimationFrame(()=>{renderFrame=0;try{render();}catch(e){fail(e);}});}
+function scheduleRender(){if(renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;try{render();}catch(e){fail(e);}});}
 function showDetail(){
  detail.replaceChildren(mk('strong',{text:t(34)}));
  if(selected){
@@ -1564,7 +1613,7 @@ async function restoreSettings(text,isCurrent=()=>true){
  const raw=Object.fromEntries(['az','el','zoom','panX','panY'].map(k=>[k,C.number(map.get('camera.'+k))]));camera=C.validatedSettings({camera:raw},[]).camera;for(const q of ['xy','xz','yz'])sideCameras[q]=C.validatedSettings({camera:Object.fromEntries(['az','el','zoom','panX','panY'].map(k=>[k,C.number(map.get('camera.'+q+'.'+k))]))},[]).camera;syncCamera();
  syncWorkspaceUI();applyColourConfig(false);root.zgSetUncertaintyDisplay?.(map.get('showSigma')!=='false',map.get('notation')==='parentheses'?'parentheses':'plusminus');await refresh();const i=Number(map.get('active'));if(Number.isInteger(i)&&i>=0&&i<prepared.length){active=i;set('active',i);}
  if(map.has('selected_point')){try{const id=JSON.parse(map.get('selected_point')),hits=prepared[active]?.prep.points.filter(p=>['id','source','state','Z','N','A'].every(k=>p.row[k]===id[k]))||[];if(hits.length===1)selected=hits[0];}catch(_){/* Invalid or absent original identity: do not substitute a different record. */}}
- if(map.get('mass_input_table')?.startsWith('TABLE\n'))massText.value=map.get('mass_input_table').slice(6);else massText.value='';massInputRaw=map.get('applied_mass_input_table')?.startsWith('TABLE\n')?map.get('applied_mass_input_table').slice(6):'';
+ setMassDraft(map.get('mass_input_table')?.startsWith('TABLE\n')?map.get('mass_input_table').slice(6):'');massInputRaw=map.get('applied_mass_input_table')?.startsWith('TABLE\n')?map.get('applied_mass_input_table').slice(6):'';
  if(map.get('unapplied_draft')?.startsWith('TABLE\n')){ta.value=map.get('unapplied_draft').slice(6);draftOriginal=map.get('draft_original')?.startsWith('TABLE\n')?map.get('draft_original').slice(6):'';draftName=map.get('draft_name')||'Local draft';draftLabel=map.get('draft_label')||'';draftMap=null;draftMapSource=null;}
  const guide=map.get('example_guide')?.match(/^(scientific|visual):([A-Za-z0-9_-]+)$/);if(guide)setGuide(guide[1],guide[2]);else setGuide(null,null);
  selectedView=v('exportView')||'main';showDetail();syncDataHub();scheduleRender();
@@ -1857,7 +1906,7 @@ learningGroup('row-edit',rowFields,[
 ]);
 learningGroup('mass',massEditor,[
  topic('masses',words('Hypothetical new mass input','假设新质量输入'),words('The tutorial is synthetic, not a measured mass. Use neutral ground-state mass excess with units and uncertainty; only an explicit recalculation makes a scenario.','教程为合成假设，非实测质量；输入中性基态质量过剩、单位、误差；明确重算后生成场景。'))
-],()=>{massText.value=W.inputExamples.masses;massStatus.textContent=words('Synthetic tutorial loaded; no recalculation or adoption has occurred.','已载入合成教程；尚未重算或采用。');},words('Load mass tutorial','载入质量教程'));
+],()=>{setMassDraft(W.inputExamples.masses,words('Synthetic tutorial loaded; no recalculation or adoption has occurred.','已载入合成教程；尚未重算或采用。'));},words('Load mass tutorial','载入质量教程'));
 const actionReceipt=mk('p',{'data-studio-action-receipt':'',class:'zg-small ns-action-receipt','aria-live':'polite'});sourceState.append(actionReceipt);
 function recordAction(kind,message){if(kind!=='error')delete host.dataset.studioActionError;actionReceipt.dataset.kind=kind;actionReceipt.textContent=String(message||'');}
 const outputTopics=[
@@ -1877,6 +1926,7 @@ const outputLearn=learningGroup('output',exportBar,outputTopics,runOutput,WL('Ex
 const sharedOutput=mk('div',{class:'ns-bar','data-studio-output-shortcuts':''});sharedOutput.append(mk('strong',{text:WL('Input / output','输入 / 输出','Tulo / lähtö','Eingabe / Ausgabe','入力 / 出力','Entrée / sortie')}));hub.append(sharedOutput);
 const quickOutput=learningGroup('quick-output',sharedOutput,outputTopics,runOutput,WL('Export selected output','导出所选输出','Vie valittu tulos','Gewählte Ausgabe exportieren','選択した出力を保存','Exporter la sortie choisie'));
 function syncOutputAvailability(){
+ syncMassDraft();
  const loaded=dataLoaded(),valid=loaded&&!loading&&!dirty&&['ready','empty'].includes(host.dataset.studioState),one=chainActive(),p=prepared[active],view=v('exportView')||'main';
  let viewScene=null,viewPoints=0;
  if(valid&&!one&&p){
@@ -1938,7 +1988,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.2-five-pass-actions';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();syncMassDraft();host.dataset.studioVersion='20261213-r13.2-webkit-compatibility';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
