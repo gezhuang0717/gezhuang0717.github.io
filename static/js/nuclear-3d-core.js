@@ -63,7 +63,7 @@ function columnCaption(label,unit='',brackets=false){
 
 function importTable(text,source='Local table'){
  const t=readTable(text),idx=Object.fromEntries(t.header.map((h,i)=>[h.trim().toLowerCase(),i]));
- const names=t.header.map(s=>s.toLowerCase()),unitIndex=idx.unit,energyCols=['value','sigma','uncertainty','ame_value','ame_value_sigma','delta','delta_sigma','original_value','original_value_sigma','evaluated_value','evaluated_value_sigma','baseline_value','baseline_sigma','stencil_shift','scenario_shift'];
+ const names=t.header.map(s=>s.toLowerCase()),unitIndex=idx.unit,energyCols=['value','sigma','uncertainty','reference_value','reference_value_sigma','ame_value','ame_value_sigma','delta','delta_sigma','original_value','original_value_sigma','evaluated_value','evaluated_value_sigma','baseline_value','baseline_sigma','stencil_shift','scenario_shift'];
  const unitSet=unitIndex===undefined?[]:[...new Set(t.rows.map(r=>r[unitIndex].trim()).filter(Boolean))];
  const cols=[];
  for(let i=0;i<t.header.length;i++){
@@ -245,6 +245,66 @@ function compareRows(reference,external,options){
  return {rows,columns,counts};
 }
 
+// An independent reference is never appended to the scientific source cohort.
+// The user explicitly chooses the SAME observable; compatible units alone
+// cannot establish its physical identity.
+function referenceUnitFactor(from,to){
+ const a=String(from||'').trim(),b=String(to||'').trim();
+ if(a&&a===b)return 1;
+ const unit=s=>{const m=/^(eV|keV|MeV)(\/nucleon)?$/.exec(s);return m?{factor:{eV:1,keV:1000,MeV:1000000}[m[1]],per:m[2]||''}:null;};
+ const x=unit(a),y=unit(b);if(x&&y&&x.per===y.per)return x.factor/y.factor;
+ throw Error('Reference and foreground units are incompatible or unknown: '+(a||'?')+' / '+(b||'?'));
+}
+function referenceStateName(row){
+ const s=String(row.state??'').trim().toLowerCase();
+ return ['g','0','ground','ground state'].includes(s)?'g':!s||['coordinate','unknown','?','unassigned'].includes(s)?'':s;
+}
+function referenceRows(reference,key,targetUnit,scope='ground'){
+ const col=reference.columns.find(c=>c.key===key);if(!col)throw Error('Reference observable unavailable');
+ if(!['ground','all'].includes(scope))throw Error('Invalid reference state scope');
+ const factor=referenceUnitFactor(col.unit,targetUnit),rows=[];
+ for(const r of reference.rows){
+  if(!validNuclearIdentity(r)||scope==='ground'&&referenceStateName(r)!=='g')continue;
+  const d=field(r,key);if(!finite(d?.v))continue;
+  const v=datum(d.v*factor,d.s===null?null:d.s*Math.abs(factor),d.estimated,d.sigmaEstimated,d.basis);
+  if(!v)continue;
+  const token=(x,flag)=>x===null?'':String(x)+(flag?'#':'');
+  v.rawV=factor===1?(d.rawV||token(v.v,v.estimated)):token(v.v,v.estimated);
+  v.rawS=factor===1?(d.rawS||token(v.s,v.sigmaEstimated)):token(v.s,v.sigmaEstimated);
+  rows.push({...r,values:{N:datum(r.N,0),Z:datum(r.Z,0),A:datum(r.A,0),reference_value:v},referenceOriginalDatum:{...d},referenceOriginalUnit:col.unit});
+ }
+ return {rows,unit:targetUnit,factor,key,label:col.label,source:reference.source,edition:reference.edition,scope};
+}
+function prepareReferenceBackground(data,coordinates,scales,limits=[],parity='all',measured=false){
+ if(!Array.isArray(coordinates)||coordinates.length!==2||new Set(coordinates).size!==2||coordinates.some(k=>!['N','Z','A'].includes(k)))throw Error('Reference background requires two nuclear-coordinate axes');
+ return prepare(data.rows,{keys:[...coordinates,'reference_value'],scales,limits,parity,measured,colourKey:'reference_value'});
+}
+function compareIndependentReference(data,externalKey,reference,{label='Reference',allowCoordinate=false}={}){
+ const col=data.columns.find(c=>c.key===externalKey);
+ if(!col||col.unit!==reference.unit)throw Error('Comparison quantity or units changed; apply reference again');
+ const by=new Map(),id=(r,state)=>[r.Z,r.N,state].join(':');
+ for(const r of reference.rows){const state=referenceStateName(r);if(!state)continue;const k=id(r,state);if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
+ const counts={matched:0,missing:0,unresolved_state:0,unmatched:0,ambiguous:0,state_conflict:0,invalid_coordinate:0};
+ const token=(d,sigma=false)=>{const v=sigma?d?.s:d?.v;if(!finite(v))return '';return sigma?(d.rawS||String(v)+(d.sigmaEstimated?'#':'')):(d.rawV||String(v)+(d.estimated?'#':''));};
+ const rows=data.rows.map((r,i)=>{
+  const d=field(r,externalKey),state=referenceStateName(r)||(allowCoordinate&&String(r.state).toLowerCase()==='coordinate'?'g':'');
+  let status='matched',ref=null,delta=null;
+  if(!validNuclearIdentity(r))status='invalid_coordinate';
+  else if(!state)status='unresolved_state';
+  else if(!finite(d?.v))status='missing';
+  else{
+   const candidates=by.get(id(r,state))||[];
+   if(!candidates.length)status='unmatched';
+   else if(candidates.length!==1)status='ambiguous';
+   else if(r.catalogueState&&candidates[0].catalogueState&&r.catalogueState!==candidates[0].catalogueState)status='state_conflict';
+   else{ref=candidates[0];delta=d.v-field(ref,'reference_value').v;if(!finite(delta)){status='missing';ref=null;delta=null;}}
+  }
+  counts[status]++;
+  const a=ref&&field(ref,'reference_value'),original=ref?.referenceOriginalDatum;
+  return {Z:r.Z??'',N:r.N??'',A:r.A??'',nuclide:r.label||'',state:r.state||'',measurement_id:r.id||'row-'+(i+1),source_occurrence:i+1,source:r.source||data.source||'',source_kind:r.sourceKind||'',reference:r.reference||'',quantity:col.label,unit:col.unit,value:d?.v??'',sigma:d?.s??'',value_raw:token(d),sigma_raw:token(d,true),reference_value:a?.v??'',reference_value_sigma:a?.s??'',reference_value_raw:token(a),reference_sigma_raw:token(a,true),delta:delta===null?'':String(delta)+(d.estimated||a.estimated?'#':''),delta_sigma:'',comparison_status:status,reference_label:label,reference_source:ref?.source||'',reference_id:ref?.id||'',reference_state:ref?.state||'',reference_original_unit:ref?.referenceOriginalUnit||'',reference_original_value_raw:token(original),reference_original_sigma_raw:token(original,true),delta_uncertainty_model:'Cross-source covariance unavailable; central difference only'};
+ });
+ return {rows,counts,unit:col.unit};
+}
 function difference(a,sa,b,sb,rho=null){
  if(!finite(a)||!finite(b))return null;
  const value=a-b;
@@ -755,5 +815,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,referenceUnitFactor,referenceStateName,referenceRows,prepareReferenceBackground,compareIndependentReference,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
