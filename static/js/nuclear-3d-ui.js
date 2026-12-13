@@ -446,6 +446,12 @@ button('copy-all-input',WL('Copy all source columns','复制全部源列','Kopio
 button('save-input-csv',WL('Save input CSV','保存输入 CSV','Tallenna CSV','CSV speichern','入力CSVを保存','Enregistrer CSV'),local,()=>saveInput('csv'));
 button('save-input-txt',WL('Save input TXT','保存输入 TXT','Tallenna TXT','TXT speichern','入力TXTを保存','Enregistrer TXT'),local,()=>saveInput('txt'));
 button('save-input-xlsx',WL('Save input XLSX','保存输入 XLSX','Tallenna XLSX','XLSX speichern','入力XLSXを保存','Enregistrer XLSX'),local,()=>saveInput('xlsx'));
+button('append-local-draft',words('Append draft to active local data (then Apply)','追加草稿到当前本地数据（之后应用）'),local,()=>{
+ if(values()!=='local'||!localData||!localRaw||ta.value===localRaw)throw Error('Load local data, then import the additional file as an unapplied draft');
+ const joined=W.appendLocalTables(localRaw,ta.value,localData.source||'Existing local data',draftName===localData.source?'Additional local data':draftName);
+ cancelFileRead();setDraft(joined.text,'Combined local inputs',localData.observableLabel||'');openEditor();
+ editStatus.textContent=words('Combined draft only — Apply to plot: ','合并草稿（尚未应用）：')+joined.existing+' + '+joined.added+' = '+joined.total+' '+words('rows','行');
+});
 button('restore-draft',words('Undo unapplied edits','撤销未应用编辑'),local,()=>{if(draftOriginal)ta.value=draftOriginal;syncDataHub();});
 button('clear-local',words('Clear local Studio data','清除本工作台本地数据'),local,()=>{fileEpoch++;fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.textContent='';delete fileReceipt.dataset.state;ta.value='';file.value='';draftOriginal='';draftMap=null;draftMapSource=null;draftLabel='';localData=null;localRaw='';if(values()==='local'){resetExampleSelections();updateSourceOptions();set('source','empty');return changeSource(true);}updateSourceOptions();syncDataHub();});
 const rowEditor=mk('details',{class:'ns-row-editor'});rowEditor.append(mk('summary',{text:words('Edit / add / delete one input row','编辑 / 添加 / 删除一行输入')}));
@@ -533,6 +539,7 @@ massEditor.append(mk('small',{text:words('For mass-derived quantities, only the 
 // Independent public reference layer: not another foreground source.
 const referenceEditor=section(WL('Reference background / comparison (independent of active data)','参考背景与比较（独立于当前数据）','Viitetausta ja vertailu','Unabhängiger Referenzhintergrund','独立した参照背景・比較','Fond de référence et comparaison indépendants'),true);
 const refColours=[['#9ca3af','Grey'],['#64748b','Slate grey'],['#334155','Dark grey'],['#cbd5e1','Light grey'],['#2563eb','Blue'],['#dc2626','Red'],['#059669','Green'],['#d97706','Amber'],['#7c3aed','Purple']];
+referenceEditor.dataset.studioReferenceLayer='';
 referenceEditor.append(mk('small',{text:WL('Select the foreground dataset above. Load a separate reference below. Coverage marks nuclear coordinates only. For reference values, explicitly choose the same physical observable and compatible unit on both sources. Background never enters foreground counts, weights or exports.','上方选择前景数据；下方单独载入参考库。覆盖层仅表示核素坐标；数值层须明确匹配同一物理量和兼容单位。参考背景不参与前景计数、加权或导出。','Valitse aineisto ja erillinen viite. Viite ei muuta aineistoa.','Vordergrunddaten und Referenz getrennt; Referenz nicht in Statistik.','前景と参照を別々に選択。参照は統計に含めない。','Choisir séparément données et référence ; celle-ci ne modifie pas les statistiques.')}));
 select('refLayerSource',words('Reference dataset (not the active source)','参考数据集（非前景源）'),[['','—']], '',referenceEditor);
 select('refLayerMode',words('Reference display','参考显示方式'),[['coverage',words('Nuclear-coordinate coverage','核素坐标覆盖')],['value',words('Same physical observable','相同物理量参考值')]],'coverage',referenceEditor);
@@ -590,6 +597,7 @@ async function loadReference(){
  if(!refSources().some(x=>x.id===sourceId))throw Error('Choose an available reference source');
  const target=mode==='value'?dataset?.columns.find(x=>x.key===v('refLayerTarget')):null,descriptor=mode==='value'?refQuantities(sourceId).find(x=>x.key===quantity):null;
  if(mode==='value'&&(!target||!descriptor||!dataLoaded()||!dataset.rows.some(C.validNuclearIdentity)))throw Error('Choose matching reference and foreground observables');
+ if(target&&(['ame','states','hybrid'].includes(values())||values().startsWith('model:'))&&target.key!==quantity)throw Error('Different physical quantities: choose the same reference observable');
  const binding=target?referenceBinding(target):null,factor=target?C.referenceUnitFactor(refUnit(descriptor),refUnit(target)):1,token=++referenceEpoch;
  referenceReading=true;referenceLayerData=null;referenceMessage='';syncReferenceControls();scheduleRender();
  try{
@@ -2089,6 +2097,7 @@ function syncOutputAvailability(){
  const draft=!!draftPreviewTable,reading=fileReceipt.dataset.state==='loading';
  for(const f of ['csv','txt','xlsx'])toggle('save-input-'+f,draft&&!reading);
  toggle('apply-local',draft&&!loading&&!reading);
+ toggle('append-local-draft',draft&&!loading&&!reading&&loaded&&values()==='local'&&!!localRaw&&ta.value!==localRaw);
  toggle('restore-draft',!!draftOriginal&&ta.value!==draftOriginal&&!reading);
  // No-op buttons must not advertise an action without a selected recipe.
  toggle('apply-format-recipe',!!v('formatRecipe')&&!loading);
