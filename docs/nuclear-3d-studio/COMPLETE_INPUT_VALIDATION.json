@@ -1,0 +1,140 @@
+{
+  "source_git_blobs": {
+    "mass": "599310803ed9103db03ebd3c133d8b5320ded417",
+    "rct1": "a7065bc1a215556b1a1219d6f0d51c51ceefc120",
+    "rct2": "bc7e994f732b4f0e30bb6c2a17e6e9c465b455cc",
+    "nubase": "e8f6a92a8668543a1a2fcd92d9ed6f4d04056dbf"
+  },
+  "generated": {
+    "ame": {
+      "rows": 3723,
+      "columns": 52,
+      "numeric": {
+        "ME [keV]": {
+          "values": 3723,
+          "uncertainties": 3723,
+          "value_flags": 1036,
+          "uncertainty_flags": 1036
+        },
+        "BE/A [keV/nucleon]": {
+          "values": 3723,
+          "uncertainties": 3723,
+          "value_flags": 1036,
+          "uncertainty_flags": 1036
+        },
+        "Q(beta-) [keV]": {
+          "values": 3428,
+          "uncertainties": 3428,
+          "value_flags": 1052,
+          "uncertainty_flags": 1052
+        },
+        "Atomic mass [u]": {
+          "values": 3723,
+          "uncertainties": 3723,
+          "value_flags": 1036,
+          "uncertainty_flags": 1036
+        },
+        "S2n [keV]": {
+          "values": 3486,
+          "uncertainties": 3486,
+          "value_flags": 1042,
+          "uncertainty_flags": 1042
+        },
+        "S2p [keV]": {
+          "values": 3365,
+          "uncertainties": 3365,
+          "value_flags": 1010,
+          "uncertainty_flags": 1010
+        },
+        "Q(alpha) [keV]": {
+          "values": 3565,
+          "uncertainties": 3565,
+          "value_flags": 973,
+          "uncertainty_flags": 973
+        },
+        "Q(2beta-) [keV]": {
+          "values": 3135,
+          "uncertainties": 3135,
+          "value_flags": 988,
+          "uncertainty_flags": 988
+        },
+        "Q(ECp) [keV]": {
+          "values": 3250,
+          "uncertainties": 3250,
+          "value_flags": 1003,
+          "uncertainty_flags": 1003
+        },
+        "Q(beta-n) [keV]": {
+          "values": 3310,
+          "uncertainties": 3310,
+          "value_flags": 1026,
+          "uncertainty_flags": 1026
+        },
+        "Sn [keV]": {
+          "values": 3605,
+          "uncertainties": 3605,
+          "value_flags": 1060,
+          "uncertainty_flags": 1060
+        },
+        "Sp [keV]": {
+          "values": 3543,
+          "uncertainties": 3543,
+          "value_flags": 1063,
+          "uncertainty_flags": 1063
+        },
+        "Q(4beta-) [keV]": {
+          "values": 2557,
+          "uncertainties": 2557,
+          "value_flags": 901,
+          "uncertainty_flags": 901
+        },
+        "Q(d,alpha) [keV]": {
+          "values": 3635,
+          "uncertainties": 3635,
+          "value_flags": 1125,
+          "uncertainty_flags": 1125
+        },
+        "Q(p,alpha) [keV]": {
+          "values": 3604,
+          "uncertainties": 3604,
+          "value_flags": 1103,
+          "uncertainty_flags": 1103
+        },
+        "Q(n,alpha) [keV]": {
+          "values": 3474,
+          "uncertainties": 3474,
+          "value_flags": 1034,
+          "uncertainty_flags": 1034
+        }
+      }
+    },
+    "nubase": {
+      "rows": 6151,
+      "columns": 28,
+      "numeric": {
+        "State ME [keV]": {
+          "values": 6132,
+          "uncertainties": 6132,
+          "value_flags": 1424,
+          "uncertainty_flags": 1424
+        },
+        "Excitation energy [keV]": {
+          "values": 2409,
+          "uncertainties": 2409,
+          "value_flags": 318,
+          "uncertainty_flags": 318
+        },
+        "Half-life [s]": {
+          "values": 5432,
+          "uncertainties": 4891,
+          "value_flags": 526,
+          "uncertainty_flags": 6
+        }
+      }
+    }
+  },
+  "imported_quantity_pairs": 19,
+  "checked_value_sigma_pairs": 78021,
+  "errors": 0,
+  "scope": "Exact source-table fixed-width token extraction, CSV/TXT parity, all numeric observables and independent flags via Studio browser core replay; not live browser acceptance."
+}
