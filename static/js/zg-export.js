@@ -97,7 +97,7 @@
   function addPdfButtons(node) {
     const buttons = node.matches?.("button") ? [node] : Array.from(node.querySelectorAll?.("button") || []);
     for (const source of buttons) {
-      if (source.dataset.pdfExport !== undefined || source.dataset.pdfReady || !/\bPNG\b/i.test(source.textContent)) continue;
+      if (source.closest('[data-nc-studio]') || source.dataset.pdfExport !== undefined || source.dataset.pdfReady || !/\bPNG\b/i.test(source.textContent)) continue; // Studio has a separate, real PDF exporter.
       source.dataset.pdfReady = "true";
       const button = document.createElement("button"); button.type = "button";
       button.className = source.className; button.textContent = "⤓ PDF";
