@@ -75,6 +75,8 @@ def receipt(page, action):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=str(args.browser_executable) if args.browser_executable else None)
+    from nuclear_3d_action_browser import run_action_audit
+    run_action_audit(browser, base, serve if args.built else None, ready)
     for path,width in [("lab/",1200),("zh-hans/lab/",390),("CoN_PT/",850)]:
         context=browser.new_context(viewport={"width":width,"height":920},has_touch=width<500,accept_downloads=True,service_workers="block")
         if args.built:context.route("**/*",serve)
