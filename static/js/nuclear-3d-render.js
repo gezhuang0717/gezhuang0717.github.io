@@ -565,6 +565,7 @@ function build(prep,opt={},width=960,height=560){
  const refAxes=showPlane==='3d'?[0,1,2]:planeAxes(showPlane);
  expandReference(dom,refAxes,refPoints);
  const visibleReference=refPoints.filter(p=>refAxes.every(i=>i===2&&!p.value||within(p.v[i],dom[i]))).map(p=>({...p,position:[p.v[0],p.v[1],p.value?p.v[2]:(histogram?heightInfo.baseline:dom[2][0])]}));
+ if(raw2D)for(const p of visibleReference)for(const i of refAxes)includeBound(observed[i],p.position[i]);
  const walls=showPlane==='3d'?C.enabledPlanes(opt.wallPlanes):[];
  const offsetFor=q=>safe(opt.wallOffsets?.[q],0,.25,safe(opt.wallOffset,0,.25,0)),opacityFor=q=>safe(opt.wallOpacities?.[q],.05,1,safe(opt.wallOpacity,.05,1,.38));
  const fitDom=dom.map(d=>d.slice());for(const q of walls){const axis={xy:2,xz:1,yz:0}[q];fitDom[axis][0]=C.wallPosition(dom,q,offsetFor(q));r.wallPositions[q]={normal:axis,value:fitDom[axis][0],offset:offsetFor(q),opacity:opacityFor(q)};}
