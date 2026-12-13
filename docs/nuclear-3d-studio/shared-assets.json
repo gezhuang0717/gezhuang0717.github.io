@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "5cba18d2f64d2325547ad8e1616352272f141e80",
-  "release": "20261213-r12.6-marker-colour-precision-complete-inputs",
+  "canonical_source_commit": "2de393dd855c73b39589db3dfb06c1cc06cd763c",
+  "release": "20261213-r12.7-colour-flag-qualification",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -12,9 +12,9 @@
     "static/js/chain-plot.js": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "4ecbeca8221574a9f0401e6aae7241d8039f764c",
-    "static/js/nuclear-3d-core.js": "6c8754682eb98e32396496d3ff3398ec4c795898",
-    "static/js/nuclear-3d-render.js": "e689f82bb1486283c3f6b1b9b5329740b1c68d03",
-    "static/js/nuclear-3d-ui.js": "80c7e022dc201cec7739bd55af17efbf47470e0f",
+    "static/js/nuclear-3d-core.js": "1c29700f1f3676be9508bfc2e72167100d01341b",
+    "static/js/nuclear-3d-render.js": "2fe0fb77ccdbc38f0bbf0204c9d0203eea555a00",
+    "static/js/nuclear-3d-ui.js": "5835f9958cc7e8f116f8216bfc22445f75590535",
     "static/css/nuclear-3d-studio.css": "1eb45698d14cf7ff4b0e6da85d9610f45d03ac27",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -207,6 +207,9 @@
     "static/data/examples/nudat3/NUBASE2026_branch_records.txt": "38202c07cddf33e885ac1e0f6d9fbcddd375d1b1",
     "tests/chart_exports_browser.py": "f13999a1bb5981846a85cae5a436dde86186b7f3",
     "tests/nuclear_3d_complete_inputs.test.cjs": "17dc8ad6ad301320be5647ad960d82cd531d98ef",
-    "tools/build_studio_complete_inputs.cjs": "010cdb568f4292904cee5d72cc42b6bf0bc477a7"
+    "tools/build_studio_complete_inputs.cjs": "010cdb568f4292904cee5d72cc42b6bf0bc477a7",
+    "tests/nuclear_3d_r127_colour_flags.test.cjs": "bc0a1579c8fdcbc7f0e1f2f90c0684145250cbdc",
+    "docs/nuclear-3d-studio/R127_COLOUR_FLAGS_EN_ZH.md": "f6355cda88b930dd407344ae4ab777f93cdc343b",
+    "docs/nuclear-3d-studio/R127_COLOUR_FLAGS_REPLAY.json": "f4e61f6e9a638c5ff5a4aec487972658d21ea61a"
   }
 }
