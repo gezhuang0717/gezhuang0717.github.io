@@ -21,13 +21,13 @@
   if(typeof module!=='undefined'&&module.exports)module.exports={stepDecimal};
   if(!host.document)return;
   const lang=(document.documentElement.lang||'en').split('-')[0];
-  const words={en:['Increase','Decrease'],zh:['增加','减少'],fi:['Suurenna','Pienennä'],de:['Erhöhen','Verringern'],ja:['増やす','減らす']}[lang]||['Increase','Decrease'];
+  const words={en:['Increase','Decrease'],zh:['增加','减少'],fi:['Suurenna','Pienennä'],de:['Erhöhen','Verringern'],ja:['増やす','減らす'],fr:['Augmenter','Diminuer']}[lang]||['Increase','Decrease'];
   const scope='[data-games], [data-workbench], .zg-lab';
   const syncState=new WeakMap();
   function decorate(n) {
     if(n.dataset.decimalControl){syncState.get(n)?.();return;}
     const precise=!!n.dataset.stepIncrement;
-    if(n.dataset.decimalControl||n.readOnly||n.disabled||n.step==='1'||['zg-c-m','zg-r-m1','zg-r-m2','zg-u-v'].includes(n.id)||(n.closest('[data-full-precision]')&&!precise)||!n.closest(scope))return;
+    if(n.closest('[data-nc-studio]')||n.dataset.decimalControl||n.readOnly||n.disabled||n.step==='1'||['zg-c-m','zg-r-m1','zg-r-m2','zg-u-v'].includes(n.id)||(n.closest('[data-full-precision]')&&!precise)||!n.closest(scope))return;
     n.dataset.decimalControl='true';
     const digits=[3,10].includes(Number(n.dataset.decimalPlaces))?Number(n.dataset.decimalPlaces):2, factor=10**digits;
     const display=x=>digits===3?x.toFixed(3).replace(/0$/,''):x.toFixed(digits);
