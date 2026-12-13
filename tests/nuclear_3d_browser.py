@@ -675,6 +675,41 @@ with sync_playwright() as pw:
             ready(page,3,source="local",after=old)
             assert [loc(k).input_value() for k in ("x","y","z")]==list(xyz)
             print("PASS R12 generic arbitrary axes, unknown nuclear coordinates and portable recovery",path,width,flush=True)
+            # Complete inputs are available in Lab and standalone CoN_PT.
+            full_id="example:AME2026_full_evaluated_columns.csv"
+            state_id="example:NUBASE2026_all_state_columns.csv"
+            for sid in (full_id,state_id,"example:AME2026_rounded_mass_columns.csv","example:NUBASE2026_branch_records.csv"):
+                assert sid in loc("source").evaluate("(e)=>Array.from(e.options,o=>o.value)")
+            old=revision(studio);loc("source").select_option(full_id)
+            ready(page,source=full_id,after=old)
+            def axis_key(control_name, caption):
+                choices=loc(control_name).evaluate("(e)=>Array.from(e.options,o=>[o.value,o.textContent])")
+                hits=[key for key,label in choices if label==caption]
+                assert len(hits)==1,(control_name,caption)
+                return hits[0]
+            for name in ("x","y","z","colour"):
+                assert axis_key(name,"Mass excess [keV]")
+                assert axis_key(name,"S2n [keV]")
+                assert axis_key(name,"Atomic mass [u]")
+            old=revision(studio)
+            loc("x").select_option(axis_key("x","S2n [keV]"))
+            loc("y").select_option(axis_key("y","Sn [keV]"))
+            loc("z").select_option(axis_key("z","Mass excess [keV]"))
+            loc("colour").select_option(axis_key("colour","Atomic mass [u]"))
+            ready(page,source=full_id,after=old)
+            action("copy-all-input").click()
+            page.wait_for_function("document.querySelector('[data-studio=local-text]').value.includes('S2n [keV]')",timeout=60000)
+            assert len(list(csv.DictReader(io.StringIO(loc("local-text").input_value()))))==3723
+            assert len(list(csv.DictReader(io.StringIO(receipt(page,action("download-original-txt")).decode("utf-8-sig")),delimiter="\t")))==3723
+            loc("classMethod").select_option("manual");loc("classEdges").fill("50,100,150")
+            old=revision(studio);action("apply-colour-map").click();ready(page,source=full_id,after=old)
+            bar=list(csv.DictReader(io.StringIO(receipt(page,action("bar-csv")).decode("utf-8-sig"))))
+            assert len(bar)==4 and [float(q["upper_bound"]) for q in bar[:-1]]==[50,100,150]
+            old=revision(studio);action("reset-colour-map").click();ready(page,source=full_id,after=old)
+            old=revision(studio);loc("source").select_option(state_id);ready(page,source=state_id,after=old)
+            for name in ("x","y","z"):
+                assert axis_key(name,"Excitation energy [keV]") and axis_key(name,"Half-life [s]")
+            print("PASS R12.6 complete evaluated axes, raw CSV/TXT and class colour",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)
