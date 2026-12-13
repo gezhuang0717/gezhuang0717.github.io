@@ -255,3 +255,45 @@ test('Screenshot follow-up 5: automatic mobile stacks preserve native font width
   finiteScene(s);
  }assert.equal(JSON.stringify(p),before);
 });
+
+
+test('WebKit correction 1: observer deliveries defer and coalesce resize writes',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../static/js/nuclide-chart.js'),'utf8'),start=src.indexOf('  let chartResizeFrame=null;'),end=src.indexOf('  const chartResizeObserver=new ResizeObserver(onChartResize);',start);
+ assert.ok(start>=0&&end>start);const frames=[],a={},b={};let writes=0;
+ const api=new Function('requestAnimationFrame','resize',src.slice(start,end)+'\nreturn {queueChartResize,onChartResize};')(fn=>{frames.push(fn);return frames.length},()=>writes++);
+ const entry=(target,width,height)=>({target,contentRect:{width,height}});
+ api.onChartResize([entry(a,390,300),entry(b,390,250)]);api.onChartResize([entry(a,390,500)]);api.queueChartResize();
+ assert.equal(writes,0);assert.equal(frames.length,1);frames.shift()();assert.equal(writes,1);
+ api.onChartResize([entry(a,390,800),entry(b,390,1000)]);assert.equal(frames.length,0);
+ api.onChartResize([entry(a,850,500),entry(b,850,500)]);assert.equal(frames.length,1);frames.shift()();assert.equal(writes,2);
+ api.onChartResize([entry(a,0,0)]);frames.shift()();api.onChartResize([entry(a,850,500)]);assert.equal(frames.length,1);frames.shift()();assert.equal(writes,4);
+});
+test('WebKit correction 2: unchanged canvas geometry does not reset its buffer',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../static/js/nuclide-chart.js'),'utf8'),start=src.indexOf('const sizeCanvas = (c, w, h) => {'),end=src.indexOf('\n  };',start)+5;
+ assert.ok(start>=0&&end>start);let writes=0;const state={width:0,height:0},style={aspectRatio:''};
+ const c={style};for(const key of ['width','height'])Object.defineProperty(c,key,{get:()=>state[key],set:v=>{writes++;state[key]=v}});
+ const resize=new Function('DPR',src.slice(start,end)+'\nreturn sizeCanvas;')(()=>2);
+ resize(c,390,300);assert.equal(writes,2);assert.equal(c.width,780);assert.equal(c.height,600);assert.equal(c.style.aspectRatio,'390 / 300');
+ resize(c,390,300);assert.equal(writes,2);resize(c,850,300);assert.equal(writes,3);assert.equal(c._cw,850);
+});
+test('WebKit correction 3: download lease retains exact bytes and avoids normal layout',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../static/js/zg-export.js'),'utf8'),start=src.indexOf('  const save = (blob, name) => {'),end=src.indexOf('\n  };',start)+5;
+ assert.ok(start>=0&&end>start);class BlobMock{constructor(parts){this.parts=parts;this.size=parts.join('').length;}}
+ const calls=[],timers=[],anchor={style:{},click(){calls.push('click')},remove(){calls.push('remove')}};
+ const document={createElement:()=>anchor,body:{appendChild:x=>calls.push(x===anchor?'append':'unexpected')}},URL={createObjectURL:b=>{assert.equal(b.parts.join(''),'X,Y\n1,2');return 'blob:exact';},revokeObjectURL:u=>calls.push(u)};
+ const save=new Function('document','URL','Blob','setTimeout',src.slice(start,end)+'\nreturn save;')(document,URL,BlobMock,(fn,ms)=>timers.push({fn,ms}));
+ const blob=new BlobMock(['X,Y\n1,2']);save(blob,'table.csv');assert.deepEqual(calls,['append','click']);assert.equal(anchor.download,'table.csv');assert.ok(anchor.style.cssText.includes('position:fixed'));assert.equal(timers[0].ms,30000);timers.shift().fn();assert.deepEqual(calls,['append','click','blob:exact','remove']);
+ assert.throws(()=>save(new BlobMock(['']),'empty.csv'),/empty file/);
+ anchor.click=()=>{throw Error('browser rejected')};assert.throws(()=>save(blob,'table.csv'),/browser rejected/);assert.equal(calls.at(-1),'remove');assert.equal(timers.length,0);
+});
+test('WebKit correction 4: mass draft control state distinguishes pending, invalid and usable tables',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../static/js/nuclear-3d-ui.js'),'utf8'),start=src.indexOf('let massEpoch=0,massReading=false'),end=src.indexOf('massText.addEventListener(',start);
+ assert.ok(start>=0&&end>start);const massText={value:''},massFile={value:''},massStatus={textContent:''},buttons=Object.fromEntries(['save-mass-csv','save-mass-txt','recalculate-mass-inputs'].map(k=>[k,{disabled:false}]));
+ const massEditor={dataset:{},querySelector:s=>buttons[s.split('"')[1]]};
+ const api=new Function('W','massText','massFile','massStatus','massEditor','words','loading',src.slice(start,end)+'\nreturn {syncMassDraft,setMassDraft,setReading:v=>{massReading=v;syncMassDraft();}};')(W,massText,massFile,massStatus,massEditor,x=>x,false);
+ api.syncMassDraft();assert.equal(massEditor.dataset.massDraftState,'empty');assert.ok(Object.values(buttons).every(b=>b.disabled));
+ api.setMassDraft(W.inputExamples.masses,'template');assert.equal(massEditor.dataset.massDraftState,'draft');assert.equal(massEditor.dataset.massDraftRows,'1');assert.ok(Object.values(buttons).every(b=>!b.disabled));
+ api.setReading(true);assert.equal(massEditor.dataset.massDraftState,'reading');assert.ok(Object.values(buttons).every(b=>b.disabled));
+ api.setMassDraft('X,Y\n1,2','');assert.equal(massEditor.dataset.massDraftState,'invalid');assert.ok(Object.values(buttons).every(b=>b.disabled));
+ api.setMassDraft(W.inputExamples.masses,'restored');assert.equal(massStatus.textContent,'restored');assert.equal(massText.value,W.inputExamples.masses);
+});
