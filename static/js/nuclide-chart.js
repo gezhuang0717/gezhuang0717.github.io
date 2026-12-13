@@ -200,7 +200,14 @@
   const lineWidth = () => +(root.querySelector("[name=nc-line-width]")?.value || 1);
   const DPR = () => Math.min(4, Math.max(2, window.devicePixelRatio || 1));   /* render at ≥ 2× for crisp text and lines */
   cv._cw = 960; cv._ch = 600; pc._cw = 960; pc._ch = 480;
-  const sizeCanvas = (c, w, h) => { const k = DPR(); c._cw = w; c._ch = h; c.width = Math.round(w * k); c.height = Math.round(h * k); c.style.aspectRatio = `${w} / ${h}`; };
+  const sizeCanvas = (c, w, h) => {
+    const k=DPR(),width=Math.round(w*k),height=Math.round(h*k),ratio=`${w} / ${h}`;
+    c._cw=w;c._ch=h;
+    // Do not reset the drawing buffer or invalidate layout on an unchanged size.
+    if(c.width!==width)c.width=width;
+    if(c.height!==height)c.height=height;
+    if(c.style.aspectRatio!==ratio)c.style.aspectRatio=ratio;
+  };
 
   /* ---------- physics with uncertainties (keV); est = any input from systematics (#) ---------- */
   const get = (Z, N) => {
@@ -2756,7 +2763,25 @@
     const ph = Math.round(Math.max(260,Math.min(pw * 0.5, innerHeight * 0.6, 700))+legendHeight(pw));
     if (pw && (Math.abs(pw - pc._cw) > 2 || Math.abs(ph - pc._ch) > 2 || pc.width !== Math.round(pw * DPR()))) { sizeCanvas(pc, pw, ph); drawPlot();drawResidual(); }
   };
-  new ResizeObserver(resize).observe(cv); new ResizeObserver(resize).observe(pc); addEventListener("resize", resize);
+  // ResizeObserver delivery is read-only. Canvas backing-size and aspect-ratio
+  // writes can change the observed layout, especially in WebKit.
+  let chartResizeFrame=null;
+  const queueChartResize=()=>{
+    if(chartResizeFrame!==null)return;
+    chartResizeFrame=requestAnimationFrame(()=>{chartResizeFrame=null;resize();});
+  };
+  const observedChartWidths=new WeakMap();
+  const onChartResize=entries=>{
+    let changed=false;
+    for(const entry of entries){
+      const width=Math.round(entry.contentRect.width);
+      if(observedChartWidths.get(entry.target)!==width){observedChartWidths.set(entry.target,width);changed=true;}
+    }
+    if(changed)queueChartResize();
+  };
+  const chartResizeObserver=new ResizeObserver(onChartResize);
+  chartResizeObserver.observe(cv);chartResizeObserver.observe(pc);
+  addEventListener("resize",queueChartResize);
   new MutationObserver(()=>{updateInk();draw();drawPlot();drawResidual();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme']});
 
 
