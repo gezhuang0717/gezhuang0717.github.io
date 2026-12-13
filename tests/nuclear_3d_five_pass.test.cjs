@@ -319,3 +319,38 @@ test('WebKit correction 5: obsolete mass file reads cannot replace newer manual 
  massFile.files=[{name:'invalid.csv',size:100,arrayBuffer:async()=>bytes('X,Y\n1,2')}];await massFile.onchange();
  assert.equal(massText.value,third);assert.equal(massEditor.dataset.massDraftState,'draft');assert.ok(!buttons['save-mass-csv'].disabled);assert.ok(messages.some(x=>x.includes('Mass draft requires')));
 });
+
+
+test('Independent AME/NUBASE/model background converts units without changing foreground records or bins',()=>{
+ const raw='Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,-50000,20,keV\n50,51,101,101Sn,g,-49000,?,keV';
+ const d=C.importTable(raw,'Experimental'),key=d.columns.find(x=>x.label==='value').key;
+ const ref=C.importTable('Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,-49.8,0.01,MeV\n50,51,101,101Sn,g,-48.9,?,MeV\n50,52,102,102Sn,g,-48,0.03,MeV\n50,50,100,100Sn,m,-49.7,0.02,MeV','NUBASE');
+ const rkey=ref.columns.find(x=>x.label==='value').key,rr=C.referenceRows(ref,rkey,'keV','ground'),rp=C.prepareReferenceBackground(rr,['N','Z'],['linear','linear','linear']);
+ assert.equal(rr.factor,1000);assert.equal(rp.points.length,3);assert.equal(rp.points[0].ds[2].s,10);assert.equal(rp.points[1].ds[2].s,null);assert.equal(rp.points[0].raw[2],-49800);
+ const p=C.prepare(d.rows,{keys:['c1','c0',key]}),before=JSON.stringify(p),refBefore=JSON.stringify(ref);
+ for(const plane of ['3d','xy','xz','yz']){
+  const o={mode:'scatter',plane,labels:['N','Z','ME'],units:['','','keV'],referenceLayer:{prep:rp,label:'AME2026',colour:'#999999',opacity:.4}};
+  const s=R.build(p,o,850,620);assert.equal(s.rendered,2);assert.equal(s.referenceRendered,3);assert.equal(s.shapes.filter(x=>x.kind==='referencePoint').length,3);assert.deepEqual(s.colourDomain,p.colourDomain);assert.ok(s.picks.every(x=>x.point?.row.source==='Experimental'));finiteScene(s);
+ }
+ const no=R.build(p,{mode:'heat-count',plane:'xy',binMode:'unit',integerAxes:[true,true,false]},850,620);
+ const yes=R.build(p,{mode:'heat-count',plane:'xy',binMode:'unit',integerAxes:[true,true,false],referenceLayer:{prep:rp}},850,620);
+ assert.deepEqual(yes.bins,no.bins);assert.equal(yes.referenceRendered,0);
+ const chain=C.prepareChain(d.rows,{type:'isotope',fixed:50,quantity:key}),rc=C.prepareChain(rr.rows,{type:'isotope',fixed:50,quantity:'reference_value'});
+ const s=R.buildChain(chain,{referenceLayer:{chain:rc,label:'AME2026',colour:'#888888'}},390,460);
+ assert.equal(s.rendered,2);assert.equal(s.referenceRendered,3);assert.equal(s.sourcePoints,2);assert.equal(s.shapes.filter(x=>x.kind==='referenceChainPoint').length,3);finiteScene(s);
+ assert.equal(JSON.stringify(p),before);assert.equal(JSON.stringify(ref),refBefore);
+ assert.throws(()=>C.referenceRows(ref,rkey,'s'),/incompatible/);
+ assert.throws(()=>C.referenceRows(ref,rkey,''),/unknown/);
+ assert.throws(()=>C.referenceUnitFactor('keV/nucleon','MeV'),/incompatible/);
+});
+test('Independent state-resolved comparison never silently matches ground to isomer or invents covariance',()=>{
+ const data=C.importTable('Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,-50000,20,keV\n50,50,100,100Sn,m,-49800,30,keV\n50,50,100,100Sn,coordinate,-50000,?,keV\n50,51,101,101Sn,g,-48000,?,keV\n50,50,100,100Sn,g,-50010#,5,keV','External');
+ const ref=C.importTable('Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,-49.8,0.01,MeV\n50,50,100,100Sn,m,-49.7,?,MeV\n50,51,101,101Sn,g,-48,0.01,MeV\n50,51,101,101Sn,g,-48.1,0.02,MeV','NUBASE');
+ const key=data.columns.find(x=>x.label==='value').key,rkey=ref.columns.find(x=>x.label==='value').key,old=JSON.stringify(data);
+ const result=C.compareIndependentReference(data,key,C.referenceRows(ref,rkey,'keV','all'),{label:'NUBASE2026'});
+ assert.equal(result.rows.length,5);assert.equal(result.counts.matched,3);assert.equal(result.counts.unresolved_state,1);assert.equal(result.counts.ambiguous,1);
+ assert.equal(result.rows[0].delta,'-200');assert.equal(result.rows[1].delta,'-100');assert.equal(result.rows[1].reference_value_sigma,'');
+ assert.equal(result.rows[4].delta,'-210#');assert.ok(result.rows.every(r=>r.delta_sigma===''));
+ assert.equal(JSON.stringify(data),old);
+ const ground=C.compareIndependentReference(data,key,C.referenceRows(ref,rkey,'keV','ground'));assert.equal(ground.rows[1].comparison_status,'unmatched');
+});
