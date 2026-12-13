@@ -66,6 +66,21 @@ function compareOriginal(raw){
 }
 // A snapshot includes all currently loaded numeric columns, including unplotted rows.
 // The stable key map preserves axes/settings when switching to a local table.
+function attachReference(raw,refRaw,prefix='Reference'){
+ const primary=validate(raw),ref=parse(refRaw),data=C.importTable(refRaw),tag=trim(prefix).slice(0,80);
+ if(!tag)throw Error('Reference label is required');
+ const stateKey=r=>{const [z,n]=coords(r),idx=trim(r.source_state_index),state=trim(r.state).toLowerCase();
+  if(idx){if(!/^\d+$/.test(idx)||!Number.isSafeInteger(Number(idx)))throw Error('Invalid source state index');if((state==='g'||state==='0')&&Number(idx)!==0||state&&state!=='g'&&state!=='0'&&Number(idx)===0)throw Error('Conflicting state label and index');return z+','+n+','+Number(idx);}
+  if(state==='g'||state==='0')return z+','+n+',0';throw Error('Every row needs an explicit ground-state label or source_state_index; no isomer index inferred');};
+ const map=new Map();ref.rows.forEach((r,i)=>{const key=stateKey(r);if(map.has(key))throw Error('Reference contains duplicate state '+key+'; choose an unambiguous source');map.set(key,{record:r,parsed:data.rows[i]});});
+ const specs=data.columns.filter(c=>!['z','n','a','state_index','source_state_index'].includes(c.label.toLowerCase())&&!/_sigma$|_uncertainty$|^sigma$|^uncertainty$|^source_line$|_source_line$|^atomic_integer_raw$|^atomic_micro_u_raw$|^atomic_sigma_micro_u_raw$|_raw$/.test(c.label)).map(c=>{const name=tag+' · '+C.columnCaption(c.label,c.unit,true);return [c,name];});
+ if(!specs.length)throw Error('Reference has no numeric observable columns');
+ const meta=[tag+' reference_match',tag+' reference_id',tag+' reference_source'],added=[...specs.flatMap(([,n])=>[n,n+'_sigma']),...meta];
+ if(new Set(added).size!==added.length||added.some(n=>primary.header.includes(n)))throw Error('Reference columns already exist; use a different label or remove the old attachment');
+ addCols(primary,added);let matched=0;
+ for(const r of primary.rows){const key=stateKey(r),hit=map.get(key);r[meta[0]]=hit?'matched exact state':'unmatched';if(!hit)continue;matched++;r[meta[1]]=hit.record.measurement_id||key;r[meta[2]]=hit.record.reference||hit.record.source||tag;for(const [c,name] of specs){const d=C.field(hit.parsed,c.key);r[name]=rawToken(d);r[name+'_sigma']=rawToken(d,true);}}
+ const text=table(primary.header,primary.rows);validate(text);return {text,matched,total:primary.rows.length,columns:specs.length};
+}
 function snapshot(d){
  if(!d?.rows?.length)throw Error('Load data first');
  if(d.inputRaw){
@@ -140,5 +155,5 @@ function compareAME(raw,quantity,reference,edition){
  if(!result.length)throw Error('No compatible AME comparison points');
  return {text:table([...new Set(result.flatMap(Object.keys))],result),matched:result.length,skipped};
 }
-return Object.freeze({quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+return Object.freeze({attachReference,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });
