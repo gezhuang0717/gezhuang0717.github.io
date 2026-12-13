@@ -2505,7 +2505,7 @@
     const resetDisplay=root.querySelector('[data-nc-reset-display]');
     if(resetDisplay)resetDisplay.onclick=()=>root.zgSetUncertaintyDisplay(true,'plusminus');
     updateImportDisplay(DISPLAY.show,DISPLAY.notation);
-    function inputError(e){delete status.dataset.mineReady;status.textContent=(T.error_prefix||'Check input: ')+(T['mine_error_'+e.message]||e.message);appendB.disabled=replaceB.disabled=true;}
+    function inputError(e){delete status.dataset.mineReady;status.dataset.mineDraftError=String(e.message||e);const applied=USER.studioApplied?.parsed?.rows?.length||0;status.dataset.mineAppliedRows=String(applied);status.textContent=(T.error_prefix||'Check input: ')+(T['mine_error_'+e.message]||e.message)+(applied?' · '+applied+' '+(({zh:'条已应用记录保留',fi:'käytettyä riviä säilytetty',de:'angewandte Zeilen erhalten',ja:'適用済み行を保持',fr:'lignes appliquées conservées'})[lang]||'previously applied records retained'):'');appendB.disabled=replaceB.disabled=true;}
     function columns(parsed,value=colS.value,sigma=sigmaS.value){
       colS.replaceChildren(...parsed.valueColumns.map(c=>option(c,c)));if(parsed.valueColumns.includes(value))colS.value=value;
       sigmaS.replaceChildren(option('',T.mine_inline_sigma||T.mine_unknown),...parsed.valueColumns.map(c=>option(c,c)));if(parsed.valueColumns.includes(sigma)&&sigma!==colS.value)sigmaS.value=sigma;
@@ -2538,7 +2538,7 @@
         renderImportPreview(typed);
         status.textContent=T.mine_status.replace('{m}',matched).replace('{n}',map.size).replace('{e}',USER.parsed.errors.length+typed.errors.length)+' · '+(typed.label||T.m_mine)+' · '+(typed.quantity==='custom'?T.mine_custom:PQ[typed.quantity][0])+' ('+typed.unit+') · '+T.mine_unknown_count.replace('{n}',typed.rows.filter(r=>r.sigma===null).length)+(USER.parsed.duplicates?' · '+T.mine_duplicates.replace('{n}',USER.parsed.duplicates):'');
         updateImportDisplay(USER.showUncertainty!==false,USER.uncertaintyNotation);
-        delete status.dataset.mineCleared;status.dataset.mineReady='true';status.dataset.mineRows=String(typed.rows.length);status.dataset.mineAllRows=String(all.rows.length);status.dataset.mineState=stateS.value;status.dataset.mineScale=scale;status.dataset.mineUnit=typed.unit;
+        delete status.dataset.mineCleared;delete status.dataset.mineDraftError;status.dataset.mineAppliedRows=String(USER.parsed.rows.length);status.dataset.mineReady='true';status.dataset.mineRows=String(typed.rows.length);status.dataset.mineAllRows=String(all.rows.length);status.dataset.mineState=stateS.value;status.dataset.mineScale=scale;status.dataset.mineUnit=typed.unit;
         status.textContent+=' · '+stateLabel(stateS.value)+' · '+scale+(typed.rows.length>map.size?' · '+mineWords[4]:'')+(scale==='log'?' · '+mineWords[5]+': '+[...map.values()].filter(v=>v<=0).length:'');
         root.querySelector('[data-series=mine]').checked=true;
         // A replacement user table invalidates any remembered colour limits
@@ -2586,7 +2586,7 @@
         }
       }catch(e){inputError(e);}
     }
-    ta.addEventListener("input",()=>{if(USER.parsed&&ta.value!==appliedText)inputError(Error(applyFirst));});
+    ta.addEventListener("input",()=>{exampleRequest++;if(USER.parsed&&ta.value!==appliedText)inputError(Error(applyFirst));});
     root.querySelector('[data-nc="mine-apply"]').onclick = apply;
     // SHARED_LAB_CLEAR_20261209: cancel pending imports and restore the evaluated view.
     root.querySelector('[data-nc="mine-clear"]').onclick = () => {
@@ -2603,7 +2603,7 @@
       if(pq.value==='mine'){pq.value='me';root.querySelector('[data-series=ame]').checked=true;}
       if(mode==='mine'){manualRange=null;sel.value=previousColour!=='mine'&&MODES[previousColour]?previousColour:'me';sel.onchange();}else{drawLegend();redraw();syncColourControls();}
       plotChain();if(pin)showCard(pin);
-      status.dataset.mineCleared='true';root.dispatchEvent(new CustomEvent('zg-studio-my-data-change',{detail:{rows:0}}));
+      status.dataset.mineCleared='true';status.dataset.mineAppliedRows='0';root.dispatchEvent(new CustomEvent('zg-studio-my-data-change',{detail:{rows:0}}));
     };
     stateS.onchange=scaleS.onchange=()=>build(true);
     colS.onchange=()=>{if(sigmaS.value===colS.value)sigmaS.value='';build();};sigmaS.onchange=unitS.onchange=()=>build();
@@ -2625,7 +2625,7 @@
     }
     root.querySelector('[data-nc=mine-save]').onclick=()=>saveTyped('csv');
     const saveTXT=root.querySelector('[data-nc=mine-save-txt]');if(saveTXT)saveTXT.onclick=()=>saveTyped('txt');
-    fileI.onchange = async () => { const request=++exampleRequest;const f = fileI.files[0]; if (!f) return; try { if(f.size>sessionLimit)throw Error("session file too large"); const raw=await f.text();if(request!==exampleRequest||exampleMode())return;if(f.size>rawLimit&&!TD.isPortable(raw))throw Error("raw data file larger than 5 MB");ta.value=raw;apply(); } catch (e) { status.textContent = (T.error_prefix || "Check input: ") + e.message; } finally { fileI.value = ""; } };
+    fileI.onchange = async () => { const request=++exampleRequest;const f = fileI.files[0]; if (!f) return; try { if(f.size>sessionLimit)throw Error("session file too large"); const raw=await f.text();if(request!==exampleRequest||exampleMode())return;if(f.size>rawLimit&&!TD.isPortable(raw))throw Error("raw data file larger than 5 MB");ta.value=raw;apply(); } catch (e) { if(request===exampleRequest)inputError(e); } finally { if(fileI.files?.[0]===f)fileI.value = ""; } };
   }
   root.querySelector('[name=nc-ame-foreground]')?.addEventListener('change',()=>{
     autoCache.clear();drawLegend();draw();drawStats();syncColourControls();updateChartCount();
