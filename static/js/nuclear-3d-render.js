@@ -199,7 +199,7 @@ function build(prep,opt={},width=960,height=560){
  const rowName=row=>String(row.label||row.id)+(row.state&&row.state!=='coordinate'?' ['+row.state+']':'')+(opt.showRowNotes&&row.annotation?' · '+String(row.annotation).slice(0,120):'');
  // Display switches never modify the row, the plotted datum, or its flags.
  const labelName=row=>opt.labelNames===false?'':rowName(row);
- const labelValue=(d,k)=>opt.labelValues===true&&d?C.uncertainty(d,opt.labelNotation||'plusminus',opt.labelSigma!==false)+(units[k]?' '+units[k]:''):'';
+ const labelValue=(d,k)=>opt.labelValues===true&&d?C.compactUncertainty(d,opt.labelNotation||'plusminus',opt.labelSigma!==false,discrete[k])+(units[k]?' '+units[k]:''):'';
  const pointCaption=(row,d,k)=>[labelName(row),labelValue(d,k)].filter(Boolean).join(' · ');
  const inFrame=q=>{const f=r.layout.frame;return q.x>=f.x&&q.x<=f.x+f.w&&q.y>=f.y&&q.y<=f.y+f.h;};
  const guideColour=opt.dark?'#fbbf24':'#946200',pendingGuideLabels=[];
@@ -231,15 +231,15 @@ function build(prep,opt={},width=960,height=560){
  const annotation2D=(candidates,i,j,k,heat=false)=>{
   const was=clipped;clipped=true;const labelsToPlace=[],eligible=physical2D(i,j);
   const ring=(q,radius,colour,kind,row,opacity=1)=>{
-   circle(q.x,q.y,radius,'none',bg,2.7,opacity);circle(q.x,q.y,radius,'none',colour,1.35,opacity);Object.assign(shapes.at(-1),{kind,rowId:row.id});
+   circle(q.x,q.y,radius,'none',bg,Math.min(1.7,radius*.65),opacity);circle(q.x,q.y,radius,'none',colour,Math.min(1.15,radius*.45),opacity);Object.assign(shapes.at(-1),{kind,rowId:row.id});
   };
   for(const q of candidates){
    if(!inFrame(q))continue;const p=q.point,row=p.row,selected=opt.selected===row.id,highlight=highlightRow(p),magic=eligible&&opt.markersOn!==false&&opt.magicPoints===true&&magicRow(p),marked=opt.markersOn===false||heat&&opt.heatOverlay!==true?[]:(opt.overlayKeys||[]).filter(key=>row.overlays?.includes(key));
-   const radius=Math.max(2.2,q.radius||style.size);
-   marked.forEach((key,n)=>{ring(q,radius+safe(opt.overlayScale,.3,2,1)*(1.6+n*1.6),overlayColours[key]||ink,'overlayMark',row,safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
-   if(magic){ring(q,radius+2.7,guideColour,'magicMark',row);r.magicMarks++;}
-   if(highlight){ring(q,radius+4.5,'#dc2626','highlightMark',row);r.highlightMarks++;}
-   if(selected)ring(q,radius+6,'#e5484d','selectedMark',row);
+   const radius=Math.max(.5,q.radius||style.size),increment=Math.min(1.25,Math.max(.25,radius*.25));
+   marked.forEach((key,n)=>{r.overlayMarks++;if(key==='magic'&&magic)return;ring(q,radius+increment*Math.min(2,n+1)*safe(opt.overlayScale,.3,2,1),overlayColours[key]||ink,'overlayMark',row,safe(opt.overlayOpacity,.1,1,.75));});
+   if(magic){if(opt.magicPointStyle==='double')ring(q,radius+increment,guideColour,'magicMarkOuter',row);ring(q,radius,guideColour,'magicMark',row);Object.assign(shapes.at(-1),{magicN:opt.magicN!==false&&magicSet.has(row.N),magicZ:opt.magicZ!==false&&magicSet.has(row.Z),combinedOverlay:marked.includes('magic')});r.magicMarks++;}
+   if(highlight){ring(q,radius+Math.min(2,radius*.5+.5),'#dc2626','highlightMark',row);r.highlightMarks++;}
+   if(selected)ring(q,radius+Math.min(3,radius*.75+1),'#e5484d','selectedMark',row);
    const priority=selected&&opt.labelsVisible!==false?0:highlight&&opt.highlightLabel!==false?1:opt.nuclideLabels===true&&(heat||opt.points!==false||magic||marked.length)?(magic||marked.length?2:3):99;
    if(opt.pointLabelsEnabled!==false&&priority<99&&!hiddenLabel(row))labelsToPlace.push({...q,priority,radius,row});
   }
@@ -323,7 +323,7 @@ function build(prep,opt={},width=960,height=560){
    wrapText(unitLabel(j),w-20,style.font,2).forEach((s,k)=>text(x0,y1-style.font*(.8+k*1.4),s,'left'));}
   // A binned cell is not a nuclide. Optional overlays are exact row coordinates, drawn as rings, not aggregated values.
   guide2D(i,j,d0,d1,(x,y)=>({x:px(x),y:py(y)}));
-  annotation2D(pt.map(p=>({x:px(p.v[i]),y:py(p.v[j]),point:p,radius:Math.min(3,style.size)})),i,j,k,true);
+  annotation2D(pt.map(p=>({x:px(p.v[i]),y:py(p.v[j]),point:p,radius:Math.max(.5,Math.min(3,style.size,(x1-x0)/(2*bx.count),(y0-y1)/(2*by.count)))})),i,j,k,true);
   legend(cd,metric!=='count'?({value:'Single cell value',weightedMean:'Weighted mean',mean:opt.meanLabel||'Mean',median:'Median',min:'Minimum',max:'Maximum',std:'Sample standard deviation',sum:'Sum'}[metric])+' '+C.columnCaption(labels[k],units[k]):opt.countLabel||'Count',metric==='count');r.rendered=bins.length;r.note='Occupied bins only; absent bins are not zero-valued measurements'+binNote([i,j],bins)+(metric==='weightedMean'?' · Positive finite weights only; no inferred aggregate uncertainty; grey bins have no valid weights':'');return r;
  }
  const histogram=isH3,hb=hBins,dom=histogram?[0,1].map(i=>C.binAxis(pt,domains[i],binN,i,{mode:binOptions.mode,integer:discrete[i],scale:scales[i]}).domain).concat([heightInfo.domain]):domains,showPlane=histogram?'3d':plane;
@@ -398,7 +398,7 @@ function build(prep,opt={},width=960,height=560){
    Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
    for(const entry of entries){const xy=project(entry.v);
     if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
-    if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,Math.max(size,safe(opt.overlayScale,.3,2,1)*(2+i*1.2)),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
+    if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,size+Math.min(1,Math.max(.2,size*.25))*Math.min(2,i+1)*safe(opt.overlayScale,.3,2,1),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
    }
    if(above)wallFront.push(...shapes.splice(start));
    if(opt.wallLabels===true&&opt.wallLabelVisible?.[q]!==false){const at=project(c),caption=ii.map(i=>histogram&&i===2?heightAxisLabel:axisCaption(i)).join(' / '),lx=safe(opt.wallLabelX?.[q],-120,120,0),ly=safe(opt.wallLabelY?.[q],-120,120,0);front(()=>{for(const [dx,dy] of [[lx,ly-8],[lx,ly+16],[0,-8]])if(text(at.x+dx,at.y+dy,caption,'center',Math.max(9,style.font-1),ink,'wallLabel',{halo:bg,wall:q}))break;});}
@@ -465,7 +465,7 @@ function build(prep,opt={},width=960,height=560){
    }
    const marked=(opt.markersOn===false?[]:opt.overlayKeys||[]).filter(k=>point.row.overlays?.includes(k));
    if(is3&&highlightRow(point)){circle(q.x,q.y,sz+4,'none','#dc2626',1.6);r.highlightMarks++;if(opt.highlightLabel!==false&&!hiddenLabel(point.row)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+6+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,'#dc2626','highlight',{halo:bg,rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}
-   if(is3){marked.forEach((k,i)=>{circle(q.x,q.y,sz+safe(opt.overlayScale,.3,2,1)*(1.1+i*1.4),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.75),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
+   if(is3){marked.forEach((k,i)=>{circle(q.x,q.y,sz+Math.min(1.25,Math.max(.25,sz*.25))*Math.min(2,i+1)*safe(opt.overlayScale,.3,2,1),'none',overlayPalette[k]||ink,Math.max(.5,style.line*.75),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
    if(selected){circle(q.x,q.y,sz+4,'none','#e5484d',1.8);if(opt.labelsVisible!==false&&!hiddenLabel(point.row)&&!(highlightRow(point)&&opt.highlightLabel!==false)){const caption=pointCaption(point.row,point.ds[2],2),withValue=!!labelValue(point.ds[2],2);if(caption&&text(q.x+sz+7+safe(opt.labelOffsetX,-120,120,0),q.y-7+safe(opt.labelOffsetY,-120,120,0),caption,'left',style.font,ink,'selectedPointLabel',{rowId:point.row.id,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;}}}}
    q.radius=sz;
    if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h)r.picks.push({...q,radius:sz});
