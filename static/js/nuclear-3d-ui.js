@@ -612,7 +612,7 @@ function recordFilterPlan(){
  const gates=[];for(const i of [1,2]){const k='gate'+i;if(on(k+'Enabled')){if(!v(k+'Key'))throw Error('Select a column for numeric filter '+i);gates.push(C.numericGate(v(k+'Key'),v(k+'Min'),v(k+'Max'),v(k+'Kind')));}}
  if(String(v('sigmaMax')||'').trim()){if(!v('sigmaKey'))throw Error('Select an uncertainty column');gates.push(C.numericGate(v('sigmaKey'),'',v('sigmaMax'),'sigma'));}
  let coordinates=null;if(on('localNZ')){coordinates={enabled:true};for(const a of ['n','z','a']){const [lo,hi]=C.rangeLimits(true,v(a+'Min'),v(a+'Max'));coordinates[a+'Min']=lo;coordinates[a+'Max']=hi;}}
- const pairingKeys=(C.pairingRequirements[v('pairingGate')]||[]).map(k=>C.physicalColumn(cols(),k));
+ const pairingKeys=(C.pairingRequirements[v('pairingGate')]||[]).map(k=>C.physicalColumn(cols(),k,dataset?.observableLabel));
  if(pairingKeys.some(k=>!k))throw Error('Selected pairing observable is unavailable in this source');
  return {gates,coordinates,state:v('stateGate'),quality:v('qualityFilter'),qualityKey:v('qualityKey'),pairingKeys,nuclearCategory:v('nuclearCategory')};
 }
@@ -623,7 +623,7 @@ function filterSourceRows(rows){
 }
 function populateRecordColumns(choices,previous,resetAxes){
  for(const k of ['gate1Key','gate2Key','qualityKey','sigmaKey'])opts(control[k],[['','—'],...choices],!resetAxes&&choices.some(x=>x[0]===previous[k])?previous[k]:'');
- for(const item of control.pairingGate.options){const req=C.pairingRequirements[item.value];item.disabled=!!req&&req.some(k=>!C.physicalColumn(cols(),k));}
+ for(const item of control.pairingGate.options){const req=C.pairingRequirements[item.value];item.disabled=!!req&&req.some(k=>!C.physicalColumn(cols(),k,dataset?.observableLabel));}
  if(control.pairingGate.selectedOptions[0]?.disabled)set('pairingGate','all');
 }
 const effectiveWeightKey=()=>on('weightEnabled')?v('weight')||'':'';
@@ -1750,7 +1750,7 @@ learningGroup('filters',recordFilterPanel,[
  topic('sigma',words('Known uncertainty','已知不确定度'),words('Select an observable and retain rows with known σ, including reported zero. Add a maximum σ in that column’s own unit if needed.','选择物理量，保留已知 σ（含报告的零）；可按该列单位另设最大 σ。')),
  topic('nz2','|N − Z| ≤ 2',words('Requires valid nuclear coordinates. Intersects other active gates.','要求有效核素坐标，并与其他条件取交集。')),
  topic('reset',words('No additional filters','不启用附加筛选'),words('Turn off the additional filters or reset them; existing X/Y/Z windows are independent.','关闭或重置附加筛选；X/Y/Z 范围独立。'))
-],id=>{if(id==='reset'){resetRecordFilters();requestRefresh();return;}if(!dataset?.rows?.length)throw Error('Load a source first');if(id.startsWith('p5')&&(C.pairingRequirements[id]||[]).some(k=>!C.physicalColumn(cols(),k)))throw Error('This source has no requested pairing column. Choose AME or the synthetic nuclear example.');resetRecordFilters();set('recordFiltersEnabled',true);if(id.startsWith('p5'))set('pairingGate',id);else if(id==='sigma'){set('qualityKey',chainActive()?v('chainQuantity'):v('z'));set('qualityFilter','known_sigma');}else set('nuclearCategory','nz2');requestRefresh();});
+],id=>{if(id==='reset'){resetRecordFilters();requestRefresh();return;}if(!dataset?.rows?.length)throw Error('Load a source first');if(id.startsWith('p5')&&(C.pairingRequirements[id]||[]).some(k=>!C.physicalColumn(cols(),k,dataset?.observableLabel)))throw Error('This source has no requested pairing column. Choose AME or the synthetic nuclear example.');resetRecordFilters();set('recordFiltersEnabled',true);if(id.startsWith('p5'))set('pairingGate',id);else if(id==='sigma'){set('qualityKey',chainActive()?v('chainQuantity'):v('z'));set('qualityFilter','known_sigma');}else set('nuclearCategory','nz2');requestRefresh();});
 learningGroup('weights',weightQuick,[
  topic('column',words('Weighted mean using w','使用 w 列加权平均'),words('With the synthetic weighted example, select w and check Use a weight column. Only positive finite weights contribute.','使用合成加权示例时选择 w 并勾选权重；仅正有限权重参与。')),
  topic('unit',words('Unit weights','单位权重'),words('Uncheck Use a weight column to retain the selected column but use weight 1 for every record.','取消勾选，保留所选列，但每条记录使用权重 1。'))
