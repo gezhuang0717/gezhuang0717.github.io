@@ -264,7 +264,7 @@ function referenceRows(reference,key,targetUnit,scope='ground'){
  if(!['ground','all'].includes(scope))throw Error('Invalid reference state scope');
  const factor=referenceUnitFactor(col.unit,targetUnit),rows=[];
  for(const r of reference.rows){
-  if(!validNuclearIdentity(r)||scope==='ground'&&referenceStateName(r)!=='g')continue;
+  if(!validNuclearIdentity(r)||!referenceStateName(r)||scope==='ground'&&referenceStateName(r)!=='g')continue;
   const d=field(r,key);if(!finite(d?.v))continue;
   const v=datum(d.v*factor,d.s===null?null:d.s*Math.abs(factor),d.estimated,d.sigmaEstimated,d.basis);
   if(!v)continue;
@@ -301,7 +301,7 @@ function compareIndependentReference(data,externalKey,reference,{label='Referenc
   }
   counts[status]++;
   const a=ref&&field(ref,'reference_value'),original=ref?.referenceOriginalDatum;
-  return {Z:r.Z??'',N:r.N??'',A:r.A??'',nuclide:r.label||'',state:r.state||'',measurement_id:r.id||'row-'+(i+1),source_occurrence:i+1,source:r.source||data.source||'',source_kind:r.sourceKind||'',reference:r.reference||'',quantity:col.label,unit:col.unit,value:d?.v??'',sigma:d?.s??'',value_raw:token(d),sigma_raw:token(d,true),reference_value:a?.v??'',reference_value_sigma:a?.s??'',reference_value_raw:token(a),reference_sigma_raw:token(a,true),delta:delta===null?'':String(delta)+(d.estimated||a.estimated?'#':''),delta_sigma:'',comparison_status:status,reference_label:label,reference_source:ref?.source||'',reference_id:ref?.id||'',reference_state:ref?.state||'',reference_original_unit:ref?.referenceOriginalUnit||'',reference_original_value_raw:token(original),reference_original_sigma_raw:token(original,true),delta_uncertainty_model:'Cross-source covariance unavailable; central difference only'};
+  return {Z:r.Z??'',N:r.N??'',A:r.A??'',nuclide:r.label||'',state:r.state||'',measurement_id:r.id||'row-'+(i+1),source_occurrence:i+1,source:r.source||data.source||'',source_kind:r.sourceKind||'',reference:r.reference||'',quantity:col.label,unit:col.unit,value:d?.v??'',sigma:d?.s??'',value_raw:token(d),sigma_raw:token(d,true),reference_value:token(a),reference_value_sigma:token(a,true),reference_value_raw:token(a),reference_sigma_raw:token(a,true),delta:delta===null?'':String(delta)+(d.estimated||a.estimated?'#':''),delta_sigma:'',comparison_status:status,reference_label:label,reference_source:ref?.source||'',reference_id:ref?.id||'',reference_state:ref?.state||'',reference_original_unit:ref?.referenceOriginalUnit||'',reference_original_value_raw:token(original),reference_original_sigma_raw:token(original,true),delta_uncertainty_model:'Cross-source covariance unavailable; central difference only'};
  });
  return {rows,counts,unit:col.unit};
 }
