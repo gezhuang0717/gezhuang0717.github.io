@@ -1,0 +1,21 @@
+{
+  "baseline": "a7d4af97e6b3495f44c16b31489f36b9171108e0",
+  "passes": 3,
+  "assertions": 51,
+  "cases": [
+    {
+      "pass": 1,
+      "label": "manual bounds are optional, independent and backwards-compatible"
+    },
+    {
+      "pass": 2,
+      "label": "manual bounds are optional, independent and backwards-compatible"
+    },
+    {
+      "pass": 3,
+      "label": "manual bounds are optional, independent and backwards-compatible"
+    }
+  ],
+  "scope": "Direct V8 pure code replay; UI syntax parsed; full browser not executed",
+  "sourceDataChanged": false
+}

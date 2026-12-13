@@ -71,3 +71,6 @@
 
 /* R13.0: retain inactive axis settings without crowding the active controls. */
 [data-nc-studio] [data-studio-chain] label[hidden]{display:none!important}
+
+/* R13.1 — visible, opt-in physical ranges. */
+[data-nc-studio] .ns-range-box{min-width:0;margin:.55rem 0;padding:.55rem;border:1px solid var(--zg-border,#8795a744);border-radius:.5rem}[data-nc-studio] .ns-range-box[hidden],[data-nc-studio] .ns-range-card[hidden]{display:none!important}.ns-range-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.5rem;min-width:0}.ns-range-card{min-width:0;padding:.35rem;border:1px solid var(--zg-border,#8795a744);border-radius:.4rem}.ns-range-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin-top:.3rem}.ns-range-card[data-range-active=false] .ns-range-values{opacity:.72}.ns-range-values input{max-width:100%;min-width:0}.ns-range-box p{margin:.25rem 0 .45rem}.ns-range-box h4{margin:0 0 .3rem}

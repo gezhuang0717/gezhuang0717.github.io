@@ -832,7 +832,7 @@ with sync_playwright() as pw:
             cv.screenshot(path=str(evdir/(stem+"-r128-chain.png")),animations="disabled")
             print("PASS R12.8 four true 1D families, colour classes, independent series, exact CSV/XLSX/SVG, format-only and portable session",path,width,flush=True)
             # General scientific 1D means exactly two independently selected columns.
-            loc("chainXMin").fill("3");loc("chainXMin").press("Tab")
+            loc("chainCoordRange").check();loc("chainXMin").fill("3");loc("chainXMin").press("Tab")
             loc("chainType").select_option("xy")
             loc("chainXColumn").select_option(axis_key("chainXColumn","Other [eV]"))
             loc("chainQuantity").select_option(axis_key("chainQuantity","Observable [keV]"))
