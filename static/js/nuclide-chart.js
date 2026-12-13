@@ -2586,7 +2586,7 @@
         }
       }catch(e){inputError(e);}
     }
-    ta.addEventListener("input",()=>{if(USER.parsed&&ta.value!==appliedText)inputError(Error(applyFirst));});
+    ta.addEventListener("input",()=>{exampleRequest++;if(USER.parsed&&ta.value!==appliedText)inputError(Error(applyFirst));});
     root.querySelector('[data-nc="mine-apply"]').onclick = apply;
     // SHARED_LAB_CLEAR_20261209: cancel pending imports and restore the evaluated view.
     root.querySelector('[data-nc="mine-clear"]').onclick = () => {
@@ -2625,7 +2625,18 @@
     }
     root.querySelector('[data-nc=mine-save]').onclick=()=>saveTyped('csv');
     const saveTXT=root.querySelector('[data-nc=mine-save-txt]');if(saveTXT)saveTXT.onclick=()=>saveTyped('txt');
-    fileI.onchange = async () => { const request=++exampleRequest;const f = fileI.files[0]; if (!f) return; try { if(f.size>sessionLimit)throw Error("session file too large"); const raw=await f.text();if(request!==exampleRequest||exampleMode())return;if(f.size>rawLimit&&!TD.isPortable(raw))throw Error("raw data file larger than 5 MB");ta.value=raw;apply(); } catch (e) { status.textContent = (T.error_prefix || "Check input: ") + e.message; } finally { fileI.value = ""; } };
+    fileI.onchange = async () => {
+      const f=fileI.files[0];if(!f)return;const request=++exampleRequest;
+      try{
+        if(f.size>sessionLimit)throw Error("session file too large");
+        const raw=await f.text();
+        if(request!==exampleRequest||exampleMode())return;
+        if(f.size>rawLimit&&!TD.isPortable(raw))throw Error("raw data file larger than 5 MB");
+        // Clear this exact selection before apply increments the request token.
+        fileI.value="";ta.value=raw;apply();
+      }catch(e){if(request===exampleRequest)inputError(e);}
+      finally{if(request===exampleRequest)fileI.value="";}
+    };
   }
   root.querySelector('[name=nc-ame-foreground]')?.addEventListener('change',()=>{
     autoCache.clear();drawLegend();draw();drawStats();syncColourControls();updateChartCount();
