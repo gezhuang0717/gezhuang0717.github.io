@@ -207,8 +207,10 @@ function project(v,domains,camera,w,h,plane='3d'){
 
 
 function segments(points,group='Z',order='N',adjacent=true){
- const m=new Map();for(const p of points){const g=p.row[group],o=p.row[order];if(!finite(g)||!finite(o))continue;const k=String(g)+'|'+String(p.row.state||'')+'|'+String(p.row.source||'');if(!m.has(k))m.set(k,[]);m.get(k).push(p);}
- const out=[];for(const ps of m.values()){ps.sort((a,b)=>a.row[order]-b.row[order]);for(let i=1;i<ps.length;i++){const gap=ps[i].row[order]-ps[i-1].row[order];if(gap>0&&(!adjacent||gap===1))out.push([ps[i-1],ps[i]]);}}return out;
+ const m=new Map();for(const p of points){const g=p.row[group],o=p.row[order];if(!finite(g)||!finite(o))continue;const k=JSON.stringify([g,p.row.state||'',p.row.source||'']);if(!m.has(k))m.set(k,new Map());const by=m.get(k);if(!by.has(o))by.set(o,[]);by.get(o).push(p);}
+ // A repeated coordinate is ambiguous, not permission to choose the first
+ // or last measurement. Both neighbouring links stop at that coordinate.
+ const out=[];for(const by of m.values()){const xs=[...by.keys()].sort((a,b)=>a-b);for(let i=1;i<xs.length;i++){const a=by.get(xs[i-1]),b=by.get(xs[i]),gap=xs[i]-xs[i-1];if(a.length===1&&b.length===1&&gap>0&&(!adjacent||gap===1))out.push([a[0],b[0]]);}}return out;
 }
 function mesh(points){
  const m=new Map(),duplicate=new Set();for(const p of points){const {Z,N}=p.row;if(!Number.isInteger(Z)||!Number.isInteger(N)||p.row.state&&p.row.state!=='g')continue;const k=Z+','+N;if(m.has(k))duplicate.add(k);m.set(k,p);}
@@ -332,8 +334,8 @@ function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey='',options={}){
  if(options.colourStatistic&&!['single','mean'].includes(options.colourStatistic))throw Error('Unknown colour statistic');
  const ax=binAxis(points,domains[axes[0]],nx,axes[0],{mode:options.mode,integer:options.integer?.[axes[0]],scale:options.scales?.[axes[0]]||'linear'}),ay=binAxis(points,domains[axes[1]],ny,axes[1],{mode:options.mode,integer:options.integer?.[axes[1]],scale:options.scales?.[axes[1]]||'linear'}),z=[0,1,2].find(i=>!axes.includes(i)),m=new Map();if(!ax||!ay||z===undefined)return [];
  const a=ax.domain,b=ay.domain;nx=ax.count;ny=ay.count;
- for(const p of points){const fx=normalize(p.v[axes[0]],a),fy=normalize(p.v[axes[1]],b);if(!finite(fx)||!finite(fy)||fx<0||fx>1||fy<0||fy>1)continue;
- const i=Math.min(nx-1,Math.floor(fx*nx)),j=Math.min(ny-1,Math.floor(fy*ny)),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x_bin_mode:ax.mode,y_bin_mode:ay.mode,x_bin_width:ax.step,y_bin_width:ay.step,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];(bin.values||=[]).push(p.raw[z]);if(bin.count===1){bin.single_value=p.raw[z];bin.single_sigma=p.ds[z]?.s??null;bin.single_label=p.row.label||'';bin.single_id=p.row.id||'';}else{bin.single_value=null;bin.single_sigma=null;bin.single_label=null;bin.single_id=null;}
+ for(const [pointIndex,p] of points.entries()){const fx=normalize(p.v[axes[0]],a),fy=normalize(p.v[axes[1]],b);if(!finite(fx)||!finite(fy)||fx<0||fx>1||fy<0||fy>1)continue;
+ const i=Math.min(nx-1,Math.floor(fx*nx)),j=Math.min(ny-1,Math.floor(fy*ny)),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x_bin_mode:ax.mode,y_bin_mode:ay.mode,x_bin_width:ax.step,y_bin_width:ay.step,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];(bin.values||=[]).push(p.raw[z]);if(bin.count===1){bin.single_value=p.raw[z];bin.single_sigma=p.ds[z]?.s??null;bin.single_label=p.row.label||'';bin.single_id=p.row.id||'';bin.single_point_index=pointIndex;}else{bin.single_value=null;bin.single_sigma=null;bin.single_label=null;bin.single_id=null;bin.single_point_index=null;}
  if(options.colourStatistic){(bin.colourValues||=[]).push(p.colour);(bin.colourDatums||=[]).push(p.colourDatum||field(p.row,options.colourKey));}
  const weight=weightKey?field(p.row,weightKey)?.v:1;
  if(finite(weight)&&weight>0){
@@ -353,7 +355,7 @@ function bins1D(points,domain,n=32,axis=2,options={}){
  const a=binAxis(points,domain,n,axis,{mode:options.mode,integer:options.integer?.[axis],scale:options.scales?.[axis]||'linear',max:100});if(!a)return [];
  domain=a.domain;n=a.count;
  const out=Array.from({length:n},(_,i)=>({lo:domain[0]+i*(domain[1]-domain[0])/n,hi:domain[0]+(i+1)*(domain[1]-domain[0])/n,count:0,bin_mode:a.mode,bin_width:a.step}));
- for(const p of points){const t=normalize(p.v[axis],domain);if(finite(t)&&t>=0&&t<=1)out[Math.min(n-1,Math.floor(t*n))].count++;}return out;
+ for(const [pointIndex,p] of points.entries()){const t=normalize(p.v[axis],domain);if(finite(t)&&t>=0&&t<=1){const b=out[Math.min(n-1,Math.floor(t*n))];b.count++;b.single_point_index=b.count===1?pointIndex:null;b.single_id=b.count===1?p.row.id||'':null;b.single_label=b.count===1?p.row.label||'':null;}}return out;
 }
 
 
