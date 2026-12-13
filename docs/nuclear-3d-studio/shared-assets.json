@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "8ee396fac626e3db044b40df60d19387028f1da3",
+  "canonical_source_commit": "071fbf3b42f0c416b9d016777384050dd89b4201",
   "release": "20261213-r13.3-independent-reference-layers",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
@@ -271,6 +271,7 @@
     "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2",
     "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45",
     "static/js/zg-export.js": "4d1f5aad3f75db81ad21de96b93cdb370419f526",
-    "docs/nuclear-3d-studio/R132_WEBKIT_COMPATIBILITY_EN_ZH.md": "583717919ffa6b4427fa7db84bbb21a3f57ad3f0"
+    "docs/nuclear-3d-studio/R132_WEBKIT_COMPATIBILITY_EN_ZH.md": "583717919ffa6b4427fa7db84bbb21a3f57ad3f0",
+    "docs/nuclear-3d-studio/R133_INDEPENDENT_REFERENCE_LAYERS_EN_ZH.md": "b0c07e1458cc7238ec4bce907c4c4815fe42a53d"
   }
 }
