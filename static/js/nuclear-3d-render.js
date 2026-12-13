@@ -116,7 +116,9 @@ function exteriorAxes(dom,displayDom,camera){
 // Dedicated 1D plot: actual (coordinate, observable), not a 3D projection.
 function buildChain(chain,opt={},width=960,height=460){
  const w=Math.max(300,Math.round(width)),h=Math.max(340,Math.round(height)),font=safe(opt.font,9,24,12),bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb',size=safe(opt.size,1,14,4),sw=safe(opt.line,.3,5,1.2),hidden=new Set(opt.hiddenSeries||[]),palette=C.palettes[opt.palette]||C.palettes.accessible,shapes=[],picks=[],series=chain.series.map((s,i)=>({id:s.id,label:s.label,colour:palette[i%palette.length],marker:['circle','square','diamond','triangle'][Math.floor(i/palette.length)%4],visible:!hidden.has(s.id),count:s.points.length}));
- const r={mode:'chain1d',width:w,height:h,bg,shapes,picks,series,rendered:0,errorBars:0,skippedErrors:0,segments:0,pointLabels:0,highlightMarks:0,sourcePoints:chain.points.length,ambiguous:chain.ambiguous,layout:{},domains:null};
+ const numericColour=!!chain.colourKey,mapping=numericColour?C.colourMapping(chain.points.map(p=>p.colour),opt.colourConfig||{}):null;
+ const meta=numericColour?colourBarMeta(mapping?.domain,opt.colourLabel||chain.colourKey,false,opt.palette||'accessible',opt.dark,mapping):null;
+ const r={mode:'chain1d',width:w,height:h,bg,shapes,picks,series,rendered:0,errorBars:0,skippedErrors:0,segments:0,pointLabels:0,highlightMarks:0,sourcePoints:chain.points.length,ambiguous:chain.ambiguous,layout:{},domains:null,colourBar:meta,colourMissing:0,colourFlagged:0};
  const rect=(x,y,width,height,fill,stroke='none',extra={})=>shapes.push({type:'rect',x,y,width,height,fill,stroke,...extra});
  const text=(x,y,text,align='center',extra={})=>shapes.push({type:'text',x,y,text:String(text),size:font,align,fill:ink,...extra});
  const line=(a,b,stroke=ink,extra={})=>shapes.push({type:'line',a,b,stroke,sw,...extra});
@@ -154,7 +156,9 @@ function buildChain(chain,opt={},width=960,height=460){
   for(const p of s.points){
    const x=px(p.x),y=py(p.y),d=p.datum,flag=!!(d.estimated||d.sigmaEstimated),a=interval(p);
    if(opt.errors!==false&&finite(d.s)&&d.s>0){if(a){const lo=py(a[0]),hi=py(a[1]);line([x,lo],[x,hi],st.colour,{clip:true,kind:'chainError',seriesId:s.id,rowId:p.row.id});for(const yy of [lo,hi])line([x-3,yy],[x+3,yy],st.colour,{clip:true,kind:'chainErrorCap'});r.errorBars++;}else r.skippedErrors++;}
-   if(opt.points!==false)glyph(x,y,st.colour,st.marker,flag,{seriesId:s.id,rowId:p.row.id,extrapolated:flag});
+   const colourFlag=!!(p.colourDatum?.estimated||p.colourDatum?.sigmaEstimated),pointColour=numericColour?C.mappedColor(p.colour,mapping,opt.palette||'accessible'):st.colour;
+   if(numericColour&&p.colour===null)r.colourMissing++;if(numericColour&&colourFlag)r.colourFlagged++;
+   if(opt.points!==false){glyph(x,y,pointColour,st.marker,flag,{seriesId:s.id,rowId:p.row.id,extrapolated:flag,colourExtrapolated:colourFlag,colourValue:p.colour,...(numericColour&&!flag?{stroke:st.colour}:{})});if(numericColour&&colourFlag)shapes.push({type:'circle',x,y,r:size+1.6,fill:'none',stroke:'#a16207',sw:1.1,clip:true,kind:'chainColourFlag',rowId:p.row.id});}
    if(opt.highlight&&String(p.row.label).toLowerCase()===String(opt.highlight).trim().toLowerCase()){shapes.push({type:'circle',x,y,r:size+4,fill:'none',stroke:'#dc2626',sw:1.5,clip:true,kind:'chainHighlight'});r.highlightMarks++;}
    picks.push({x,y,point:p,radius:size,seriesId:s.id});r.rendered++;
    const label=[opt.labelNames===true?String(p.row.label||p.row.id)+(p.row.state?' ['+p.row.state+']':''):'',opt.labelValues===true?C.compactUncertainty(d,opt.notation||'plusminus',opt.labelSigma!==false):''].filter(Boolean).join(' · ');
@@ -163,13 +167,24 @@ function buildChain(chain,opt={},width=960,height=460){
  }
  // Full categorical legend below the axes; hiding a series never changes the
  // scientific cohort, domains or source identities.
- let y=baseHeight+font*.5;
- if(opt.legend!==false){
+ let y=baseHeight+font*.5,extra=false;
+ if(meta&&opt.colourBar!==false){
+  extra=true;for(const l of wrapText(meta.title,w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'colourTitle'});}
+  y+=font*.5;const left=22,bw=w-44,bh=Math.max(9,font*.8);
+  for(const band of colourBarBands(meta)){rect(left+band.fraction*bw,y,band.width*bw+.2,bh,band.colour,'none',{kind:'colourSwatch',classIndex:band.classIndex});}
+  const ticks=colourBarTicks(meta,w<500?4:7);let last=-Infinity;for(const t of ticks){const x=left+t.fraction*bw,tw=textWidth(t.label,font-2),start=x-tw/2;if(start>last+3&&start>=0&&x+tw/2<=w){line([x,y+bh],[x,y+bh+4],ink,{sw:.6});text(x,y+bh+font*1.25,t.label,'center',{size:font-2,kind:'colourTick',raw:t.raw});last=x+tw/2;}}
+  y+=bh+font*1.65;
+ }
+ if(opt.legend!==false){extra=true;
+  if(numericColour){for(const l of wrapText(opt.numericLegend||'Marker colour: selected numeric field; series line and outline: source/state',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
+   if(chain.points.some(p=>p.colour===null))for(const l of wrapText(opt.missingColourLegend||'Grey: missing colour value, not zero',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
+   if(chain.points.some(p=>p.colourDatum?.estimated||p.colourDatum?.sigmaEstimated))for(const l of wrapText(opt.colourFlagLegend||'Amber ring: extrapolated colour value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
+  }
   for(const s of series){const lines=wrapText(s.label+' · '+s.count+(s.visible?'':' · hidden'),w-44,font-1,Number.MAX_SAFE_INTEGER);for(const [j,l] of lines.entries()){y+=font*1.5;if(j===0)glyph(16,y-font*.3,s.colour,s.marker,!s.visible,{clip:false,kind:'chainLegendGlyph'});text(30,y,l,'left',{size:font-1,kind:'chainLegend',seriesId:s.id});}}
   if(chain.points.some(p=>p.datum.estimated||p.datum.sigmaEstimated))for(const l of wrapText(opt.flagLegend||'Open marker: extrapolated value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendFlag'});}
   if(chain.ambiguous)for(const l of wrapText((opt.duplicateLegend||'Repeated coordinates: separate records; connecting lines omitted')+' ('+chain.ambiguous+')',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
  }
- r.height=opt.legend===false?baseHeight:Math.max(baseHeight,Math.ceil(y+font+6));
+ r.height=extra?Math.max(baseHeight,Math.ceil(y+font+6)):baseHeight;
  shapes.unshift({type:'rect',x:0,y:0,width:w,height:r.height,fill:bg,stroke:'none'});
  return r;
 }
