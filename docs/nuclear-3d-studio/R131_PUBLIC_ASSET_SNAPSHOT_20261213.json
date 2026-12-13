@@ -1,0 +1,585 @@
+{
+  "release": "20261213-r13.1-data-workspace-magic",
+  "production_source": "cf436a0408abe0ddd791060c8f1e08d574d7bc82",
+  "summary": {
+    "https://gezhuang0717.github.io/": {
+      "pass": 9,
+      "total": 14
+    },
+    "https://gezhuang0717.github.io/traps.github.io/": {
+      "pass": 9,
+      "total": 14
+    },
+    "https://gezhuang0717.github.io/igisol.github.io/": {
+      "pass": 9,
+      "total": 14
+    },
+    "https://users.jyu.fi/~zgexy/": {
+      "pass": 1,
+      "total": 14
+    }
+  },
+  "resources": [
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-core.js",
+      "status": "FAIL",
+      "expected": "369b09a33cad46bfd25f23ff5d02b7e278db2bfc",
+      "actual": "adf8d8cf74c72fd21f63467597634abd6b727604",
+      "sha256": "ae4c1b8960c97295d8f478e70891a2beb1ef78c6a7aededdcf50bd07afbf555c",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-render.js",
+      "status": "FAIL",
+      "expected": "d51ce690bef1bea227e2c4405054fd557d9b7c79",
+      "actual": "b37716e08f25a52ca1ecf845d84e94e90b401121",
+      "sha256": "3244a214054bdc5d1bd1f392cab5f9cc5052d9b34f369b1624309d9e4a9634b0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-ui.js",
+      "status": "FAIL",
+      "expected": "03ce15fe6001c8537c9146ddd3e91c85c6e80fe3",
+      "actual": "d86b736014015d2ec8d082be4cb9d733f4cb3620",
+      "sha256": "9a999953e45c9155fd21ef8a2fe1076053bbdd28109f013279a39e91b82aca3d",
+      "note": "application/javascript; R13.1 release marker absent"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "css/nuclear-3d-studio.css",
+      "status": "FAIL",
+      "expected": "2664ad39bdbc4f4e7d75908d00901896433080d6",
+      "actual": "9e14d0cf7977bab393d8b0adf82f5b74767a5357",
+      "sha256": "2b8056ada7ed958378636131d151c13c131e0ad396abcc46aed3e3ed859d2a23",
+      "note": "text/css"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-studio-workspace.js",
+      "status": "FAIL",
+      "expected": "b0fe57b6b816a9287f744e5387a7ee28236283d2",
+      "actual": "9b6e0dcb29198f62a32cd5b2e78875f900e2493f",
+      "sha256": "c7602f4c779fc398e7413dfb3c8d499f801f5e7355652222f8624ee4e18542dd",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/nuclide-chart.js",
+      "status": "PASS",
+      "expected": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "actual": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "sha256": "ab0c42d0b9bed7799eec08dbc4ef5122de0db75e127a4203ff53b882df8f71d0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "asset",
+      "path": "js/chain-plot.js",
+      "status": "PASS",
+      "expected": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "actual": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "sha256": "f9a8a22e7c11653b69ee6fa62caf266c9d59d6240442569b626c2ab0c93aee8f",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-core.js",
+      "status": "FAIL",
+      "expected": "369b09a33cad46bfd25f23ff5d02b7e278db2bfc",
+      "actual": "adf8d8cf74c72fd21f63467597634abd6b727604",
+      "sha256": "ae4c1b8960c97295d8f478e70891a2beb1ef78c6a7aededdcf50bd07afbf555c",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-render.js",
+      "status": "FAIL",
+      "expected": "d51ce690bef1bea227e2c4405054fd557d9b7c79",
+      "actual": "b37716e08f25a52ca1ecf845d84e94e90b401121",
+      "sha256": "3244a214054bdc5d1bd1f392cab5f9cc5052d9b34f369b1624309d9e4a9634b0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-ui.js",
+      "status": "FAIL",
+      "expected": "03ce15fe6001c8537c9146ddd3e91c85c6e80fe3",
+      "actual": "d86b736014015d2ec8d082be4cb9d733f4cb3620",
+      "sha256": "9a999953e45c9155fd21ef8a2fe1076053bbdd28109f013279a39e91b82aca3d",
+      "note": "application/javascript; R13.1 release marker absent"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "css/nuclear-3d-studio.css",
+      "status": "FAIL",
+      "expected": "2664ad39bdbc4f4e7d75908d00901896433080d6",
+      "actual": "9e14d0cf7977bab393d8b0adf82f5b74767a5357",
+      "sha256": "2b8056ada7ed958378636131d151c13c131e0ad396abcc46aed3e3ed859d2a23",
+      "note": "text/css"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-studio-workspace.js",
+      "status": "FAIL",
+      "expected": "b0fe57b6b816a9287f744e5387a7ee28236283d2",
+      "actual": "9b6e0dcb29198f62a32cd5b2e78875f900e2493f",
+      "sha256": "c7602f4c779fc398e7413dfb3c8d499f801f5e7355652222f8624ee4e18542dd",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/nuclide-chart.js",
+      "status": "PASS",
+      "expected": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "actual": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "sha256": "ab0c42d0b9bed7799eec08dbc4ef5122de0db75e127a4203ff53b882df8f71d0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "asset",
+      "path": "js/chain-plot.js",
+      "status": "PASS",
+      "expected": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "actual": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "sha256": "f9a8a22e7c11653b69ee6fa62caf266c9d59d6240442569b626c2ab0c93aee8f",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-core.js",
+      "status": "FAIL",
+      "expected": "369b09a33cad46bfd25f23ff5d02b7e278db2bfc",
+      "actual": "adf8d8cf74c72fd21f63467597634abd6b727604",
+      "sha256": "ae4c1b8960c97295d8f478e70891a2beb1ef78c6a7aededdcf50bd07afbf555c",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-render.js",
+      "status": "FAIL",
+      "expected": "d51ce690bef1bea227e2c4405054fd557d9b7c79",
+      "actual": "b37716e08f25a52ca1ecf845d84e94e90b401121",
+      "sha256": "3244a214054bdc5d1bd1f392cab5f9cc5052d9b34f369b1624309d9e4a9634b0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-ui.js",
+      "status": "FAIL",
+      "expected": "03ce15fe6001c8537c9146ddd3e91c85c6e80fe3",
+      "actual": "d86b736014015d2ec8d082be4cb9d733f4cb3620",
+      "sha256": "9a999953e45c9155fd21ef8a2fe1076053bbdd28109f013279a39e91b82aca3d",
+      "note": "application/javascript; R13.1 release marker absent"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "css/nuclear-3d-studio.css",
+      "status": "FAIL",
+      "expected": "2664ad39bdbc4f4e7d75908d00901896433080d6",
+      "actual": "9e14d0cf7977bab393d8b0adf82f5b74767a5357",
+      "sha256": "2b8056ada7ed958378636131d151c13c131e0ad396abcc46aed3e3ed859d2a23",
+      "note": "text/css"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/nuclear-studio-workspace.js",
+      "status": "FAIL",
+      "expected": "b0fe57b6b816a9287f744e5387a7ee28236283d2",
+      "actual": "9b6e0dcb29198f62a32cd5b2e78875f900e2493f",
+      "sha256": "c7602f4c779fc398e7413dfb3c8d499f801f5e7355652222f8624ee4e18542dd",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/nuclide-chart.js",
+      "status": "PASS",
+      "expected": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "actual": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "sha256": "ab0c42d0b9bed7799eec08dbc4ef5122de0db75e127a4203ff53b882df8f71d0",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "asset",
+      "path": "js/chain-plot.js",
+      "status": "PASS",
+      "expected": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "actual": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "sha256": "f9a8a22e7c11653b69ee6fa62caf266c9d59d6240442569b626c2ab0c93aee8f",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-core.js",
+      "status": "FAIL",
+      "expected": "369b09a33cad46bfd25f23ff5d02b7e278db2bfc",
+      "actual": "",
+      "sha256": "",
+      "note": "HTTP Error 404: Not Found"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-render.js",
+      "status": "FAIL",
+      "expected": "d51ce690bef1bea227e2c4405054fd557d9b7c79",
+      "actual": "",
+      "sha256": "",
+      "note": "HTTP Error 404: Not Found"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/nuclear-3d-ui.js",
+      "status": "FAIL",
+      "expected": "03ce15fe6001c8537c9146ddd3e91c85c6e80fe3",
+      "actual": "",
+      "sha256": "",
+      "note": "HTTP Error 404: Not Found"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "css/nuclear-3d-studio.css",
+      "status": "FAIL",
+      "expected": "2664ad39bdbc4f4e7d75908d00901896433080d6",
+      "actual": "",
+      "sha256": "",
+      "note": "HTTP Error 404: Not Found"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/nuclear-studio-workspace.js",
+      "status": "FAIL",
+      "expected": "b0fe57b6b816a9287f744e5387a7ee28236283d2",
+      "actual": "",
+      "sha256": "",
+      "note": "HTTP Error 404: Not Found"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/nuclide-chart.js",
+      "status": "FAIL",
+      "expected": "96ef81dc1ae036b3e1279d696f544aeb6fa78b9c",
+      "actual": "450e893aa2748237feeb312e11e9bdd0d33e3e2c",
+      "sha256": "4ede07e1cdd7c0523a4f2966fce4a69cb34b6af83ed62964decde67a376c07cc",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "asset",
+      "path": "js/chain-plot.js",
+      "status": "FAIL",
+      "expected": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
+      "actual": "2ec9f7a42d0a1fa9b409ca631e92be70859c999f",
+      "sha256": "9fa7334daf4d085bce3ea6b253878257b6af2db2f3cccec6fbb0cc3e25173a2c",
+      "note": "application/javascript"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "5f88d420f751243c52d3aec2845a52f41e79521c3a9b02f69daec9467b634dcc",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "zh-hans/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "b33a3f0c229cb555abaa24e15eaae735abaa2e48a7ffe0c39f6c4405ed3d261a",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "fi/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "2faa25ec20db2663a7e2887172d4bbfc62bc6f3be2deef1ec42c994283c92903",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "de/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "e94d3dcf4982d94eb89e07915fb962c76769fbf7570db92be954431bf12ba0d2",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "ja/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "f52f506581f4f118cb1fdc02de95b7e8a1c111f0fdc578f08c00e029c5f356ed",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "fr/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "5349415115aa4e19ff1f168d8192185b655715f098266c0e4c8a56cd423122c6",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/",
+      "kind": "page",
+      "path": "CoN_PT/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "2226583ea88173475282059bf3fc44cf2d2266a509a79f000c1984b478395c54",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "0540e4c05f68d384f2cd07bcee955fa703746c55d578940fbca492e29e7e5161",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "zh-hans/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "a816d81647f9ea62cbbc39a58e099aff08498f70fa6f1f38be82c2549c24a1cd",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "fi/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "f30f4663e923354298bb12c0e9b8d7cd9a344580701a1fca91e4c33513cf6116",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "de/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "321fa83af4a3145a0af169f5acb9ab0c8bc1497f9999fd4b10593320600903d6",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "ja/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "a9266f6cd126b3ab5f6949677968c4addea24ed893a54f1fa99bcfbcb876a5a8",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "fr/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "fea33d7d5d652c7e1274ec5a22b98f2acd12fa1dbdf69190d4344a6cfbbea238",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/traps.github.io/",
+      "kind": "page",
+      "path": "CoN_PT/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "56515d91d9d8200a2736c434a385fa336d82b952acaa7979674f526c15021ff6",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "f8103f8a020bf402957186ab9a0735541d88ca678077b12fdebc8a5302e39701",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "zh-hans/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "97ac95c53a40ca353db4da40fc24e69cb407f58a277eec8c272d425f5a9c5917",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "fi/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "c8c8f87c1e54a124c72f055fbc634403a5abe26b465cd160ab7ae7a4c13cb8bc",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "de/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "146907bfa41a0a5e86f486cf469edac782f2d824293c87a1f0720c94c1540380",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "ja/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "0836c1b407c2d26e5df040cb526196e96e630b914afc63ddd2a22d7c325e3d75",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "fr/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "d2d479c50d9361d1ea0267752ca86f31368de3775200707c04923cfe00d2b8ce",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://gezhuang0717.github.io/igisol.github.io/",
+      "kind": "page",
+      "path": "CoN_PT/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "81195ec0d83dc17cda75481daca70b00ba9072975bdc0f3f3c450a64d71092c5",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "lab/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "zh-hans/lab/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "fi/lab/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "de/lab/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "ja/lab/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "fr/lab/",
+      "status": "PASS",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "verified",
+      "sha256": "ce3e5928081210937cb53032f1d723673293d005f0b4e73996a5743bc93bea98",
+      "note": "Chart dependency points to this site's chart asset; any SHA-256 version token matches"
+    },
+    {
+      "base": "https://users.jyu.fi/~zgexy/",
+      "kind": "page",
+      "path": "CoN_PT/",
+      "status": "FAIL",
+      "expected": "HTTP 200 and same chart binding",
+      "actual": "",
+      "sha256": "",
+      "note": "HTML script fingerprint does not match current chart asset"
+    }
+  ],
+  "scope": "HTTP response and asset identity; not interactive browser or on-disk installation tests"
+}
