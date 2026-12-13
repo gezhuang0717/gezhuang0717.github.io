@@ -302,7 +302,7 @@ const opts=(el,items,value)=>{el.replaceChildren(...items.map(([v,label])=>mk('o
 const select=(name,label,items,value,where)=>{const s=mk('select',{'data-studio':name});opts(s,items.map(([value,label])=>[value,localized(label)]),value);control[name]=s;const box=mk('label',{class:'ns-field'},[mk('span',{text:localized(label)}),s]);where.append(box);return s;};
 const num=(name,label,value,min,max,step,where)=>{const s=input(name,'number',value,{min,max,step});control[name]=s;where.append(mk('label',{class:'ns-field'},[mk('span',{text:label}),s]));return s;};
 const check=(name,label,value,where)=>{const s=input(name,'checkbox','1',{checked:value});control[name]=s;where.append(mk('label',{class:'ns-check'},[s,document.createTextNode(localized(label))]));return s;};
-const button=(name,label,where,fn)=>{const b=mk('button',{type:'button',class:'zg-btn zg-btn-ghost','data-studio-action':name,text:label});where.append(b);b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(actionError);}catch(e){actionError(e);}};return b;};
+const button=(name,label,where,fn)=>{const b=mk('button',{type:'button',class:'zg-btn zg-btn-ghost','data-studio-action':name,text:label});where.append(b);b.onclick=()=>{if(b.disabled)return;clearActionError();try{const p=fn();if(p?.catch)p.catch(actionError);}catch(e){actionError(e);}};return b;};
 const section=(label,open=false)=>{const d=mk('details',{class:'ns-controls'});d.open=open;const g=mk('div',{class:'ns-grid'});d.append(mk('summary',{text:label}),g);content.append(d);return g;};
 const bar=mk('div',{class:'ns-bar'});content.append(bar);
 const status=mk('p',{class:'ns-status zg-small',role:'status','aria-live':'polite'});content.append(status);
@@ -314,9 +314,10 @@ const set=(k,x)=>{const a=control[k];if(!a)return;if(a.type==='checkbox')a.check
 const rangeFor=flag=>C.rangeLimits(on(flag),...C.axisRangeGroups[flag].map(v));
 const cap=(k,d,lo,hi)=>{const x=C.number(v(k));return x===null?d:Math.max(lo,Math.min(hi,x));};
 function state(kind,msg=''){host.dataset.studioState=kind;if(kind==='error')host.dataset.studioError=String(msg);else delete host.dataset.studioError;status.textContent=t({ready:45,loading:46,empty:47,error:48}[kind]??48)+(msg?' · '+msg:'');syncDataHub();}
+function clearActionError(){delete host.dataset.studioActionError;if(actionReceipt.dataset.kind==='error'){actionReceipt.textContent='';delete actionReceipt.dataset.kind;}}
 function actionError(e){console.warn('Studio action:',e);host.dataset.studioActionError=String(e?.message||e);status.textContent=t(48)+' · '+host.dataset.studioActionError;recordAction('error',host.dataset.studioActionError);}
-function fail(e){console.error('Nuclear Studio:',e);loading=false;dirty=true;prepared=[];scenes=[];selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('error',String(e?.message||e));}
-function invalidate(){seq++;loading=false;dirty=true;prepared=[];scenes=[];selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('loading',words('Update required','需要更新'));}
+function fail(e){console.error('Nuclear Studio:',e);loading=false;dirty=true;prepared=[];scenes=[];projectionScenes=[];chainData=null;chainScene=null;selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('error',String(e?.message||e));}
+function invalidate(){seq++;loading=false;dirty=true;prepared=[];scenes=[];projectionScenes=[];chainData=null;chainScene=null;selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('loading',words('Update required','需要更新'));}
 function sourceLabel(){return values()==='local'&&localData?localData.source||draftName:control.source.selectedOptions[0]?.textContent||values();}
 function formatD(d,descriptor='',detailed=false){
  if(!d)return '—';const notation=root.dataset.uncertaintyNotation||'plusminus',visible=root.dataset.uncertaintyVisible!=='false',exact=C.integerColumn(descriptor,descriptor)||/^state index$/i.test(descriptor)||d.basis==='Exact nuclear coordinate',show=visible&&!exact&&d.s!==null&&(d.s>0||d.sigmaEstimated);
@@ -374,7 +375,7 @@ function updateAxisFromName(before){
  for(const [k,a] of Object.entries(before)){if(!a)continue;const candidate=dataset.columns.find(c=>c.label===a.label&&c.unit===a.unit);if(candidate)set(k,candidate.key);}
 }
 async function applyDraft({mark=true,axisName='',mass=false}={}){
- const actionEpoch=fileEpoch,pendingReceipt=['loaded','edited'].includes(fileReceipt.dataset.state);
+ const actionEpoch=fileEpoch,pendingReceipt=['loaded','edited'].includes(fileReceipt.dataset.state);clearActionError();
  let raw=W.normalizeInput(ta.value).text;
  const context=W.draftContext(draftOriginal,raw,dataset?.inputRaw||'',draftMap,draftMapSource,dataset?.selectionId||values());
  if(mark){if(draftOriginal&&!context.compatible){draftName='Local table';draftLabel='';}raw=W.markEdits(context.compatible?draftOriginal:'',raw);}else W.validate(raw);
@@ -385,7 +386,7 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
  const nextData=localText(raw,draftName,draftLabel);
  if(!preserve&&!mass){resetChainDataWindows();resetRecordFilters();set('weightEnabled',false);if(!nextData.rows.some(validChainNucleus)&&preferredColumns(nextData.columns).length===2){set('workspaceMode','chain1d');set('chainType','xy');syncWorkspaceUI();}}
  localData=nextData;localRaw=raw;ta.value=raw;draftOriginal=raw;draftMap=null;draftMapSource=null;
- resetExampleSelections();updateSourceOptions();set('source','local');dataTable.open=true;await changeSource(true,false);if(dataset?.selectionId!=='local'||dataset.inputRaw!==raw||localRaw!==raw||host.dataset.studioState==='error')return false;
+ resetExampleSelections();updateSourceOptions();set('source','local');dataTable.open=true;await changeSource(true,false);if(actionEpoch!==fileEpoch||values()!=='local'||dataset?.selectionId!=='local'||dataset.inputRaw!==raw||localRaw!==raw||host.dataset.studioState==='error')return false;
  if(!mass){
   if(preserve)updateAxisFromName(before);
   if(map)for(const k of axisKeys){const value=map[remembered[k]];if(value&&dataset.columns.some(c=>c.key===value))set(k,value);}
@@ -399,7 +400,7 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
   set('mode','hist3d');set('plane','3d');set('histMetric','value');set('binMode','unit');set('equalNuclear',true);set('palette','coolwarm');
  }
  if(axisName){const k=dataset.columns.find(c=>c.label===axisName)?.key;if(!k)throw Error('Requested comparison column unavailable: '+axisName);set('z',k);set('colour','');set('zmin','');set('zmax','');set('zscale','linear');}
- await refresh();if(values()!=='local'||dataset?.inputRaw!==raw||localRaw!==raw)return false;
+ await refresh();if(actionEpoch!==fileEpoch||values()!=='local'||dataset?.inputRaw!==raw||localRaw!==raw)return false;
  const applied=!dirty&&['ready','empty'].includes(host.dataset.studioState);if(!applied){editStatus.textContent=words('Source loaded; plot not ready. Check the axis and filter settings.','源已载入；图形未就绪，请检查坐标与筛选。');syncDataHub();return false;}
  scheduleRender();editStatus.textContent=words('Applied local input; original source unchanged.','已应用本地输入；原始源不变。')+' '+dataset.rows.length+' '+words('rows','行');
  if(actionEpoch===fileEpoch&&pendingReceipt&&['loaded','edited'].includes(fileReceipt.dataset.state)){const edited=fileReceipt.dataset.state==='edited';fileReceipt.dataset.state='applied';fileReceipt.textContent=edited?draftName+' · '+dataset.rows.length+' '+words('rows','行')+' · '+words('Edited input applied to active table','已将编辑后的输入应用为当前表'):fileReceipt.textContent+' · '+words('Applied to active table','已应用为当前表');}
@@ -410,6 +411,9 @@ check('autoApplyFile',WL('Apply file automatically after successful loading','�
 const sheetSelect=select('inputSheet',WL('Excel worksheet','Excel 工作表','Excel-taulukko','Excel-Arbeitsblatt','Excel ワークシート','Feuille Excel'),[['','—']],'',fileOptions);
 sheetSelect.closest('label').hidden=true;
 const fileReceipt=mk('p',{'data-studio-file-receipt':'',class:'zg-small','aria-live':'polite'});fileOptions.append(fileReceipt);
+// Invalidate outstanding file reads when another input is chosen.
+// Keep the last successfully applied data and the previous valid draft.
+function cancelFileRead(){fileEpoch++;if(fileReceipt.dataset.state==='loading'){fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='cancelled';fileReceipt.textContent=words('File read cancelled; active data unchanged.','文件读取已取消；当前数据未改变。');file.value='';}}
 function inputFailure(e){const msg=String(e?.message||e);fileReceipt.textContent=words('Input not applied: ','输入未应用：')+msg;fileReceipt.dataset.state='error';editStatus.textContent=fileReceipt.textContent;actionError(e);}
 async function useSheet(i,epoch){
  const book=fileWorkbook,sheet=book?.sheets[i];if(!sheet||epoch!==fileEpoch)return;
@@ -421,8 +425,8 @@ async function useSheet(i,epoch){
   if(on('autoApplyFile'))await applyDraft();
  }catch(e){if(epoch===fileEpoch)inputFailure(e);}
 }
-file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const epoch=++fileEpoch;fileReceipt.dataset.state='loading';fileReceipt.textContent=words('Reading file: ','正在读取文件：')+f.name;try{const book=await W.readInputFile(f);if(epoch!==fileEpoch)return;fileWorkbook={...book,name:f.name};opts(sheetSelect,book.sheets.map((s,i)=>[String(i),s.name+(s.error?' · '+words('unavailable','不可用'):'')]),'0');sheetSelect.closest('label').hidden=book.format!=='XLSX';await useSheet(0,epoch);}catch(e){if(epoch===fileEpoch)inputFailure(e);}finally{if(epoch===fileEpoch)file.value='';}};
-sheetSelect.onchange=()=>useSheet(Number(sheetSelect.value),++fileEpoch);
+file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const epoch=++fileEpoch;clearActionError();fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='loading';fileReceipt.textContent=words('Reading file: ','正在读取文件：')+f.name;try{const book=await W.readInputFile(f);if(epoch!==fileEpoch)return;fileWorkbook={...book,name:f.name};opts(sheetSelect,book.sheets.map((s,i)=>[String(i),s.name+(s.error?' · '+words('unavailable','不可用'):'')]),'0');sheetSelect.closest('label').hidden=book.format!=='XLSX';await useSheet(0,epoch);}catch(e){if(epoch===fileEpoch)inputFailure(e);}finally{if(epoch===fileEpoch)file.value='';}};
+sheetSelect.onchange=()=>{clearActionError();return useSheet(Number(sheetSelect.value),++fileEpoch);};
 function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);if(format==='xlsx'){save(new Blob([C.xlsx([t.header,...t.rows.map(r=>t.header.map(k=>r[k]))])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),stem+'.xlsx');return;}save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),stem+'.'+format);}
 button('copy-current-input',WL('Copy current plotting columns to editor','复制当前输入到编辑区','Kopioi syöte','Eingabe kopieren','入力をコピー','Copier les données'),local,copyInput);
 button('download-original-input',WL('Download original CSV','下载原始 CSV','Lataa alkuperäinen CSV','Original-CSV herunterladen','元のCSVを保存','Télécharger le CSV original'),local,async()=>{const id=values();if(id.startsWith('example:')||id.startsWith('compare:')){const name=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(name))throw Error('Invalid example filename');const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase,url=new URL(name,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');const response=await fetch(url);if(!response.ok)throw Error('Example data unavailable');save(new Blob([await response.text()],{type:'text/csv;charset=utf-8'}),name);}else{const s=inputSnapshot();saveInput('csv',s.text,'loaded-input-snapshot');}});
@@ -1525,7 +1529,7 @@ async function restoreSettings(text){
  const guide=map.get('example_guide')?.match(/^(scientific|visual):([A-Za-z0-9_-]+)$/);if(guide)setGuide(guide[1],guide[2]);else setGuide(null,null);
  selectedView=v('exportView')||'main';showDetail();syncDataHub();scheduleRender();
 }
-control.source.onchange=()=>{resetExampleSelections();if(values()==='local'&&!localData){set('source',dataset?.selectionId||'empty');openEditor();syncDataHub();return;}resetChainDataWindows();if(values()!=='empty')dataTable.open=true;return changeSource(true);};
+control.source.onchange=()=>{cancelFileRead();resetExampleSelections();if(values()==='local'&&!localData){set('source',dataset?.selectionId||'empty');openEditor();syncDataHub();return;}resetChainDataWindows();if(values()!=='empty')dataTable.open=true;return changeSource(true);};
 for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
 for(const k of [...compositeKeys,'symbolLegend','legendFlags','legendErrors','legendHighlights','legendOverlays','legendWalls','legendMissing','legendQuantity','magicPointStyle','magicGuideStyle','magicGuideWidth','magicGuideOpacity','suppressNuclideLabels','customAnnotation','showRowNotes','tickLabels','magicGuideLabels','magicPoints','nuclideLabels','labelNames','labelValues','labelUncertainty','labelBudget','highlightLabel','plotHeight','sideHeight','sideLayout','zAspect','barWidth','columnOpacity','barEdges','autoMarker','overlayScale','overlayOpacity','magicGuides','highlightNuclide','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio','binMode','margin','titleVisible','heatOverlay','mark-3d','mark-walls','histMetric','histBase','histTiles','histMarkers','equalNuclear','sideBasis','sideMode','sideLegend','wallOffset','wallOpacity','wallPoints','barOrientation',...['xy','xz','yz'].flatMap(q=>['wall-'+q,'side-'+q,'mark-'+q,'wall-mark-'+q,'bar-'+q,'labels-'+q,'side-mode-'+q])])control[k].onchange=scheduleRender;
 for(const [flag,bounds] of Object.entries(C.axisRangeGroups)){
@@ -1688,7 +1692,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   if(format==='xlsx'){save(new Blob([C.xlsx([t.header,...t.rows])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'active-source.xlsx');return;}
   save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),'active-source.'+format);
  }
- ta.addEventListener('input',()=>{fileEpoch++;if(['loaded','applied','error'].includes(fileReceipt.dataset.state)){fileReceipt.dataset.state='edited';fileReceipt.textContent=words('Input edited — apply the draft to update the active table.','输入已编辑 — 应用草稿以更新当前表。');}syncDataHub();});dataTable.addEventListener('toggle',()=>{if(dataTable.open)syncDataHub();});
+ ta.addEventListener('input',()=>{cancelFileRead();if(['loaded','applied','error'].includes(fileReceipt.dataset.state)){fileReceipt.dataset.state='edited';fileReceipt.textContent=words('Input edited — apply the draft to update the active table.','输入已编辑 — 应用草稿以更新当前表。');}syncDataHub();});dataTable.addEventListener('toggle',()=>{if(dataTable.open)syncDataHub();});
  for(const el of [tableSearch,cohortOnly,pageSize])el.addEventListener(el===tableSearch?'input':'change',()=>{tablePageIndex=0;drawSourceTable();});
 
 
@@ -1705,7 +1709,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
 const learnLabel=WL('Learn how to use','学习如何使用','Opi käyttämään','Bedienung lernen','使い方を学ぶ','Apprendre à utiliser');
 const exampleLabel=WL('Example / help topic','示例 / 帮助主题','Esimerkki / ohje','Beispiel / Hilfe','例・ヘルプ','Exemple / aide');
 const applyExampleLabel=WL('Apply selected example','应用所选示例','Käytä valittua esimerkkiä','Beispiel anwenden','選択例を適用','Appliquer l’exemple');
-const learningPanels=[];
+const learningPanels=[];let learningOutputSync=()=>{};
 const locText=(en,zh,fi,de,ja,fr)=>WL(en,zh,fi,de,ja,fr);
 function learningGroup(id,where,topics,run=null,buttonLabel=applyExampleLabel){
  const box=mk('div',{class:'ns-learning','data-studio-learning':id});
@@ -1715,26 +1719,26 @@ function learningGroup(id,where,topics,run=null,buttonLabel=applyExampleLabel){
  const note=mk('p',{'data-studio-example-help':id,class:'zg-small','aria-live':'polite'});note.hidden=true;
  const top=mk('div',{class:'ns-learning-top'},[mk('label',{class:'ns-check'},[toggle,document.createTextNode(learnLabel)]),mk('label',{class:'ns-field'},[mk('span',{text:exampleLabel}),menu])]);
  box.append(top,note);where.append(box);
- function update(){const p=topics.find(q=>q.id===menu.value);note.hidden=!toggle.checked;note.textContent=p?.help||'';box.dataset.learn=String(toggle.checked);}
- toggle.onchange=()=>{update();syncLearningMaster();};menu.onchange=()=>{toggle.checked=true;update();syncLearningMaster();};
- if(run)button('learn-apply-'+id,buttonLabel,top,()=>run(menu.value));
- learningPanels.push({toggle,update});update();return {box,toggle,menu,note};
+ const apply=run?button('learn-apply-'+id,buttonLabel,top,()=>{if(toggle.checked)return run(menu.value);}):null;
+ function update(){const p=topics.find(q=>q.id===menu.value);note.hidden=!toggle.checked;note.textContent=p?.help||'';box.dataset.learn=String(toggle.checked);if(apply)apply.disabled=!toggle.checked;for(const b of box.querySelectorAll('[data-learn-required]'))b.disabled=!toggle.checked;}
+ toggle.onchange=()=>{update();syncLearningMaster();learningOutputSync();};menu.onchange=()=>{toggle.checked=true;update();syncLearningMaster();learningOutputSync();};
+ learningPanels.push({toggle,update});update();return {box,toggle,menu,note,apply,update};
 }
 const topic=(id,label,help)=>({id,label,help});
 const learningMaster=mk('input',{type:'checkbox','data-studio-learn-all':'','aria-label':learnLabel});
 hub.insertBefore(mk('label',{class:'ns-check ns-learning-master'},[learningMaster,document.createTextNode(WL('Learn how to use all sections','显示全部分区使用帮助','Näytä kaikkien osioiden ohjeet','Hilfe für alle Bereiche','全セクションの使い方','Aide pour toutes les sections'))]),sourceGrid);
 function syncLearningMaster(){const n=learningPanels.filter(p=>p.toggle.checked).length;learningMaster.checked=!!learningPanels.length&&n===learningPanels.length;learningMaster.indeterminate=n>0&&n<learningPanels.length;}
-learningMaster.onchange=()=>{for(const q of learningPanels){q.toggle.checked=learningMaster.checked;q.update();}syncLearningMaster();};
+learningMaster.onchange=()=>{for(const q of learningPanels){q.toggle.checked=learningMaster.checked;q.update();}syncLearningMaster();learningOutputSync();};
 const fileTopics=[
  topic('xy',locText('Two-column X–Y with uncertainties','双列 X–Y 与误差','Kaksi saraketta ja virheet','Zwei Spalten mit Fehlern','二列 X–Y と誤差','Deux colonnes X–Y et incertitudes'),locText('Synthetic example: Time and Signal have independent uncertainty columns. Choose X–Y mode, X = Time and Y = Signal. No Z is required.','合成示例：时间与信号各有误差列；选择 X–Y，X=时间，Y=信号，无需 Z。','Valitse X–Y; kolmatta akselia ei tarvita.','X–Y wählen; keine Z-Achse nötig.','X–Y を選択。Z 不要。','Choisir X–Y ; aucun Z requis.')),
  topic('xyz',locText('Three independent axes + colour','三个独立轴与颜色','Kolme akselia ja väri','Drei Achsen und Farbe','三軸と色','Trois axes et couleur'),locText('Synthetic X/Y/Z data plus colour and weight. Apply, select X/Y/Z and a separate colour column.','合成 X/Y/Z、颜色和权重；应用后分别选择各列。','Valitse X/Y/Z ja väri erikseen.','X/Y/Z und Farbe unabhängig wählen.','X/Y/Z と色を別々に選択。','Sélectionner X/Y/Z et couleur séparément.')),
  topic('weighted',locText('Weighted bins (with invalid weights)','加权分箱（含无效权重）','Painotetut luokat','Gewichtete Klassen','重み付きビン','Classes pondérées'),locText('At X=Y=0 the values −2 and 2 have weights 1 and 3. Weighted mean = 1; unit-weight mean = 0. Negative/missing weights do not enter weighted means.','X=Y=0 时 −2、2 的权重为 1、3；加权均值=1，单位权重均值=0；负值或缺失权重不参与。','Painotettu keskiarvo 1; yksikköpainoilla 0.','Gewichtetes Mittel 1; mit Einheitsgewichten 0.','重み付き平均1、等重み平均0。','Moyenne pondérée 1 ; poids unitaires 0.')),
  topic('nuclear',locText('N/Z, nuclear states, flags and pairing fields','N/Z、核态、标记与配对列','N/Z, tilat ja paritus','N/Z, Zustände und Paarung','N/Z・状態・ペアリング','N/Z, états et appariement'),locText('Synthetic values only, not evaluated masses. Choose N/Z/value; the d3n/d3p/d5n/d5p columns demonstrate availability filters. # marks extrapolation and ? denotes unknown uncertainty.','仅合成值，非评价质量；选择 N/Z/value；d3n/d3p/d5n/d5p 演示可用性筛选；# 外推，? 未知误差。','Synteettinen aineisto, ei mittauksia.','Synthetische Daten, keine Messwerte.','合成値であり実測ではありません。','Données synthétiques, non mesurées.'))
 ];
-const fileLearn=learningGroup('input',fileOptions,fileTopics,id=>{fileEpoch++;setDraft(W.inputExamples[id],'Synthetic example · '+id);fileReceipt.dataset.state='loaded';fileReceipt.textContent=words('Example placed in draft; press Apply to use it.','示例已进入草稿；点击应用后使用。');local.parentElement.open=true;syncDraftPreview(true);},WL('Load example into input editor','载入示例到输入区','Lataa esimerkki editoriin','Beispiel in Editor laden','例を編集欄へ読込','Charger dans l’éditeur'));
+const fileLearn=learningGroup('input',fileOptions,fileTopics,id=>{cancelFileRead();fileWorkbook=null;sheetSelect.closest('label').hidden=true;file.value='';setDraft(W.inputExamples[id],'Synthetic example · '+id);fileReceipt.dataset.state='loaded';fileReceipt.textContent=words('Example placed in draft; press Apply to use it.','示例已进入草稿；点击应用后使用。');local.parentElement.open=true;syncDraftPreview(true);},WL('Load example into input editor','载入示例到输入区','Lataa esimerkki editoriin','Beispiel in Editor laden','例を編集欄へ読込','Charger dans l’éditeur'));
 const demoFormats=mk('select',{'data-studio-example-format':'input','aria-label':words('Example file format','示例文件格式')});opts(demoFormats,[['csv','CSV'],['txt','TXT / TSV'],['xlsx','XLSX']],'csv');
 fileLearn.box.append(mk('label',{class:'ns-field'},[mk('span',{text:words('Download example file','下载示例文件')}),demoFormats]));
-button('download-input-example',words('Download selected example','下载所选示例'),fileLearn.box,()=>saveInput(demoFormats.value,W.inputExamples[fileLearn.menu.value],'synthetic-example-'+fileLearn.menu.value));
+const demoDownload=button('download-input-example',words('Download selected example','下载所选示例'),fileLearn.box,()=>{if(fileLearn.toggle.checked)return saveInput(demoFormats.value,W.inputExamples[fileLearn.menu.value],'synthetic-example-'+fileLearn.menu.value);});demoDownload.dataset.learnRequired='true';fileLearn.update();
 learningGroup('source',sourceState,[
  topic('mine',words('My Data / files','我的数据 / 文件'),locText('Studio files are local input. Chart My Data is a separate link to the last successfully applied chart table. Its record count appears in the source menu.','工作台文件为本地输入；核图我的数据链接至最近成功应用的核图表，记录数显示于源菜单。','Tiedostot ja kartan oma aineisto ovat erillisiä.','Dateien und Kartendaten sind getrennt.','ファイルと核図表データは別です。','Les fichiers et les données de carte sont distincts.')),
  topic('empty',words('Start with no data','从空数据开始'),words('Choose None or Clear active data. Upload a file or load an example. The active source checkbox turns on only when records are loaded.','选择无数据或清除当前数据；上传文件或载入示例。数据成功载入后使用状态勾选。')),
@@ -1815,21 +1819,28 @@ const outputLearn=learningGroup('output',exportBar,outputTopics,runOutput,WL('Ex
 const sharedOutput=mk('div',{class:'ns-bar','data-studio-output-shortcuts':''});sharedOutput.append(mk('strong',{text:WL('Input / output','输入 / 输出','Tulo / lähtö','Eingabe / Ausgabe','入力 / 出力','Entrée / sortie')}));hub.append(sharedOutput);
 const quickOutput=learningGroup('quick-output',sharedOutput,outputTopics,runOutput,WL('Export selected output','导出所选输出','Vie valittu tulos','Gewählte Ausgabe exportieren','選択した出力を保存','Exporter la sortie choisie'));
 function syncOutputAvailability(){
- const loaded=dataLoaded(),valid=loaded&&!loading&&!dirty,one=chainActive(),p=prepared[active],s=scenes[active],view=v('exportView')||'main';
- const plot=one?!!chainData?.points.length:!!p?.prep.points.length,figure=one?!!chainScene?.rendered:!!s?.rendered;
- const viewScene=view==='main'?s:projectionScenes[active]?.[view]||null;
- const hasBins=!!viewScene?.bins?.length,hasBar=one?!!chainScene?.colourBar:!!viewScene?.colourBar;
- const toggle=(id,on)=>{const b=content.querySelector('[data-studio-action="'+id+'"]');if(b)b.disabled=!on;};
+ const loaded=dataLoaded(),valid=loaded&&!loading&&!dirty&&['ready','empty'].includes(host.dataset.studioState),one=chainActive(),p=prepared[active],view=v('exportView')||'main';
+ let viewScene=null,viewPoints=0;
+ if(valid&&!one&&p){
+  try{const d=plotViewData(p,view);viewPoints=d.prep.points.length;
+   if(viewPoints)viewScene=view==='main'?scenes[active]:projectionScenes[active]?.[view]||R.build(d.prep,styleOptions(p,active,view),900,Math.max(340,Math.round(900/cap('ratio',1.7,.8,3))));
+  }catch(e){viewScene=null;viewPoints=0;}
+ }
+ const plot=one?!!chainData?.points.length:viewPoints>0,figure=one?!!chainScene?.rendered:!!(viewScene?.rendered||viewScene?.bins?.length),hasBins=!!viewScene?.bins?.length,hasBar=one?!!chainScene?.colourBar:!!viewScene?.colourBar;
+ const toggle=(id,on)=>{for(const b of content.querySelectorAll('[data-studio-action="'+id+'"]'))b.disabled=!on;};
  for(const f of ['csv','txt','xlsx']){toggle(f,valid&&!one&&plot);toggle('chain-'+f,valid&&one&&plot);toggle('full-table-'+f,loaded);}
  for(const f of ['svg','png','pdf']){toggle(f,valid&&!one&&figure);toggle('chain-'+f,valid&&one&&figure);}
- // A hidden projection remains an exportable view; only prohibit bin exports
- // for non-binned selected view modes, not because its screen panel is hidden.
- const vm=view==='main'?v('mode'):sideModeFor(view),binned=vm==='hist3d'||vm==='hist1d'||vm?.startsWith('heat-');
- toggle('bins-csv',valid&&!one&&plot&&(hasBins||binned));for(const f of ['svg','png','csv'])toggle('bar-'+f,valid&&!one&&plot);for(const f of ['svg','csv'])toggle('chain-bar-'+f,valid&&one&&hasBar);
- const canOutput=id=>id.startsWith('full-')?loaded:id==='session'?!loading:id==='bins'?valid&&!one&&plot&&binned:id==='bar'?valid&&plot&&(one?hasBar:true):id==='plot-csv'?valid&&plot:valid&&figure;
- toggle('learn-apply-output',canOutput(outputLearn.menu.value));toggle('learn-apply-quick-output',canOutput(quickOutput.menu.value));
- const draft=!!draftPreviewTable;for(const f of ['csv','txt','xlsx'])toggle('save-input-'+f,draft);toggle('apply-local',draft&&!loading);
+ toggle('bins-csv',valid&&!one&&hasBins);for(const f of ['svg','png','csv'])toggle('bar-'+f,valid&&!one&&hasBar);for(const f of ['svg','csv'])toggle('chain-bar-'+f,valid&&one&&hasBar);
+ const canOutput=id=>id.startsWith('full-')?loaded:id==='session'?valid:id==='bins'?valid&&!one&&hasBins:id==='bar'?valid&&hasBar:id==='plot-csv'?valid&&plot:valid&&figure;
+ toggle('learn-apply-output',outputLearn.toggle.checked&&canOutput(outputLearn.menu.value));toggle('learn-apply-quick-output',quickOutput.toggle.checked&&canOutput(quickOutput.menu.value));
+ for(const id of ['copy-current-input','copy-all-input','download-all-csv','download-all-txt','download-original-input','quick-copy-all'])toggle(id,loaded);
+ toggle('download-original-txt',loaded&&(values().startsWith('example:')||values().startsWith('compare:')));
+ const draft=!!draftPreviewTable,reading=fileReceipt.dataset.state==='loading';
+ for(const f of ['csv','txt','xlsx'])toggle('save-input-'+f,draft&&!reading);
+ toggle('apply-local',draft&&!loading&&!reading);
+ toggle('restore-draft',!!draftOriginal&&ta.value!==draftOriginal&&!reading);
 }
+learningOutputSync=syncOutputAvailability;
 for(const a of [outputLearn.menu,quickOutput.menu,control.exportView])a.addEventListener('change',syncOutputAvailability);
 
 let optionalSourcesJob=null,optionalExamplesJob=null;
@@ -1863,7 +1874,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.2-input-controls-learning';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.2-five-pass-actions';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
