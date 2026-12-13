@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "2c643fb381d76ca420e4882f473cafa0cbb29d97",
+  "canonical_source_commit": "c2ba284e38fa0a8e67c9575bb93cc967d544ddf4",
   "release": "20261213-r13.2-visual-readability-followup",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
@@ -268,6 +268,7 @@
     "tests/nuclear_3d_action_browser.py": "90b02fbdf2960ffebdfb72a0b6dd7791919110e7",
     "tests/nuclear_3d_five_pass.test.cjs": "f978d2f336c175ea0a12cd95e743a8b122a168f5",
     "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e",
-    "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2"
+    "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2",
+    "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45"
   }
 }
