@@ -290,7 +290,14 @@ function build(prep,opt={},width=960,height=560){
  const pointCaption=(row,d,k)=>[labelName(row),labelValue(d,k)].filter(Boolean).join(' · ');
  const inFrame=q=>{const f=r.layout.frame;return q.x>=f.x&&q.x<=f.x+f.w&&q.y>=f.y&&q.y<=f.y+f.h;};
  const guideColour=opt.dark?'#fbbf24':'#946200',pendingGuideLabels=[];
- const guide2D=(i,j,d0,d1,project)=>{
+ const shellLine=(u,v,colour,kind,meta)=>{const len=Math.hypot(u.x-v.x,u.y-v.y);if(len<1e-8)return;
+ const m=kind==='magicGuideLine'&&['solid','dashed','double'].includes(opt.magicGuideStyle)?opt.magicGuideStyle:'dashed',width=kind==='magicGuideLine'?safe(opt.magicGuideWidth,.4,2.5,.75):.85,alpha=kind==='magicGuideLine'?safe(opt.magicGuideOpacity,.15,1,.70):.67;
+ const emit=(a,b)=>{line(a,b,colour,width,alpha);Object.assign(shapes.at(-1),{kind,...meta,guideStyle:m});};
+ if(m==='solid'){emit([u.x,u.y],[v.x,v.y]);return;}
+ if(m==='double'){const dx=-(v.y-u.y)/len*.9,dy=(v.x-u.x)/len*.9;for(const sign of [-1,1])emit([u.x+sign*dx,u.y+sign*dy],[v.x+sign*dx,v.y+sign*dy]);return;}
+ const seg=Math.max(1,Math.ceil(len/9));for(let k=0;k<seg;k+=2){const f=k/seg,g=Math.min(1,(k+1)/seg);emit([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f],[u.x+(v.x-u.x)*g,u.y+(v.y-u.y)*g]);}
+ };
+ const guide2D=(i,j,d0,d1,project,meta={})=>{
   if(!physical2D(i,j))return;
   const names=[labels[i],labels[j]],was=clipped;clipped=true;
   const coef=name=>names.includes(name)?names.map(x=>+(x===name)):name==='A'?[1,1]:names.map(x=>x==='A'?1:-1);
@@ -300,8 +307,7 @@ function build(prep,opt={},width=960,height=560){
    if(a)for(const y of d1)addHit((m-b*y)/a,y);
    if(hits.length!==2)return;
    const [u,v]=hits.map(q=>project(q[0],q[1]));if(Math.hypot(u.x-v.x,u.y-v.y)<1e-8)return;
-   const seg=Math.max(1,Math.ceil(Math.hypot(u.x-v.x,u.y-v.y)/9));
-   for(let k=0;k<seg;k+=2){const f=k/seg,g=Math.min(1,(k+1)/seg);line([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f],[u.x+(v.x-u.x)*g,u.y+(v.y-u.y)*g],colour,.85,.67);Object.assign(shapes.at(-1),{kind:kind==='magic'?'magicGuideLine':'referenceGuideLine',nuclearAxis:name,magic:kind==='magic'?m:undefined,reference:kind==='magic'?undefined:caption,coefficients:[a,b],value:m});}
+   shellLine(u,v,colour,kind==='magic'?'magicGuideLine':'referenceGuideLine',{nuclearAxis:name,magic:kind==='magic'?m:undefined,reference:kind==='magic'?undefined:caption,coefficients:[a,b],value:m,...meta,physicalEndpoints:hits.map(p=>p.slice())});
    if(kind==='magic')r.magicGuideCount++;else r.referenceGuideCount++;
    if(opt.magicGuideLabels!==false){const q=project((hits[0][0]+hits[1][0])/2,(hits[0][1]+hits[1][1])/2);if(inFrame(q))pendingGuideLabels.push({q,name,m,caption,colour,kind});}
   };
@@ -397,13 +403,13 @@ function build(prep,opt={},width=960,height=560){
    legend([0,max],opt.countLabel||'Count',true);r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows'+binNote([histAxis],bins);return r;
   }
   const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),bx=C.binAxis(pt,domains[i],binN,i,{mode:binOptions.mode,integer:discrete[i],scale:scales[i]}),by=C.binAxis(pt,domains[j],binN,j,{mode:binOptions.mode,integer:discrete[j],scale:scales[j]}),d0=bx.domain,d1=by.domain,bins=C.bins2D(pt,domains,binN,binN,[i,j],opt.weightKey||'',binOptions),metric=({'heat-value':'value','heat-weighted':'weightedMean','heat-mean':'mean','heat-median':'median','heat-min':'min','heat-max':'max','heat-std':'std','heat-sum':'sum'})[mode]||'count',cv=b=>independentColour?b.colour_value:b[metric],cd=independentColour?C.extent(bins.map(cv)):metric==='count'?[0,Math.max(1,...bins.map(b=>b.count))]:C.extent(bins.map(cv)),map=mapFor(bins.map(cv),cd),cellColour=b=>map?C.mappedColor(cv(b),map,style.palette):C.color(cv(b),cd,style.palette);
-  r.bins=bins.map(b=>({...b,...(independentColour?{colour_label:opt.colourLabel||'Selected colour column'}:{}),x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
+  r.bins=bins.map(b=>({...b,bin_id:b.i+','+b.j,colour_hex:cellColour(b),colour_mapping_value:finite(cv(b))?cv(b):null,...(independentColour?{colour_label:opt.colourLabel||'Selected colour column'}:{}),x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
   const equal=equalNuclearAxes(domains,[i,j],discrete,scales,opt.equalNuclear===true);
   if(equal.length===2){const f=equalAspectFrame({x:x0,y:y1,w:x1-x0,h:y0-y1},d0,d1);x0=f.x;y1=f.y;x1=f.x+f.w;y0=f.y+f.h;r.layout.frame=f;}
   r.layout.equalNuclear=equal.length===2;r.layout.unitPixels=[(x1-x0)/(d0[1]-d0[0]),(y0-y1)/(d1[1]-d1[0])];
   const px=x=>x0+C.normalize(x,d0)*(x1-x0),py=y=>y0-C.normalize(y,d1)*(y0-y1);
   r.colourFlagged=bins.filter(isBinColourFlagged).length;r.colourMissing=independentColour?bins.filter(b=>!finite(b.colour_value)).length:0;
-  bins.forEach((b,n)=>{const flagged=isBinColourFlagged(b);rect(px(b.x0),py(b.y1),px(b.x1)-px(b.x0)+.2,py(b.y0)-py(b.y1)+.2,cellColour(b),flagged?colourWarning:'none',flagged?1.2:1);Object.assign(shapes.at(-1),{kind:'heatCell',colourExtrapolated:flagged,colourValue:cv(b)});r.picks.push({x:(px(b.x0)+px(b.x1))/2,y:(py(b.y0)+py(b.y1))/2,bin:r.bins[n]});});
+  bins.forEach((b,n)=>{const flagged=isBinColourFlagged(b);rect(px(b.x0),py(b.y1),px(b.x1)-px(b.x0)+.2,py(b.y0)-py(b.y1)+.2,cellColour(b),flagged?colourWarning:'none',flagged?1.2:1);Object.assign(shapes.at(-1),{kind:'heatCell',binId:b.i+','+b.j,colourExtrapolated:flagged,colourValue:cv(b)});r.picks.push({x:(px(b.x0)+px(b.x1))/2,y:(py(b.y0)+py(b.y1))/2,bin:r.bins[n]});});
   if(opt.axes!==false){for(const t of ticks(d0,i,w<500?4:6))tick(px(t.value),y0+style.font*1.5,t,'center',i);
    for(const t of ticks(d1,j,5))tick(x0-8,py(t.value)+style.font*.3,t,'right',j);
    rect(x0,y1,x1-x0,y0-y1,'none',ink);
@@ -485,7 +491,7 @@ function build(prep,opt={},width=960,height=560){
    poly([a,b,c,d].map(v=>coords(project(v))),'none',grid,weight,.65);
    Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
    for(const entry of entries){const xy=project(entry.v);
-    if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=entry.colourExtrapolated?colourWarning:opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size,colourExtrapolated:!!entry.colourExtrapolated});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
+    if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=entry.colourExtrapolated?colourWarning:opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size,colourExtrapolated:!!entry.colourExtrapolated,...(entry.binId?{binId:entry.binId}:{})});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
     if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,size+Math.min(1,Math.max(.2,size*.25))*Math.min(2,i+1)*safe(opt.overlayScale,.3,2,1),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
    }
    if(above)wallFront.push(...shapes.splice(start));
@@ -495,13 +501,13 @@ function build(prep,opt={},width=960,height=560){
  };
  if(histogram){
   const cv=b=>independentColour?b.colour_value:b[metric],cd=independentColour?C.extent(hb.map(cv)):heightInfo.colourDomain,map=mapFor(hb.map(cv),cd),barColour=b=>map?C.mappedColor(cv(b),map,style.palette):C.color(cv(b),cd,style.palette),faces=[],labelsToDraw=[],flagHighlights=[];r.histMetric=metric;r.heightDomain=heightInfo.domain.slice();r.heightScale=heightScale;r.heightBaseline=heightInfo.rawBaseline;r.missingHeight=heightInfo.missing;r.invalidLogHeight=heightInfo.invalidScale;
-  r.bins=hb.map(b=>({...b,height:finite(b[metric])?b[metric]:null,height_display:C.transform(b[metric],heightScale),height_scale:heightScale,height_baseline_raw:heightInfo.rawBaseline,height_sigma:metric==='value'?b.single_sigma:null,height_statistic:metric,height_label:heightLabel,...(independentColour?{colour_label:opt.colourLabel||'Selected colour column'}:{}),x0Raw:C.inverse(b.x0,scales[0]),x1Raw:C.inverse(b.x1,scales[0]),y0Raw:C.inverse(b.y0,scales[1]),y1Raw:C.inverse(b.y1,scales[1])}));
-  if(walls.length){const rowsById=new Map(pt.map(p=>[p.row.id,p.row]));drawWalls(r.bins.filter(b=>finite(b.height_display)).map(b=>({v:[(b.x0+b.x1)/2,(b.y0+b.y1)/2,b.height_display],colour:barColour(b),colourExtrapolated:isBinColourFlagged(b),row:b.count===1?rowsById.get(b.single_id):null})));}
+  r.bins=hb.map(b=>({...b,bin_id:b.i+','+b.j,colour_hex:barColour(b),colour_mapping_value:finite(cv(b))?cv(b):null,height:finite(b[metric])?b[metric]:null,height_display:C.transform(b[metric],heightScale),height_scale:heightScale,height_baseline_raw:heightInfo.rawBaseline,height_sigma:metric==='value'?b.single_sigma:null,height_statistic:metric,height_label:heightLabel,...(independentColour?{colour_label:opt.colourLabel||'Selected colour column'}:{}),x0Raw:C.inverse(b.x0,scales[0]),x1Raw:C.inverse(b.x1,scales[0]),y0Raw:C.inverse(b.y0,scales[1]),y1Raw:C.inverse(b.y1,scales[1])}));
+  if(walls.length){const rowsById=new Map(pt.map(p=>[p.row.id,p.row]));drawWalls(r.bins.filter(b=>finite(b.height_display)).map(b=>({v:[(b.x0+b.x1)/2,(b.y0+b.y1)/2,b.height_display],colour:barColour(b),binId:b.bin_id,colourExtrapolated:isBinColourFlagged(b),row:b.count===1?rowsById.get(b.single_id):null})));}
   r.colourFlagged=r.bins.filter(b=>finite(b.height_display)&&isBinColourFlagged(b)).length;r.colourMissing=independentColour?r.bins.filter(b=>finite(b.height_display)&&!finite(b.colour_value)).length:0;
   const shade=(hex,k)=>/^#[0-9a-f]{6}$/i.test(hex)?'#'+hex.slice(1).match(/../g).map(v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*k))).toString(16).padStart(2,'0')).join(''):hex;
   const match=(s,t)=>String(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase()===String(t||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
   const barWidth=safe(opt.barWidth,.2,1,.84),barOpacity=safe(opt.columnOpacity,.15,1,.98);
-  if(opt.magicGuides){for(let axis=0;axis<2;axis++){if(!/^(N|Z)$/.test(labels[axis])||labels[axis]==='N'&&opt.magicN===false||labels[axis]==='Z'&&opt.magicZ===false)continue;for(const magic of [2,8,20,28,50,82,126]){if(magic<dom[axis][0]||magic>dom[axis][1])continue;const other=1-axis,a=[0,0,0],b=[0,0,0];a[axis]=b[axis]=magic;a[other]=dom[other][0];b[other]=dom[other][1];for(let j=0;j<20;j+=2){const u=a.map((x,i)=>x+(b[i]-x)*j/20),v=a.map((x,i)=>x+(b[i]-x)*(j+1)/20);line(p2(u),p2(v),'#a16207',.8,.65);}const p=P(a);if(opt.magicGuideLabels!==false)text(p.x,p.y+style.font*.7,labels[axis]+'='+magic,'center',Math.max(9,style.font-2),'#a16207','magicGuide');}}}
+  guide2D(0,1,dom[0],dom[1],(x,y)=>P([x,y,heightInfo.baseline]),{floorBaseline:heightInfo.rawBaseline,floorDisplay:heightInfo.baseline});
   if(opt.mainGeometry!==false){
   for(const b of r.bins){
    const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2,dx=(b.x1-b.x0)*barWidth/2,dy=(b.y1-b.y0)*barWidth/2,x0=mx-dx,x1=mx+dx,y0=my-dy,y1=my+dy,z1=b.height_display,clr=barColour(b),z0=heightInfo.baseline,base=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]].map(P);
@@ -511,17 +517,18 @@ function build(prep,opt={},width=960,height=560){
    const sourcePoint=b.single_id?pt.find(p=>p.row.id===b.single_id):null,hit=!!sourcePoint&&highlightRow(sourcePoint);if(hit)r.highlightMarks++;
    const rowDatum=metric==='value'&&b.count===1?pt.find(p=>p.row.id===b.single_id)?.ds[2]:null,estimated=!!(rowDatum?.estimated||rowDatum?.sigmaEstimated),colourFlag=isBinColourFlagged(b);
    const parts=z1===z0?[[[4,5,6,7],1]]:[[[0,1,5,4],.78],[[1,2,6,5],.88],[[2,3,7,6],.78],[[3,0,4,7],.88],[[4,5,6,7],1]];
-   for(const [f,k] of parts)faces.push({points:f.map(i=>coords(vertices[i])),depth:mean(f.map(i=>vertices[i].depth)),fill:shade(clr,k),stroke:hit?'#dc2626':colourFlag?colourWarning:estimated?'#a16207':opt.barEdges===false?'none':shade(clr,.48),sw:style.line*(hit?1.7:estimated||colourFlag?1.05:.40),opacity:estimated?barOpacity*.60:barOpacity,colourExtrapolated:colourFlag,colourValue:cv(b),top:k===1});
+   for(const [f,k] of parts)faces.push({points:f.map(i=>coords(vertices[i])),depth:mean(f.map(i=>vertices[i].depth)),fill:shade(clr,k),stroke:hit?'#dc2626':colourFlag?colourWarning:estimated?'#a16207':opt.barEdges===false?'none':shade(clr,.48),sw:style.line*(hit?1.7:estimated||colourFlag?1.05:.40),opacity:estimated?barOpacity*.60:barOpacity,colourExtrapolated:colourFlag,colourValue:cv(b),binId:b.bin_id,top:k===1});
    const q=P([mx,my,z1]);if(q.x>=frame.x&&q.x<=frame.x+frame.w&&q.y>=frame.y&&q.y<=frame.y+frame.h){r.picks.push({...q,bin:b});if(hit&&colourFlag)flagHighlights.push({q,value:cv(b)});if(hit&&opt.highlightLabel!==false&&!hiddenLabel(sourcePoint.row)){const caption=pointCaption(sourcePoint.row,rowDatum,2);if(caption)labelsToDraw.push([q,caption,!!labelValue(rowDatum,2),sourcePoint.row.id]);}}
   }
-  faces.sort((a,b)=>b.depth-a.depth).forEach(f=>{poly(f.points,f.fill,f.stroke,f.sw,f.opacity);Object.assign(shapes.at(-1),{kind:'columnFace',colourExtrapolated:f.colourExtrapolated,colourValue:f.colourValue,top:f.top});});
+  faces.sort((a,b)=>b.depth-a.depth).forEach(f=>{poly(f.points,f.fill,f.stroke,f.sw,f.opacity);Object.assign(shapes.at(-1),{kind:'columnFace',colourExtrapolated:f.colourExtrapolated,colourValue:f.colourValue,binId:f.binId,top:f.top});});
   for(const {q,value} of flagHighlights){circle(q.x,q.y,Math.max(3,style.size+1),'none',colourWarning,1.3,1);Object.assign(shapes.at(-1),{kind:'columnColourFlag',colourExtrapolated:true,colourValue:value});}
   for(const [q,caption,withValue,rowId] of labelsToDraw){for(const [dx,dy] of [[0,-24],[35,-24],[-35,-24],[0,30],[48,-48],[-48,-48]]){const x=q.x+dx+safe(opt.labelOffsetX,-120,120,0),y=q.y+dy+safe(opt.labelOffsetY,-120,120,0);if(text(x,y,caption,'center',style.font+1,'#dc2626','highlight',{rowId,withValue})){r.pointLabels++;if(withValue)r.pointValueLabels++;line([q.x,q.y],[x,y+4],'#dc2626',1.2);break;}}}
   if(opt.histMarkers&&opt.markersOn!==false)for(const p of pt){
    const q=P([p.v[0],p.v[1],heightInfo.baseline]);(opt.overlayKeys||[]).filter(k=>p.row.overlays?.includes(k)).forEach((k,i)=>{circle(q.x,q.y,safe(opt.overlayScale,.3,2,1)*(2+i*1.2),'none',overlayColours[k]||ink,Math.max(.5,style.line*.7),safe(opt.overlayOpacity,.1,1,.75));r.overlayMarks++;});
   }
   }
-  finishAxes();legend(cd,independentColour?colourTitle():heightLabel,!independentColour&&metric==='count',map);r.rendered=heightInfo.valid;
+  finishAxes();if(opt.magicGuideLabels!==false)for(const {q,name,m,caption,colour,kind} of pendingGuideLabels)for(const dy of [-4,-18,14,28]){if(text(q.x,q.y+dy,caption,'center',Math.max(9,style.font-2),colour,kind==='magic'?'magicGuide':'referenceGuide',{halo:bg,nuclearAxis:name,magic:kind==='magic'?m:undefined}))break;}
+  legend(cd,independentColour?colourTitle():heightLabel,!independentColour&&metric==='count',map);r.rendered=heightInfo.valid;
   r.note+=(r.note?' · ':'')+'3D columns: '+heightAxisLabel+'; '+(heightScale==='log'?'positive reference baseline = '+fmt(heightInfo.rawBaseline)+'; '+heightInfo.invalidScale+' nonpositive heights excluded from geometry; ':'baseline is zero; ')+heightInfo.missing+' occupied bins without a defined display height. '+binNote([0,1],hb)+(opt.histMarkers?' · exact overlay coordinates on baseline':'');
   return r;
  }

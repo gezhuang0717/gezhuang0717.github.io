@@ -306,8 +306,8 @@ with sync_playwright() as pw:
             loc("sideLegend").uncheck();loc("barOrientation").select_option("vertical")
             assert b'<svg' in receipt(page,action("bar-svg"))
             assert receipt(page,action("bar-png")).startswith(b"\x89PNG\r\n\x1a\n")
-            loc("sideLegend").check();loc("sideBasis").select_option("axes");loc("sideMode").select_option("scatter")
-            loc("histMetric").select_option("count");loc("exportView").select_option("main")
+            loc("histMetric").select_option("count")
+            loc("sideLegend").check();loc("sideBasis").select_option("axes");loc("sideMode").select_option("scatter");loc("exportView").select_option("main")
             for q in ["xy","xz","yz"]:loc("side-"+q).uncheck()
             loc("mode").select_option("scatter");loc("plane").select_option("yz");ready(page,3,mode="scatter",plane="yz")
             assert list(csv.DictReader(io.StringIO(receipt(page,action("csv")).decode("utf-8-sig"))))==before
