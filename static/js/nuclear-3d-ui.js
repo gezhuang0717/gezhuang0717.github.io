@@ -343,6 +343,28 @@ function setDraft(raw,name,label='',map=null){
  ta.value=raw;draftOriginal=raw;draftMap=map;draftLabel=label;draftName=name;editStatus.textContent=words('Local draft loaded; Apply to plot.','本地草稿已载入；应用到绘图。')+' '+W.parse(raw).rows.length+' '+words('rows','行');}
 function inputSnapshot(){if(!W)throw Error('Input workbench unavailable');return W.snapshot(dataset);}
 function copyInput(){const s=inputSnapshot();setDraft(s.text,sourceLabel()+' — local copy',dataset?.observableLabel||'',s.map);openEditor();}
+ // The normal adapter loads only the active plotting columns. An explicit
+ // full-source request reads every available column, without changing axes.
+ async function fullInputSnapshot(){
+  const id=values(),d0=dataset;if(!d0||d0.selectionId!==id||loading)throw Error('Load a source first');
+  if(d0.inputRaw||id==='local'||id.startsWith('example:')||id.startsWith('compare:'))return inputSnapshot();
+  const d=await api.read(id,d0.columns.map(c=>c.key),activeOverlays());
+  if(values()!==id||dataset!==d0)throw Error('Source changed during full input export; retry');
+  return W.snapshot(d);
+ }
+ async function copyAllInput(){const s=await fullInputSnapshot();setDraft(s.text,sourceLabel()+' — all available columns',dataset?.observableLabel||'',s.map);openEditor();}
+ async function downloadAllInput(format){const s=await fullInputSnapshot();saveInput(format,s.text,'all-source-columns');}
+ async function downloadExampleTXT(){
+  const id=values();if(!id.startsWith('example:')&&!id.startsWith('compare:'))return downloadAllInput('txt');
+  const name=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(name))throw Error('Invalid example filename');
+  const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase,txt=name.replace(/\.csv$/,'.txt'),url=new URL(txt,new URL(base,document.baseURI));
+  if(url.origin!==location.origin)throw Error('Source outside website');
+  const response=await fetch(url);
+  if(response.ok){const raw=await response.text();W.parse(raw);save(new Blob([raw],{type:'text/plain;charset=utf-8'}),txt);return;}
+  if(response.status!==404)throw Error('Example TXT HTTP '+response.status);
+  const csvURL=new URL(name,new URL(base,document.baseURI)),csv=await fetch(csvURL);if(!csv.ok)throw Error('Example CSV unavailable');
+  saveInput('txt',await csv.text(),name.replace(/\.csv$/,'')+'-converted');
+ }
 function updateAxisFromName(before){
  for(const [k,a] of Object.entries(before)){if(!a)continue;const candidate=dataset.columns.find(c=>c.label===a.label&&c.unit===a.unit);if(candidate)set(k,candidate.key);}
 }
@@ -373,7 +395,11 @@ file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>16000
 function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),stem+'.'+format);}
 button('copy-current-input',WL('Copy current input to editor','复制当前输入到编辑区','Kopioi syöte','Eingabe kopieren','入力をコピー','Copier les données'),local,copyInput);
 button('download-original-input',WL('Download original CSV','下载原始 CSV','Lataa alkuperäinen CSV','Original-CSV herunterladen','元のCSVを保存','Télécharger le CSV original'),local,async()=>{const id=values();if(id.startsWith('example:')||id.startsWith('compare:')){const name=id.split(':')[1];if(!/^[A-Za-z0-9_]+\.csv$/.test(name))throw Error('Invalid example filename');const base=root.querySelector('[data-nc-example-base]')?.dataset.ncExampleBase,url=new URL(name,new URL(base,document.baseURI));if(url.origin!==location.origin)throw Error('Source outside website');const response=await fetch(url);if(!response.ok)throw Error('Example data unavailable');save(new Blob([await response.text()],{type:'text/csv;charset=utf-8'}),name);}else{const s=inputSnapshot();saveInput('csv',s.text,'loaded-input-snapshot');}});
-button('apply-local',t(37),local,()=>applyDraft());
+button('copy-all-input',WL('Copy all source columns','复制全部源列','Kopioi kaikki lähdesarakkeet','Alle Quellspalten kopieren','全ソース列をコピー','Copier toutes les colonnes'),local,copyAllInput);
+ button('download-all-csv',WL('Download all source columns CSV','下载全部源列 CSV','Kaikki lähdesarakkeet CSV','Alle Quellspalten als CSV','全列 CSV','Toutes les colonnes CSV'),local,()=>downloadAllInput('csv'));
+ button('download-all-txt',WL('Download all source columns TXT','下载全部源列 TXT','Kaikki lähdesarakkeet TXT','Alle Quellspalten als TXT','全列 TXT','Toutes les colonnes TXT'),local,()=>downloadAllInput('txt'));
+ button('download-original-txt',WL('Download example TXT','下载示例 TXT','Lataa esimerkin TXT','Beispiel-TXT herunterladen','例のTXTを保存','Télécharger le TXT exemple'),local,downloadExampleTXT);
+ button('apply-local',t(37),local,()=>applyDraft());
 button('save-input-csv',WL('Save input CSV','保存输入 CSV','Tallenna CSV','CSV speichern','入力CSVを保存','Enregistrer CSV'),local,()=>saveInput('csv'));
 button('save-input-txt',WL('Save input TXT','保存输入 TXT','Tallenna TXT','TXT speichern','入力TXTを保存','Enregistrer TXT'),local,()=>saveInput('txt'));
 button('restore-draft',words('Undo unapplied edits','撤销未应用编辑'),local,()=>{if(draftOriginal)ta.value=draftOriginal;});
@@ -766,6 +792,7 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
  button('enlarge-plot',localized('Enlarge plot area'),quickActions,()=>{set('plotHeight',Math.min(1200,Math.max(740,Math.round(window.innerHeight*.84),cap('plotHeight',560,340,1200))));set('sideHeight',Math.min(1200,Math.max(600,cap('sideHeight',480,340,1200))));set('sideLayout','wide');scheduleRender();});
  quick.append(scientificNote,guidePanel);
  quickActions.append(mk('button',{type:'button',class:'zg-btn zg-btn-ghost','data-studio-action':'open-input-editor',text:words('Input data / edit / save','输入数据 / 编辑 / 保存')}));quickActions.lastElementChild.onclick=()=>openEditor();
+ button('quick-copy-all',words('Copy all source columns to editor','复制全部源列到编辑区'),quickActions,copyAllInput);
  button('open-mass-editor',words('New masses / AME comparison','新质量 / AME 比较'),quickActions,()=>{massEditor.parentElement.open=true;massEditor.parentElement.scrollIntoView({block:'nearest'});});
  button('save-portable-session',WL('Save portable session TXT','保存可移植会话 TXT','Tallenna siirrettävä istunto','Portierbare Sitzung speichern','再現用セッションを保存','Enregistrer la session portable'),quickActions,()=>saveSettings(true));
  const modeHint=mk('p',{class:'ns-mode-hint','data-studio-mode-hint':'','aria-live':'polite'});quick.append(modeHint);
