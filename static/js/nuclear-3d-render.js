@@ -57,7 +57,7 @@ const overlayColours={magic:'#d97706',isomer:'#8b5cf6',r:'#0d9488',rp:'#ea580c',
 // its points. Discrete classes have equal visual widths and right-inclusive
 // boundaries; their outer intervals remain open-ended, as in classIndex().
 function colourBarMeta(domain,title,integer,palette,dark,mapping=null){
- const map=mapping?.domain?{method:mapping.method,domain:mapping.domain.slice(),edges:(mapping.edges||[]).slice()}:null;
+ const map=mapping?.domain?{method:mapping.method,domain:mapping.domain.slice(),edges:(mapping.edges||[]).slice(),...(mapping.boundary?{boundary:mapping.boundary}:{}),...(mapping.colours?{colours:mapping.colours.slice()}: {})}:null;
  const d=map?.domain||domain;if(!d||d.length!==2||!d.every(finite)||d[0]>=d[1])return null;
  if(map&&map.method!=='continuous'&&map.edges.some((v,i)=>!finite(v)||i>0&&v<=map.edges[i-1]))throw Error('Invalid colour class boundaries');
  return {domain:d.slice(),title,integer:!!integer,palette,dark:!!dark,...(map?{mapping:map}:{})};
@@ -65,7 +65,7 @@ function colourBarMeta(domain,title,integer,palette,dark,mapping=null){
 function colourBarBands(meta,steps=48){
  const map=meta.mapping,discrete=map&&map.method!=='continuous',n=discrete?map.edges.length+1:steps;
  return Array.from({length:n},(_,i)=>({fraction:i/n,width:1/n,classIndex:discrete?i:null,
-   colour:discrete?C.color(n===1?.5:i/(n-1),[0,1],meta.palette):C.color(meta.domain[0]+(meta.domain[1]-meta.domain[0])*i/(n-1),meta.domain,meta.palette)}));
+   colour:discrete?C.classColour(map,i,meta.palette):C.color(meta.domain[0]+(meta.domain[1]-meta.domain[0])*i/(n-1),meta.domain,meta.palette)}));
 }
 // Select exact end values and readable interior graduations. Never alter the mapping.
 function colourBarTicks(meta,count=5){
@@ -95,7 +95,7 @@ function colourBarTable(meta){
  const map=meta.mapping,method=map?.method||'continuous';
  const headers=['quantity','palette','method','class_index','fraction','value','lower_bound','upper_bound','lower_inclusive','upper_inclusive','colour_hex'];
  let rows;
- if(map&&method!=='continuous')rows=colourBarBands(meta).map(b=>[meta.title,meta.palette,method,b.classIndex,null,null,b.classIndex===0?null:map.edges[b.classIndex-1],b.classIndex===map.edges.length?null:map.edges[b.classIndex],false,b.classIndex<map.edges.length,b.colour]);
+ if(map&&method!=='continuous')rows=colourBarBands(meta).map(b=>[meta.title,meta.palette,method,b.classIndex,null,null,b.classIndex===0?null:map.edges[b.classIndex-1],b.classIndex===map.edges.length?null:map.edges[b.classIndex],map.boundary==='lower'&&b.classIndex>0,map.boundary!=='lower'&&b.classIndex<map.edges.length,b.colour]);
  else rows=Array.from({length:257},(_,i)=>{const f=i/256,value=meta.domain[0]+(meta.domain[1]-meta.domain[0])*f;return [meta.title,meta.palette,method,null,f,value,null,null,null,null,C.color(value,meta.domain,meta.palette)];});
  return {headers,rows};
 }
@@ -133,16 +133,20 @@ function build(prep,opt={},width=960,height=560){
    occupied.push(bb);add('text',{x,y,text:label,align,size,fill,kind,bounds:bb,...extra});return true;
  };
  const line=(a,b,stroke=grid,sw=1,opacity=1)=>add('line',{a,b,stroke,sw,opacity}),poly=(points,fill,stroke,sw=1,opacity=1)=>add('poly',{points,fill,stroke,sw,opacity}),rect=(x,y,width,height,fill,stroke='none',sw=1,opacity=1)=>add('rect',{x,y,width,height,fill,stroke,sw,opacity}),circle=(x,y,radius,fill,stroke='none',sw=1,opacity=1)=>add('circle',{x,y,r:radius,fill,stroke,sw,opacity});
+ const symbols=[];if(opt.symbolLegend){const add=(key,condition,fallback)=>{if(condition&&opt[key]!==false)symbols.push(fallback);},raw=!mode.startsWith('heat-')&&mode!=='hist1d'&&mode!=='hist3d';
+ add('legendFlags',raw&&opt.points!==false,'Open marker: extrapolated axis');add('legendFlags',mode==='hist3d'&&opt.histMetric==='value','Amber edge: extrapolated height');add('legendErrors',raw&&opt.errorMode&&opt.errorMode!=='none','Error bars: available symmetric uncertainty');add('legendHighlights',!!opt.highlightNuclide,mode==='hist3d'?'Red edge: highlight':'Red ring: highlight');add('legendOverlays',!!opt.overlayKeys?.length&&opt.markersOn!==false,'Coloured outlines: enabled overlays');add('legendWalls',!!opt.wallPlanes?.length,'Walls: projected points or bin tops');if(opt.magicGuides||opt.magicPoints)add('legendOverlays',true,'Gold: magic-number guides or outlines');}
+ const symbolFont=Math.max(9,style.font-2),symbolLines=symbols.length?wrapText(symbols.join('  ·  '),w-24,symbolFont,6):[],symbolReserve=symbolLines.length?(symbolLines.length+1)*symbolFont*1.35+8:0;
+ const drawSymbolLegend=()=>{r.symbolLegend=symbols.slice();for(const [i,s] of symbolLines.entries())text(w/2,h-symbolReserve+symbolFont*(i+1)*1.35,s,'center',symbolFont,ink,'symbolLegend');};
  const axisCaption=i=>String(opt.axisCaptions?.[i]||'').trim().slice(0,100)||labels[i];
  const unitLabel=i=>C.columnCaption(axisCaption(i),units[i])+(scales[i]!=='linear'?' · '+scales[i]:'');
  const legend=(domain,title,integer=false,mapping=null)=>{
-  const meta=colourBarMeta(domain,title,integer,style.palette,opt.dark,mapping);if(!meta)return;r.colourDomain=meta.domain;r.colourLabel=title;r.colourBar=meta;if(opt.legend===false)return;clipped=false;
-  const cw=Math.min(480,w*.72),x=(w-cw)/2,y=h-style.font*2.0-10,sz=Math.max(9,style.font-1);
+  const meta=colourBarMeta(domain,title,integer,style.palette,opt.dark,mapping);if(!meta){drawSymbolLegend();return;}r.colourDomain=meta.domain;r.colourLabel=title;r.colourBar=meta;if(opt.legend===false){drawSymbolLegend();return;}clipped=false;
+  const cw=Math.min(480,w*.72),x=(w-cw)/2,y=h-symbolReserve-style.font*2.0-10,sz=Math.max(9,style.font-1);
   for(const b of colourBarBands(meta)){rect(x+b.fraction*cw,y,b.width*cw+.5,8,b.colour);Object.assign(shapes.at(-1),{kind:'colourSwatch',classIndex:b.classIndex});}
   const ts=colourBarTicks(meta,w<450?4:6),order=meta.mapping&&meta.mapping.method!=='continuous'||ts.length<3?ts:[ts[0],ts.at(-1),...ts.slice(1,-1)];
   for(const t of order){const a=x+t.fraction*cw;line([a,y+8],[a,y+12],ink,.6);text(a,y+13+sz,t.label,'center',sz,ink,'colourTick',{integer,raw:t.raw});}
-  const caption=title+(meta.mapping&&meta.mapping.method!=='continuous'?' · classes (upper bound included)':'');
-  const ls=wrapText(caption,w-18,sz,2);ls.forEach((s,i)=>text(w/2,y-7-(ls.length-1-i)*sz*1.58,s,'center',sz,ink,'colourTitle'));
+  const caption=title+(meta.mapping&&meta.mapping.method!=='continuous'?(meta.mapping.boundary==='lower'?' · classes (lower bound included)':' · classes (upper bound included)'):'');
+  const ls=wrapText(caption,w-18,sz,2);ls.forEach((s,i)=>text(w/2,y-7-(ls.length-1-i)*sz*1.58,s,'center',sz,ink,'colourTitle'));drawSymbolLegend();
  };
  rect(0,0,w,h,bg);
  // Raw 2D scatter/line error bars must fit, including at the first and last
@@ -180,7 +184,7 @@ function build(prep,opt={},width=960,height=560){
  }
  // No duplicated X/Y/Z legend above every plot; actual quantity names label the axes.
  const margin=safe(opt.margin,0,.18,.03),pad=Math.min(Math.min(w,h)*margin,Math.max(0,(h-top-style.font*7-70)/2));
- const legendReserve=opt.legend!==false?style.font*5.25+14:8;
+ const legendReserve=(opt.legend!==false?style.font*5.25+14:8)+symbolReserve;
  const frame={x:Math.max(8,pad),y:top+pad,w:Math.max(20,w-2*Math.max(8,pad)),h:Math.max(30,h-top-legendReserve-2*pad)};
  r.layout={frame,margin,headerBottom:top,legendReserve};
  const tick=(x,y,t,align,i,size=style.font-1)=>opt.tickLabels!==false&&text(x,y,t.label,align,size,ink,'axisTick',{axis:i,integer:i==='count'||!!discrete[i],raw:t.raw});
@@ -481,7 +485,7 @@ function standaloneColourBar(meta,vertical=false){
  if(!meta?.domain||meta.domain.length!==2||!meta.domain.every(finite)||meta.domain[0]>=meta.domain[1])throw Error('No defined colour scale for this plot');
  const {domain,title,integer,palette,dark}=meta,w=vertical?320:640,h=vertical?620:180,bg=dark?'#101827':'#ffffff',ink=dark?'#f1f5f9':'#202c3c',shapes=[],ticks=colourBarTicks(meta,5);
  const occupied=[];const rect=(x,y,width,height,fill)=>shapes.push({type:'rect',x,y,width,height,fill,stroke:'none'}),line=(a,b)=>shapes.push({type:'line',a,b,stroke:ink,sw:1}),text=(x,y,text,align='center',size=14)=>{const tw=textWidth(text,size);x=Math.max(8+(align==='left'?0:tw/2),Math.min(w-8-(align==='left'?tw:tw/2),x));const box={x0:x-(align==='left'?0:tw/2),x1:x+(align==='left'?tw:tw/2),y0:y-size*1.1,y1:y+size*.28};if(box.x0<0||box.x1>w||box.y0<0||box.y1>h||occupied.some(p=>p.x0<box.x1+3&&p.x1>box.x0-3&&p.y0<box.y1+2&&p.y1>box.y0-2))return;occupied.push(box);shapes.push({type:'text',x,y,text,align,size,fill:ink,bounds:box});};
- const caption=title+(meta.mapping&&meta.mapping.method!=='continuous'?' · classes (upper bound included)':'');
+ const caption=title+(meta.mapping&&meta.mapping.method!=='continuous'?(meta.mapping.boundary==='lower'?' · classes (lower bound included)':' · classes (upper bound included)'):'');
  rect(0,0,w,h,bg);wrapText(caption,w-32,15,3).forEach((s,i)=>text(w/2,24+i*20,s,'center',15));
  const x=vertical?70:55,y=vertical?100:98,length=vertical?460:530,thick=vertical?35:18;
  for(const b of colourBarBands(meta,128)){if(vertical)rect(x,y+length*(1-b.fraction-b.width),thick,length*b.width+.2,b.colour);else rect(x+b.fraction*length,y,length*b.width+.2,thick,b.colour);Object.assign(shapes.at(-1),{kind:'colourSwatch',classIndex:b.classIndex});}

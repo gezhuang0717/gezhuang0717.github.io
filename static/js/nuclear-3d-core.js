@@ -237,7 +237,20 @@ function bins1D(points,domain,n=32,axis=2,options={}){
 
 
 const palettes={viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],plasma:['#0d0887','#7e03a8','#cc4778','#f89540','#f0f921'],coolwarm:['#3b4cc0','#8db0fe','#dddddd','#f4987a','#b40426'],magma:['#000004','#51127c','#b73779','#fc8961','#fcfdbf'],accessible:['#0072b2','#56b4e9','#009e73','#e69f00','#d55e00']};
+function cssColourHex(value){
+ if(/^#[0-9a-f]{6}$/i.test(value))return value.toLowerCase();
+ const rgb=/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/.exec(value),hsl=/^hsl\(\s*([-+.\deE]+),\s*([-+.\deE]+)%,\s*([-+.\deE]+)%\s*\)$/.exec(value);
+ let a;if(rgb)a=rgb.slice(1).map(Number);else if(hsl){const h=((Number(hsl[1])%360+360)%360)/60,s=Number(hsl[2])/100,l=Number(hsl[3])/100,b=s*Math.min(l,1-l),f=k=>Math.round(255*(l-b*Math.max(-1,Math.min((k+h)%12-3,9-(k+h)%12,1))));a=[f(0),f(8),f(4)];}else throw Error('Unsupported chart colour');
+ if(a.some(x=>!Number.isFinite(x)||x<0||x>255))throw Error('Invalid chart colour');return '#'+a.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+}
+Object.assign(palettes,{'con-rainbow':['#6035ed','#ed3535'],'con-diverging':['#174ee3','#fafafa','#e31717'],'con-viridis':['#440154','#46327e','#365c8d','#277f8e','#1fa187','#4ac26d','#9fda3a','#fde725']});
 function color(v,domain,palette='viridis'){
+ if(finite(v)&&domain&&['con-rainbow','con-diverging'].includes(palette)){
+  const t=Math.max(0,Math.min(1,normalize(v,domain)));
+  if(palette==='con-rainbow')return cssColourHex('hsl('+((1-t)*270)+',85%,52%)');
+  const zero=(0-domain[0])/(domain[1]-domain[0]),a=t<zero?(zero>0?(zero-t)/zero:0):(zero<1?(t-zero)/(1-zero):0);
+  return cssColourHex('hsl('+(t<zero?220:0)+',80%,'+(96-50*Math.min(1,a))+'%)');
+ }
  if(!finite(v)||!domain)return '#9ca3af';const p=Object.hasOwn(palettes,palette)?palettes[palette]:palettes.viridis;const t=Math.max(0,Math.min(1,normalize(v,domain))),n=t*(p.length-1),i=Math.min(p.length-2,Math.floor(n)),f=n-i;
  const a=p[i].slice(1).match(/../g).map(x=>parseInt(x,16)),b=p[i+1].slice(1).match(/../g).map(x=>parseInt(x,16));
  return '#'+a.map((x,j)=>Math.round(x+f*(b[j]-x)).toString(16).padStart(2,'0')).join('');
@@ -368,8 +381,8 @@ function filterRecords(rows,opt={}){
  }
  return {rows:out,excluded:counts,total:rows.length};
 }
-function classIndex(value,edges){
- if(!finite(value))return null;let i=0;while(i<edges.length&&value>edges[i])i++;return i;
+function classIndex(value,edges,boundary='upper'){
+ if(!finite(value))return null;let i=0;while(i<edges.length&&(boundary==='lower'?value>=edges[i]:value>edges[i]))i++;return i;
 }
 function colourMapping(values,options={},fallbackDomain=null){
  const data=values.filter(finite),method=options.method||'continuous';
@@ -395,22 +408,24 @@ function colourMapping(values,options={},fallbackDomain=null){
    const sorted=data.filter(x=>x>=domain[0]&&x<=domain[1]).sort((a,b)=>a-b);
    for(let i=1;i<count&&sorted.length;i++){const p=(sorted.length-1)*i/count,k=Math.floor(p),f=p-k,v=sorted[k]*(1-f)+sorted[Math.min(k+1,sorted.length-1)]*f;if(finite(v)&&v>domain[0]&&v<domain[1]&&(!edges.length||v>edges.at(-1)))edges.push(v);}
  }
+ const boundary=options.boundary==='lower'?'lower':'upper',colours=options.colours||null;
+ if(colours&&(!Array.isArray(colours)||method!=='manual'||colours.length!==edges.length+1||colours.some(x=>!/^#[0-9a-f]{6}$/i.test(x))))throw Error('Class colours must match the manual boundaries');
  const counts=method==='continuous'?[]:Array(edges.length+1).fill(0);
- if(counts.length)for(const v of data)counts[classIndex(v,edges)]++;
- return {method,domain,edges,counts,missing:values.length-data.length};
+ if(counts.length)for(const v of data)counts[classIndex(v,edges,boundary)]++;
+ return {method,domain,edges,counts,missing:values.length-data.length,...(boundary==='lower'?{boundary}:{}),...(colours?{colours:colours.slice()}: {})};
 }
 function mappedColor(v,map,palette='viridis'){
  if(!finite(v)||!map?.domain)return '#9ca3af';
  if(map.method==='continuous')return color(v,map.domain,palette);
- const i=classIndex(v,map.edges),n=map.edges.length+1;
- return color(n===1?.5:i/(n-1),[0,1],palette);
+ return classColour(map,classIndex(v,map.edges,map.boundary),palette);
 }
+function classColour(map,i,palette='viridis'){const n=map.edges.length+1;return map.colours?.[i]||color(n===1?.5:i/(n-1),[0,1],palette);}
 // Class selection is explicit. The class definition is frozen before exclusion.
 function applyClassGate(prep,map,selection='all'){
  if(selection==='all')return prep;
  if(map.method==='continuous')throw Error('Enable discrete colour classes before selecting a class');
  if(selection!=='missing'&&(!/^\d+$/.test(String(selection))||Number(selection)>map.edges.length))throw Error('Selected colour class is unavailable');
- const points=prep.points.filter(p=>selection==='missing'?!finite(p.colour):classIndex(p.colour,map.edges)===Number(selection));
+ const points=prep.points.filter(p=>selection==='missing'?!finite(p.colour):classIndex(p.colour,map.edges,map.boundary)===Number(selection));
  return {...prep,points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),colourDomain:map.domain,excluded:{...prep.excluded,colourClass:prep.points.length-points.length}};
 }
 
@@ -465,7 +480,7 @@ function projectToPlane(v,domains,plane,offset=0){
 // Allow only explicitly public dataset IDs in a popup. Private rows stay in their original tab.
 function publicStudioSource(id){return typeof id==='string'&&(/^(ame|states)$/.test(id)||/^model:[A-Za-z0-9_-]{1,48}$/.test(id)||/^(example|compare):[A-Za-z0-9_]+\.csv$/.test(id));}
 function sanitizePopupSettings(settings){
- const out=Object.create(null),safeKey=/^(?:source|edition|[xyz](?:scale|min|max)?|colour|sizecol|weight|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:(?:xy|xz|yz)\.)?(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|wall-mark-(?:xy|xz|yz)|bar-(?:xy|xz|yz)|side-mode-(?:xy|xz|yz)|side-(?:xy|xz|yz)|mark-(?:3d|walls|xy|xz|yz)|binMode|margin|titleVisible|heatOverlay|histMetric|histBase|sideMode|sideBasis|sideLegend|wallOffset|wallOpacity|wallPoints|histTiles|histMarkers|equalNuclear|barOrientation|exportView|plotHeight|sideHeight|sideLayout|zAspect|barWidth|barEdges|columnOpacity|autoMarker|overlayScale|overlayOpacity|magicGuides|highlightNuclide|class(?:Method|Count|Edges|Min|Max|Selection)|colourStatistic|magicPointStyle|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax|composite|compositeLayout|compositeMain|composite-(?:xy|xz|yz)|layer-(?:dx|dy|scale|opacity|bg)-(?:main|xy|xz|yz)|label-[xy]-(?:main|xy|xz|yz)|wallIndependent|wallLabels|wall-(?:offset|opacity)-(?:xy|xz|yz)|side-(?:marker|size|opacity)-(?:xy|xz|yz)|labels-(?:xy|xz|yz)|autoLabelDensity|magicN|magicZ|referenceNZ|deltaGuide|deltaNZ|chainGuide|chainNumber|tickLabels|magicGuideLabels|magicPoints|nuclideLabels|labelNames|labelValues|labelUncertainty|labelBudget|highlightLabel|dragLayers|dragTarget|exportScreenLayout|sharedLegend|mainGeometry|layer-(?:width|height|order|font)-(?:main|xy|xz|yz)|wall-(?:size|line|shape|outline|front|label|label-x|label-y)-(?:xy|xz|yz))$/;
+ const out=Object.create(null),safeKey=/^(?:source|edition|[xyz](?:scale|min|max)?|colour|sizecol|weight|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:(?:xy|xz|yz)\.)?(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|wall-mark-(?:xy|xz|yz)|bar-(?:xy|xz|yz)|side-mode-(?:xy|xz|yz)|side-(?:xy|xz|yz)|mark-(?:3d|walls|xy|xz|yz)|binMode|margin|titleVisible|heatOverlay|histMetric|histBase|sideMode|sideBasis|sideLegend|wallOffset|wallOpacity|wallPoints|histTiles|histMarkers|equalNuclear|barOrientation|exportView|plotHeight|sideHeight|sideLayout|zAspect|barWidth|barEdges|columnOpacity|autoMarker|overlayScale|overlayOpacity|magicGuides|highlightNuclide|class(?:Method|Count|Edges|Min|Max|Selection|Boundary|Colours)|colourStatistic|magicPointStyle|symbolLegend|legend(?:Flags|Errors|Highlights|Overlays|Walls)|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax|composite|compositeLayout|compositeMain|composite-(?:xy|xz|yz)|layer-(?:dx|dy|scale|opacity|bg)-(?:main|xy|xz|yz)|label-[xy]-(?:main|xy|xz|yz)|wallIndependent|wallLabels|wall-(?:offset|opacity)-(?:xy|xz|yz)|side-(?:marker|size|opacity)-(?:xy|xz|yz)|labels-(?:xy|xz|yz)|autoLabelDensity|magicN|magicZ|referenceNZ|deltaGuide|deltaNZ|chainGuide|chainNumber|tickLabels|magicGuideLabels|magicPoints|nuclideLabels|labelNames|labelValues|labelUncertainty|labelBudget|highlightLabel|dragLayers|dragTarget|exportScreenLayout|sharedLegend|mainGeometry|layer-(?:width|height|order|font)-(?:main|xy|xz|yz)|wall-(?:size|line|shape|outline|front|label|label-x|label-y)-(?:xy|xz|yz))$/;
  for(const [k,v] of Object.entries(settings||{}))if(safeKey.test(k)&&v!=null&&['string','number','boolean'].includes(typeof v)&&String(v).length<=256)out[k]=String(v);
  const privateSource=!publicStudioSource(out.source);
  if(privateSource){for(const k of Object.keys(out))if(!['edition','notation','showSigma','mode','plane','palette','marker','font','size','opacity','line','width','ratio','dark'].includes(k)&&!k.startsWith('wall-')&&!k.startsWith('side-'))delete out[k];out.source='ame';}
@@ -479,5 +494,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });

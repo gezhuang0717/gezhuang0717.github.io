@@ -2724,6 +2724,14 @@
     const state=pin===r&&group?.find(s=>s.id===selectedState);
     return {nuclide:name,state:state?.source_state_index??0,style:mode==="mine"?null:{on:classOn,count:classN,method:classMethod,edges:classText,scheme:classScheme,range:manualRange?{...manualRange}:null,empty:emptyColour}};
   };
+  // Scalar colour definitions are independent of the selected nuclide.
+  root.zgStudioChartColour=()=>{
+    const m=MODES[mode];if(!m?.v||m.f||m.rng||['mine','hl','dme'].includes(mode))return null;
+    const key=mode==='precb'?'dme':mode,col=root.zgNuclearStudio?.columns('ame').find(c=>c.key===key),C=window.ZGNuclear3DCore;
+    if(!col||!C)return null;refreshClassState();const bd=bounds(m),edges=classState?.edges?.slice()||[];
+    const colours=edges.length?classState.centres.map((v,i)=>C.cssColourHex(m.precision?precisionClassColour(m,v,i):colourOfValue(m,v))):null;
+    return {key,unit:col.unit,quantity:m.label,lo:bd.lo,hi:bd.hi,edges,colours,boundary:officialPrecision()?'lower':'upper',palette:m.div?'con-diverging':classOn&&classScheme==='viridis'?'con-viridis':'con-rainbow'};
+  };
   root.zgWorkspaceStep=(dz,dn)=>{
     if(!chartReady||!Number.isInteger(dz)||!Number.isInteger(dn)||Math.abs(dz)+Math.abs(dn)!==1)return false;
     const r=pin||chain;if(!r)return false;const next=M.get(key(r[0]+dz,r[1]+dn));if(!next||!gateAllows(next[0],next[1]))return false;
