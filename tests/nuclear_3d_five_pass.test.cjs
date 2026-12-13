@@ -195,3 +195,63 @@ test('Follow-up 4: narrow numeric colour bar keeps both exact range endpoints',(
   for(const x of labels)assert.ok(x.bounds.x0>=0&&x.bounds.x1<=w);finiteScene(s);
  }
 });
+
+
+test('Screenshot follow-up 1: actual uncertainty strokes above axis strokes, exact endpoints',()=>{
+ const d=C.importTable('X,Y,Z,Z_sigma\n1,1,2,20\n2,2,4,0.1'),p=C.prepare(d.rows,{keys:['c0','c1','c2']}),before=JSON.stringify(p);
+ for(const az of [-90,-30,0,45,90]){
+  const s=R.build(p,{mode:'scatter',plane:'3d',labels:['X','Y','Z'],errorMode:'z',camera:{az,el:22,zoom:1}},850,620),err=s.shapes.filter(x=>x.kind==='uncertaintyInterval');
+  assert.equal(err.length,2);assert.equal(s.errorBars,2);assert.ok(err.some(x=>x.lowerRaw===-18&&x.upperRaw===22));
+  assert.equal(s.shapes.filter(x=>x.kind==='uncertaintyCap').length,4);
+  const a=s.shapes.findLastIndex(x=>x.kind==='exteriorAxisLine');
+  assert.ok(a>=0&&s.shapes.findIndex(x=>x.kind==='uncertaintyOutline')>a);
+  assert.ok(s.shapes.findLastIndex(x=>x.kind==='uncertaintyInterval')<s.shapes.findIndex(x=>x.type==='circle'&&x.rowId));
+  finiteScene(s);
+ }assert.equal(JSON.stringify(p),before);
+});
+test('Screenshot follow-up 2: axial view does not fabricate a visible uncertainty length',()=>{
+ const d=C.importTable('X,Y,Z,Z_sigma\n1,1,2,20\n2,2,4,0.1'),p=C.prepare(d.rows,{keys:['c0','c1','c2']});
+ const s=R.build(p,{mode:'scatter',plane:'3d',labels:['X','Y','Z'],errorMode:'z',camera:{az:25,el:90,zoom:1}},850,620);
+ assert.equal(s.errorBars,2);assert.equal(s.foreshortenedErrors,2);
+ assert.equal(s.shapes.filter(x=>x.kind==='uncertaintyInterval').length,0);
+ assert.equal(s.shapes.filter(x=>x.kind==='uncertaintyForeshortened').length,2);
+ assert.ok(s.note.includes('foreshortened'));finiteScene(s);
+});
+test('Screenshot follow-up 3: printed colour limits and class boundaries match numerical values',()=>{
+ const d=C.importTable('X,Y,Colour\n1,2,-123456789\n2,3,100000000\n3,4,123456789'),p=C.prepareXY(d.rows,{xKey:'c0',quantity:'c1',colourKey:'c2'});
+ for(const w of [320,390,850,1440]){
+  const s=R.buildChain(p,{colourBar:true,colourLabel:'Colour'},w,460),labels=s.shapes.filter(x=>x.kind==='colourTick');
+  for(const endpoint of s.colourBar.domain)assert.ok(labels.some(x=>x.raw===endpoint&&x.text===String(endpoint)));
+  const bar=R.standaloneColourBar(s.colourBar,true);
+  for(const endpoint of s.colourBar.domain)assert.ok(bar.ticks.some(x=>x.raw===endpoint&&x.label===String(endpoint)));
+  const table=R.colourBarTable(s.colourBar);assert.equal(table.rows.length,257);finiteScene(s);
+ }
+ const q=C.prepare(d.rows,{keys:['c0','c1','c2']}),map=C.colourMapping([-123456789,123456789],{method:'manual',edges:[-12345678.912345,12345678.912345]});
+ const s=R.build(q,{colourMap:map}),bar=R.standaloneColourBar(s.colourBar);
+ assert.deepEqual(bar.ticks.map(t=>t.label),map.edges.map(String));finiteScene(s);
+});
+test('Screenshot follow-up 4: independent chain axis text has no collisions',()=>{
+ const d=C.importTable('X,Y\n10000000.1,10000000.1\n10000010.1,10000010.1\n10000020.1,10000020.1'),p=C.prepareXY(d.rows,{xKey:'c0',quantity:'c1'});
+ for(const w of [320,390,850,1440]){
+  const s=R.buildChain(p,{font:20},w,460),no=R.buildChain(p,{font:20,tickLabels:false},w,460);
+  for(const axis of ['x','y']){
+   const labels=s.shapes.filter(x=>x.kind==='axisTick'&&x.axis===axis);
+   assert.ok(labels.length>0);
+   for(const a of labels){assert.ok(a.bounds.x0>=2&&a.bounds.x1<=w-2);for(const b of labels)if(a!==b)assert.ok(a.bounds.x1<=b.bounds.x0||a.bounds.x0>=b.bounds.x1||a.bounds.y1<=b.bounds.y0||a.bounds.y0>=b.bounds.y1);}
+  }
+  assert.equal(no.shapes.filter(x=>x.kind==='axisTick').length,0);assert.deepEqual(no.domains,s.domains);finiteScene(s);
+ }
+});
+test('Screenshot follow-up 5: automatic mobile stacks preserve native font width and manual positions',()=>{
+ const d=C.importTable('N,Z,A,nuclide,state,value,sigma\n50,28,78,78Ni,g,2600,33\n48,28,76,76Ni,g,1000,20\n52,30,82,82Zn,g,1200,10\n54,32,86,86Ge,g,1100,12'),p=C.prepare(d.rows,{keys:['c0','c1','c5']}),before=JSON.stringify(p);
+ const o={mode:'hist3d',plane:'3d',histMetric:'value',labels:['N','Z','Energy'],units:['','','keV'],integerAxes:[true,true,false],binMode:'unit',equalNuclear:true,magicGuides:true,highlightNuclide:'78Ni',symbolLegend:true};
+ const main={prep:p,opt:o},views=['nz','na','za'].map((pair,i)=>({id:['xy','xz','yz'][i],prep:C.nuclearPlane(p,pair),opt:{...o,mode:'heat-value',plane:'xy',labels:[...C.nuclearPairs[pair],'Energy'],autoLabelDensity:true,nuclideLabels:true,labelValues:true}}));
+ for(const w of [320,390]){
+  const s=R.compose(main,views,w,560,{sharedLegend:true,positions:{main:{widthFactor:1,heightFactor:1,scale:1,dx:0,dy:0}}}),f=s.layout.composite.frames;
+  assert.equal(f.length,4);assert.ok(f.every(x=>x.scale>.99&&x.w>=w-16.01&&x.rendered===4));assert.ok(f.every(x=>x.y+x.h<=s.height));
+  assert.ok(f.every((x,i)=>i===0||x.y>=f[i-1].y+f[i-1].h+7.99));assert.deepEqual(s.bins,R.build(p,o,w,560).bins);
+  const manual=R.compose(main,views,w,560,{positions:{main:{scale:.75}}});
+  assert.ok(manual.layout.composite.frames[0].scale<.9);
+  finiteScene(s);
+ }assert.equal(JSON.stringify(p),before);
+});
