@@ -990,7 +990,7 @@ with sync_playwright() as pw:
             loc("filterStencil").select_option("d5n");ready(page,1,source="local")
             assert table.get_attribute("data-total-rows")=="4"
             loc("filterStencil").select_option("");ready(page,4,source="local")
-            loc("sigmaEnabled").check();loc("sigmaKey").select_option(axis_key("sigmaKey","value"))
+            loc("sigmaEnabled").check();loc("sigmaKey").select_option(axis_key("sigmaKey","value [keV]"))
             loc("sigmaMax").fill("2");loc("sigmaMax").press("Tab");ready(page,2,source="local")
             loc("sigmaEnabled").uncheck();ready(page,4,source="local")
             source_xlsx=receipt(page,action("full-table-xlsx"))
