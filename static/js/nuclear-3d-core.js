@@ -90,7 +90,11 @@ function importTable(text,source='Local table'){
   const coord=k=>idx[k]===undefined?null:number(r[idx[k]]),Z=coord('z'),N=coord('n'),A=coord('a')??(Z!==null&&N!==null?Z+N:null);
   return {id:idx.measurement_id===undefined?'row-'+(i+1):r[idx.measurement_id]||'row-'+(i+1),label:r[idx.nuclide]||r[idx.label]||r[idx.record_id]||'row '+(i+1),Z,N,A,state:idx.state===undefined?'':r[idx.state],source:r[idx.source]||source,reference:r[idx.doi]||r[idx.publication_dois]||r[idx.reference]||'',publication_status:r[idx.evidence]==='provisional_compilation'?'provisional_compilation':r[idx.evidence]==='published_table'?'published_table':'',assignment_status:r[idx.assignment_status]||'',catalogueState:idx.source_state_index!==undefined&&r[idx.source_state_index]!==''&&Z!==null&&N!==null?`${Z}-${N}-${r[idx.source_state_index]}`:null,sourceLine:r[idx.source_line]||'',spinParity:r[idx.spin_parity]||'',sourceKind:r[idx.source_kind]||'',annotation:r[idx.annotation]||'',referenceEdition:r[idx.reference_edition]||'',scenarioId:r[idx.scenario_id]||'',evaluatedValueRaw:r[idx.evaluated_value]||'',evaluatedSigmaRaw:r[idx.evaluated_value_sigma]||'',scenarioShift:r[idx.scenario_shift]||'',values};
  });
- return {columns:cols.map(({key,label,unit})=>({key,label,unit})),rows,source};
+ // A one-observable table may explicitly declare its pairing identity.
+ // Never infer that a mixed quantity table or arbitrary value column is d5n.
+ const qi=idx.quantity,quantity=qi===undefined?'':String(t.rows[0]?.[qi]||'').trim().toLowerCase();
+ const pairingQuantity=/^d[35][np]$/.test(quantity)&&t.rows.every(r=>String(r[qi]||'').trim().toLowerCase()===quantity)?quantity:'';
+ return {columns:cols.map(({key,label,unit})=>({key,label,unit})),rows,source,...(pairingQuantity?{pairingQuantity}:{})};
 }
 
 function transform(v,mode='linear',threshold=1){if(!finite(v))return null;if(mode==='log')return v>0?Math.log10(v):null;if(mode==='symlog')return Math.sign(v)*Math.log10(1+Math.abs(v)/threshold);return v;}
