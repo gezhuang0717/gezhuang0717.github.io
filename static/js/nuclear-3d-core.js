@@ -10,7 +10,9 @@ function field(row,key){return row?.values?.[key]??null;}
 
 function readTable(text){
  const raw=String(text).replace(/^\uFEFF/,'');if(raw.length>16000000)throw Error('Table exceeds 16 MB');
- const first=raw.split(/\r?\n/,1)[0],sep=first.includes('\t')?'\t':',';
+ const first=raw.split(/\r?\n/,1)[0];let quote=false;const counts={'\t':0,',':0,';':0};
+ for(let i=0;i<first.length;i++){const c=first[i];if(c==='"'){if(quote&&first[i+1]==='"'){i++;continue;}quote=!quote;}else if(!quote&&Object.hasOwn(counts,c))counts[c]++;}
+ const sep=counts['\t']?'\t':counts[',']?',':counts[';']?';':',';
  let rows=[],row=[],cell='',quoted=false;
  const push=()=>{row.push(cell);cell='';};
  const line=()=>{push();if(row.some(s=>s.trim()!==''))rows.push(row);row=[];if(rows.length>50001)throw Error('More than 50,000 rows');};

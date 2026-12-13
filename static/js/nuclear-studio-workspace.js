@@ -184,5 +184,42 @@ function tablePage(t,flags,{query='',usedOnly=false,page=0,pageSize=25}={}){
  return {indices:matches.slice(index*size,(index+1)*size),total:t.rows.length,matched:matches.length,page:index,pages,size};
 }
 
-return Object.freeze({sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+
+// Local-only file import. No file leaves the browser.
+function decodeInputText(input){
+ const b=input instanceof Uint8Array?input:new Uint8Array(input);if(b.length>16000000)throw Error('Table exceeds 16 MB');
+ const encoding=b[0]===255&&b[1]===254?'utf-16le':b[0]===254&&b[1]===255?'utf-16be':'utf-8';
+ return new TextDecoder(encoding,{fatal:true}).decode(b);
+}
+function inputDraft(raw,name='Local table'){
+ const t=validate(raw),d=C.importTable(raw,name);return {raw,header:t.header,rows:d.rows,columns:d.columns,count:t.rows.length};
+}
+const inputExamples=Object.freeze({
+ xy:{title:'General X–Y with independent uncertainties (synthetic)',mode:'chain1d',text:'label,X [us],X [us]_sigma,Y [eV],Y [eV]_sigma,comment\nA,1.250,.02,10,.5,synthetic\nB,2.500,.03,20,1,synthetic\nC,3.750,,30,0,unknown X uncertainty\n'},
+ nuclear:{title:'Nuclear N/Z/value and flags (synthetic)',mode:'studio3d',text:'Z,N,A,nuclide,state,measurement_id,value,sigma,unit,weight,source_kind\n28,50,78,78Ni,g,a,2.500#,0.2,keV,1,Synthetic demonstration\n28,51,79,79Ni,g,b,3.500,,keV,2,Synthetic demonstration\n29,50,79,79Cu,g,c,4,0.3,keV,1,Synthetic demonstration\n29,51,80,80Cu,g,d,,,keV,0,Synthetic demonstration\n'},
+ weighted:{title:'Weighted bins, zero and missing weights (synthetic)',mode:'studio3d',text:'X,Y,value,sigma,weight,comment\n1,1,10,1,1,synthetic\n1,1,30,2,3,synthetic\n2,2,100,3,0,invalid weight\n2,2,200,4,,missing weight\n'},
+ columns:{title:'Independent XYZ and colour (synthetic)',mode:'studio3d',text:'label,X,Y,Z [keV],Z [keV]_sigma,Colour [fm],Colour [fm]_sigma,weight\nA,1,2,-2,.1,10,.2,1\nB,2,3,0,0,20#,.4,2\nC,3,4,5,.3,,,3\n'}
+});
+// Keep chart-accepted source fields and all states. The explicitly adapted
+// chart observable is a separate column; do not identify it with other fields.
+function chartInputDataset(parsed,typed,all){
+ if(!parsed?.rows?.length||!typed||!all?.rows?.length)return null;
+ const h=[...parsed.columns],find=k=>h.find(x=>x.toLowerCase()===k),ensure=k=>find(k)||(h.push(k),k);
+ const Z=ensure('z'),N=ensure('n'),A=ensure('a'),state=ensure('state'),id=ensure('measurement_id'),label=ensure('nuclide'),src=ensure('source'),ref=ensure('reference');
+ let name=typed.label||'My Data (chart input)',caption='Chart applied '+(typed.label||typed.valueColumn||'value'),unit=typed.inputUnit||'',applied=caption+(unit?' ['+unit+']':'');let j=2;
+ while(h.includes(applied)||h.includes(applied+'_sigma')){applied=caption+' '+j+++(unit?' ['+unit+']':'');}
+ h.push(applied,applied+'_sigma');
+ const key=r=>JSON.stringify([r.Z,r.N,r.state||'',r.measurementId||'']),lookup=new Map(all.rows.map(r=>[key(r),r]));
+ const rows=parsed.rows.map((r,i)=>{
+  const raw={...r.raw};raw[Z]=r.Z;raw[N]=r.N;raw[A]=r.Z+r.N;raw[state]=r.state||'';raw[id]=r.measurementId||'chart-row-'+(i+1);raw[label]=raw[label]||'Z='+r.Z+' N='+r.N;raw[src]=raw[src]||name;raw[ref]=raw[ref]||typed.reference||'';
+  const t=lookup.get(key(r));if(t){const q=C.measurement(r.raw?.[typed.valueColumn]);raw[applied]=q&&q.v===t.inputValue?String(q.rawV).replace(/#$/,'')+(t.estimated?'#':''):mark(t.inputValue,t.estimated);const sig=typed.sigmaColumn?C.measurement(r.raw?.[typed.sigmaColumn]):null;raw[applied+'_sigma']=sig&&sig.v===t.inputSigma?String(sig.rawV).replace(/#$/,'')+(t.sigmaEstimated?'#':''):mark(t.inputSigma,t.sigmaEstimated);}
+  return raw;
+ });
+ const inputRaw=table(h,rows,'\t'),d=C.importTable(inputRaw,name),preferredObservable=d.columns.find(c=>c.label===applied)?.key;
+ const legacyAxisMap={};for(const k of ['Z','N','A'])legacyAxisMap[k]=d.columns.find(c=>c.label.toLowerCase()===k.toLowerCase())?.key;
+ for(const [i,k] of parsed.valueColumns.entries())legacyAxisMap['mine:'+i]=d.columns.find(c=>c.label===k)?.key;
+ return {...d,inputRaw,preferredObservable,legacyAxisMap,edition:'local',availability:'chart-applied input',precision:'source',note:'Accepted chart input records, all states and original columns; chart-adapted observable separately identified. No mass adoption.'};
+}
+
+return Object.freeze({decodeInputText,inputDraft,inputExamples,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });
