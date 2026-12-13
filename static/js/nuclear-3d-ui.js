@@ -821,7 +821,7 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
 
 // Independent 1D workspace. Existing 3D controls remain mounted and retain values.
 const chainColourDefaults={chainColourPalette:'viridis',chainColourMethod:'continuous',chainColourCount:9,chainColourEdges:'',chainColourMin:'',chainColourMax:'',chainColourBoundary:'upper',chainColourBar:true};
-const chainDefaults={...chainColourDefaults,chainType:'isotope',chainFixedZ:50,chainFixedN:50,chainFixedA:100,chainCoordinate:'N',chainState:'all',chainScale:'linear',chainXScale:'linear',chainXYConnect:false,chainMeasured:false,chainConnect:true,chainGaps:false,chainErrors:true,chainPoints:true,chainLegend:true,chainNames:false,chainValues:false,chainSigma:true,chainXMin:'',chainXMax:'',chainYMin:'',chainYMax:'',chainHighlight:'',chainPalette:'accessible',chainFont:12,chainSize:4,chainLine:1.2,chainDark:false,chainGrid:true,chainTicks:true,chainTitleVisible:true};
+const chainDefaults={...chainColourDefaults,chainType:'isotope',chainFixedZ:50,chainFixedN:50,chainFixedA:100,chainCoordinate:'N',chainState:'all',chainScale:'linear',chainXScale:'linear',chainXYConnect:false,chainMeasured:false,chainConnect:true,chainGaps:false,chainErrors:true,chainPoints:true,chainLegend:true,chainNames:false,chainValues:false,chainSigma:true,chainXMin:'',chainXMax:'',chainXYXMin:'',chainXYXMax:'',chainYMin:'',chainYMax:'',chainHighlight:'',chainPalette:'accessible',chainFont:12,chainSize:4,chainLine:1.2,chainDark:false,chainGrid:true,chainTicks:true,chainTitleVisible:true};
 const chainKeys=['workspaceMode',...Object.keys(chainDefaults),'chainQuantity','chainColour','chainXColumn'];
 let chainData=null,chainScene=null,chainPickIndex=-1,hiddenChainSeries=new Set();
 const disabled3D=new Map();
@@ -880,7 +880,7 @@ check('chainMeasured',CL.measured,false,chainSetup);
 const chainHint=mk('p',{class:'zg-small',text:CL.hint});chainPanel.append(chainHint);
 const chainAppearance=mk('details',{class:'ns-controls'});chainAppearance.append(mk('summary',{text:localized('Appearance and markers')}));const ca=mk('div',{class:'ns-grid'});chainAppearance.append(ca);chainPanel.append(chainAppearance);
 for(const [k,l,val] of [['chainXYConnect',CL.xyConnect,false],['chainConnect',words('Connect points','连接数据点'),true],['chainGaps',CL.gaps,false],['chainErrors',words('Error bars','误差棒'),true],['chainPoints',words('Show points','显示数据点'),true],['chainLegend',words('Show scientific legend','显示科研图例'),true],['chainNames',words('Show nuclide names','显示核素名'),false],['chainValues',words('Show numerical values','显示数值'),false],['chainSigma',words('Show label uncertainty','显示标签误差'),true],['chainDark',words('Dark plot','深色图形'),false],['chainGrid',words('Grid','网格'),true],['chainTicks',words('Show axis tick labels','显示坐标刻度'),true],['chainTitleVisible',words('Show title','显示标题'),true]])check(k,l,val,ca);
-for(const [k,l] of [['chainXMin','X min'],['chainXMax','X max'],['chainYMin','Y min'],['chainYMax','Y max']])textField(ca,k,l,'',32);
+for(const [k,l] of [['chainXMin',words('Chain coordinate min','核素链坐标下限')],['chainXMax',words('Chain coordinate max','核素链坐标上限')],['chainXYXMin',words('X observable min','X 物理量下限')],['chainXYXMax',words('X observable max','X 物理量上限')],['chainYMin','Y min'],['chainYMax','Y max']])textField(ca,k,l,'',32);
 textField(ca,'chainHighlight',words('Highlight nuclide','高亮核素'),' ',100);set('chainHighlight','');
 select('chainPalette',words('Colour palette','颜色方案'),Object.keys(C.palettes).map(k=>[k,k]),'accessible',ca);
 num('chainFont',words('Font size','字体大小'),12,9,24,1,ca);num('chainSize',words('Marker size','标记大小'),4,1,14,.2,ca);num('chainLine',words('Line width','线宽'),1.2,.3,5,.1,ca);
@@ -901,8 +901,8 @@ chainSeriesDetails.append(mk('summary',{text:CL.series}));button('chain-show-all
 const chainInspect=mk('div',{class:'ns-detail','data-studio-chain-detail':''}),chainRecord=select('chainRecord',CL.record,[['','—']],'',chainInspect),chainDetail=mk('p',{'aria-live':'polite'});chainInspect.append(chainDetail);chainPanel.append(chainInspect);
 function syncChainType(){
  const type=v('chainType'),generic=type==='xy',axes=C.chainAxes[type]||C.chainAxes.isotope,prior=v('chainCoordinate');if(!generic)opts(control.chainCoordinate,axes.map(k=>[k,k]),axes.includes(prior)?prior:axes[0]);
- for(const k of ['chainCoordinate','chainConnect','chainGaps'])control[k].disabled=generic;
- for(const k of ['chainXColumn','chainXScale','chainXYConnect'])control[k].disabled=!generic;
+ for(const k of ['chainCoordinate','chainConnect','chainGaps','chainXMin','chainXMax'])control[k].disabled=generic;
+ for(const k of ['chainXColumn','chainXScale','chainXYConnect','chainXYXMin','chainXYXMax'])control[k].disabled=!generic;
  chainHint.textContent=generic?CL.xyHint:CL.hint;
  for(const [k,t] of [['chainFixedZ','isotope'],['chainFixedN','isotone'],['chainFixedA','isobar']])control[k].disabled=type!==t;
  for(const k of Object.keys(chainColourDefaults))control[k].disabled=!v('chainColour');
@@ -923,7 +923,7 @@ function syncWorkspaceUI(){
 function chainOptions(){
  const type=v('chainType'),q=col(v('chainQuantity')),c=col(v('chainColour')),x=col(v('chainXColumn'));
  const colourConfig={method:v('chainColourMethod'),count:v('chainColourCount'),edges:v('chainColourEdges'),lo:v('chainColourMin'),hi:v('chainColourMax'),boundary:v('chainColourBoundary')};
- return {type,fixed:type==='isotope'?v('chainFixedZ'):type==='isotone'?v('chainFixedN'):v('chainFixedA'),coordinate:v('chainCoordinate'),xKey:v('chainXColumn'),xScale:v('chainXScale'),xLabel:displayColumn(x),xUnit:x.unit||'',xInteger:C.integerColumn(x.key,x.label),connectXY:on('chainXYConnect'),quantity:v('chainQuantity'),colourKey:v('chainColour'),numericPalette:v('chainColourPalette'),colourConfig,colourLabel:v('chainColour')?label(v('chainColour')):'',colourUnit:c.unit||'',colourBar:on('chainColourBar'),scale:v('chainScale'),state:v('chainState'),measured:on('chainMeasured'),connectGaps:on('chainGaps')&&on('chainConnect'),xMin:v('chainXMin'),xMax:v('chainXMax'),yMin:v('chainYMin'),yMax:v('chainYMax'),quantityLabel:displayColumn(q),unit:q.unit||'',connect:type==='xy'?on('chainXYConnect'):on('chainConnect'),errors:on('chainErrors'),points:on('chainPoints'),legend:on('chainLegend'),labelNames:on('chainNames'),labelValues:on('chainValues'),labelSigma:on('chainSigma')&&root.dataset.uncertaintyVisible!=='false',notation:root.dataset.uncertaintyNotation||'plusminus',highlight:v('chainHighlight'),palette:v('chainPalette'),font:cap('chainFont',12,9,24),size:cap('chainSize',4,1,14),line:cap('chainLine',1.2,.3,5),dark:on('chainDark'),grid:on('chainGrid'),tickLabels:on('chainTicks'),titleVisible:on('chainTitleVisible'),hiddenSeries:[...hiddenChainSeries],emptyText:type==='xy'?CL.xyNone:CL.none,flagLegend:CL.flag,duplicateLegend:CL.duplicate};
+ return {type,fixed:type==='isotope'?v('chainFixedZ'):type==='isotone'?v('chainFixedN'):v('chainFixedA'),coordinate:v('chainCoordinate'),xKey:v('chainXColumn'),xScale:v('chainXScale'),xLabel:displayColumn(x),xUnit:x.unit||'',xInteger:C.integerColumn(x.key,x.label),connectXY:on('chainXYConnect'),quantity:v('chainQuantity'),colourKey:v('chainColour'),numericPalette:v('chainColourPalette'),colourConfig,colourLabel:v('chainColour')?label(v('chainColour')):'',colourUnit:c.unit||'',colourBar:on('chainColourBar'),scale:v('chainScale'),state:v('chainState'),measured:on('chainMeasured'),connectGaps:on('chainGaps')&&on('chainConnect'),xMin:v(type==='xy'?'chainXYXMin':'chainXMin'),xMax:v(type==='xy'?'chainXYXMax':'chainXMax'),yMin:v('chainYMin'),yMax:v('chainYMax'),quantityLabel:displayColumn(q),unit:q.unit||'',connect:type==='xy'?on('chainXYConnect'):on('chainConnect'),errors:on('chainErrors'),points:on('chainPoints'),legend:on('chainLegend'),labelNames:on('chainNames'),labelValues:on('chainValues'),labelSigma:on('chainSigma')&&root.dataset.uncertaintyVisible!=='false',notation:root.dataset.uncertaintyNotation||'plusminus',highlight:v('chainHighlight'),palette:v('chainPalette'),font:cap('chainFont',12,9,24),size:cap('chainSize',4,1,14),line:cap('chainLine',1.2,.3,5),dark:on('chainDark'),grid:on('chainGrid'),tickLabels:on('chainTicks'),titleVisible:on('chainTitleVisible'),hiddenSeries:[...hiddenChainSeries],emptyText:type==='xy'?CL.xyNone:CL.none,flagLegend:CL.flag,duplicateLegend:CL.duplicate};
 }
 function chainInspectRecord(i){
  chainPickIndex=Number.isInteger(i)&&i>=0&&i<(chainData?.points.length||0)?i:-1;set('chainRecord',chainPickIndex<0?'':String(chainPickIndex));
@@ -962,8 +962,8 @@ function exportChain(format){
 }
 control.workspaceMode.onchange=()=>{syncWorkspaceUI();chainPickIndex=-1;requestRefresh();};
 control.chainType.onchange=()=>{syncChainType();chainPickIndex=-1;scheduleRender();};
-control.chainQuantity.onchange=()=>{chainPickIndex=-1;requestRefresh();};
- control.chainXColumn.onchange=()=>{set('chainXMin','');set('chainXMax','');set('chainXScale','linear');chainPickIndex=-1;requestRefresh();};
+control.chainQuantity.onchange=()=>{if(v('chainType')==='xy'){set('chainYMin','');set('chainYMax','');set('chainScale','linear');}chainPickIndex=-1;requestRefresh();};
+ control.chainXColumn.onchange=()=>{set('chainXYXMin','');set('chainXYXMax','');set('chainXScale','linear');chainPickIndex=-1;requestRefresh();};
  control.chainColour.onchange=()=>{for(const [k,x] of Object.entries(chainColourDefaults))set(k,x);syncChainType();chainPickIndex=-1;requestRefresh();};
 for(const k of Object.keys(chainDefaults).filter(k=>k!=='chainType'))control[k].onchange=()=>{syncChainType();chainPickIndex=-1;scheduleRender();};
 
@@ -1065,7 +1065,7 @@ function populateColumns(columns,resetAxes=false,priorChainColumn=null,priorChai
  opts(control.chainQuantity,choices,chainKey);
  const compatibleX=priorChainX?columns.find(c=>c.label===priorChainX.label&&(c.unit||'')===(priorChainX.unit||''))?.key:null;
  opts(control.chainXColumn,choices,!resetAxes&&has(previous.chainXColumn)?previous.chainXColumn:compatibleX||defX);
- if(resetAxes&&priorChainX&&!compatibleX){set('chainXMin','');set('chainXMax','');set('chainXScale','linear');}
+ if(resetAxes&&priorChainX&&!compatibleX){set('chainXYXMin','');set('chainXYXMax','');set('chainXScale','linear');}
  const compatibleColour=priorChainColour?columns.find(c=>c.label===priorChainColour.label&&(c.unit||'')===(priorChainColour.unit||''))?.key:null;
  opts(control.chainColour,[['',chainSeriesLabel],...choices],!resetAxes&&has(previous.chainColour)?previous.chainColour:compatibleColour||'');
  if(resetAxes&&priorChainColour&&!compatibleColour)for(const [k,x] of Object.entries(chainColourDefaults))set(k,x);

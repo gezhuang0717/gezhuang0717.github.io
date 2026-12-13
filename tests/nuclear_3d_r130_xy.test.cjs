@@ -31,3 +31,13 @@ test('public settings retain two-axis choices but private popup removes local co
  const b=C.sanitizePopupSettings({source:'local',chainXColumn:'private',chainQuantity:'private2'});assert.equal(b.settings.chainXColumn,undefined);assert.equal(b.settings.chainQuantity,undefined);
  assert.throws(()=>C.validateFigureFormat('chain1d',{chainXColumn:'c2'}));assert.throws(()=>C.validateFigureFormat('chain1d',{chainXScale:'log'}));
 });
+
+test('general X gates are independent of nuclear coordinate gates and shared safely',()=>{
+ const pub=C.sanitizePopupSettings({source:'ame',workspaceMode:'chain1d',chainType:'xy',chainXYXMin:'1.25',chainXYXMax:'3.5',chainXMin:'40'});
+ assert.equal(pub.settings.chainXYXMin,'1.25');assert.equal(pub.settings.chainXYXMax,'3.5');assert.equal(pub.settings.chainXMin,'40');
+ const local=C.sanitizePopupSettings({source:'local',chainXYXMin:'1.25'});assert.equal(local.settings.chainXYXMin,undefined);
+ const ui=require('node:fs').readFileSync('static/js/nuclear-3d-ui.js','utf8');
+ assert.ok(ui.includes("xMin:v(type==='xy'?'chainXYXMin':'chainXMin')"));
+ assert.ok(ui.includes("xMax:v(type==='xy'?'chainXYXMax':'chainXMax')"));
+ assert.ok(ui.includes("control.chainXColumn.onchange=()=>{set('chainXYXMin','');set('chainXYXMax','')"));
+});
