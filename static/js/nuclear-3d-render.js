@@ -660,7 +660,7 @@ function svg(scene){
   }).join('');
  };
  const body=scene.composition?'<rect width="'+scene.width+'" height="'+scene.height+'" fill="'+esc(scene.bg)+'"/>'+scene.composition.layers.map((l,i)=>'<svg data-studio-layer="'+l.id+'" x="'+n(l.x)+'" y="'+n(l.y)+'" width="'+n(l.w)+'" height="'+n(l.h)+'" viewBox="0 0 '+l.scene.width+' '+l.scene.height+'" preserveAspectRatio="xMidYMid meet" overflow="hidden">'+content(l.scene,'studio-data-frame-'+i,l.opacity,l.background)+'</svg>').join(''):content(scene,'studio-data-frame');
- return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'" viewBox="0 0 '+scene.width+' '+scene.height+'" preserveAspectRatio="xMidYMid meet"><title>Nuclear Data 3D Studio</title>'+body+'</svg>';
+ return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'" viewBox="0 0 '+scene.width+' '+scene.height+'" preserveAspectRatio="xMidYMid meet"><title>'+ (scene.mode==='chain1d'?'Nuclear Data 1D Chain':'Nuclear Data 3D Studio') +'</title>'+body+'</svg>';
 }
 return Object.freeze({buildChain,build,compose,compositeLayout,layerAt,hitTest,canvas,svg,standaloneColourBar,colourBarTable,planeAxes,textWidth,wrapText,fittedProjection,equalNuclearAxes,equalDisplayDomains,equalAspectFrame});
 });

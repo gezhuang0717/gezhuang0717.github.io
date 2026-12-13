@@ -739,7 +739,7 @@ shortcutBar.append(keyboard,keyHelp);
 shortcutBar.append(mk('small',{class:'zg-small',text:words('Touch: drag to rotate, use arrows/zoom buttons, or double tap a plot for the letter-input field. r fit · x/y/z projections · v 3D · e errors · m markers.','触屏：拖动旋转，或使用箭头及缩放按钮；双击图形打开字母输入。r 复位；x/y/z 投影；v 三维；e 误差棒；m 标记。')}));
 const plotHost=mk('div',{class:'ns-panels','data-studio-panels':''});content.append(plotHost);
 const detail=mk('div',{class:'ns-detail','data-studio-detail':'','aria-live':'polite'});content.append(detail);
-const detailBar=mk('div',{class:'ns-bar'});content.append(detailBar);
+const detailBar=mk('div',{class:'ns-bar','data-studio-detail-bar':''});content.append(detailBar);
 const openCard=button('open-card',t(35),detailBar,()=>{if(selected&&api.select(selected.row))root.querySelector('.nc-card')?.scrollIntoView({block:'start'});});openCard.disabled=true;
 const exportBar=section(t(40),true);
 select('exportView',words('Export figure view','导出图形视图'),[['main','Main plot'],['xy','XY / N–Z view'],['xz','XZ / N–A view'],['yz','YZ / Z–A view']],'main',exportBar);
@@ -880,7 +880,7 @@ function syncChainType(){
  control.chainGaps.disabled=!on('chainConnect');control.chainSigma.disabled=!on('chainValues')||root.dataset.uncertaintyVisible==='false';
 }
 function syncWorkspaceUI(){
- const active=chainActive();host.dataset.studioWorkspace=active?'chain1d':'studio3d';chainPanel.hidden=!active;plotHost.hidden=active;detail.hidden=active;detailBar.hidden=active;
+ const active=chainActive();syncFormatOptions();host.dataset.studioWorkspace=active?'chain1d':'studio3d';chainPanel.hidden=!active;plotHost.hidden=active;detail.hidden=active;detailBar.hidden=active;
  if(active){
   const keep=new Set([...chainKeys,'source','notation','showSigma','massQuantity','massCohort','comparisonView']);
   const candidates=[...settingsKeys.filter(k=>!keep.has(k)).map(k=>control[k]),control.scientificExample,control.examplePreset];
@@ -917,10 +917,11 @@ function renderChain(){
  }catch(e){chainData=null;chainScene=null;chainCanvas.getContext('2d')?.clearRect(0,0,chainCanvas.width,chainCanvas.height);chainStatus.textContent=String(e?.message||e);host.dataset.studioPoints='0';host.dataset.studioRendered='0';state('error',chainStatus.textContent);}
 }
 function exportChain(format){
+ if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;renderChain();}
  if(!chainActive()||!chainData||loading||dirty)throw Error('No prepared 1D data');
  const o=chainOptions(),table=C.chainExportRows(chainData,o.quantityLabel,o.unit,hiddenChainSeries);
- if(format==='csv'||format==='txt'){save(new Blob([C.delimited(table.headers,table.rows,format==='csv'?',':'\t')],{type:'text/plain;charset=utf-8'}),'chain-1d.'+format);return;}
- if(format==='xlsx'){save(new Blob([C.xlsx(table)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'chain-1d.xlsx');return;}
+ if(format==='csv'||format==='txt'){save(new Blob([C.chainDelimited(table,format==='csv'?',':'\t')],{type:'text/plain;charset=utf-8'}),'chain-1d.'+format);return;}
+ if(format==='xlsx'){save(new Blob([C.xlsx([table.headers,...table.rows])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'chain-1d.xlsx');return;}
  const scene=R.buildChain(chainData,o,960,560);
  if(format==='svg'){save(new Blob([R.svg(scene)],{type:'image/svg+xml;charset=utf-8'}),'chain-1d.svg');return;}
  const cv=document.createElement('canvas'),scale=Math.min(3,16384/scene.height,Math.sqrt(64000000/(scene.width*scene.height)));cv.width=Math.round(scene.width*scale);cv.height=Math.round(scene.height*scale);R.canvas(scene,cv.getContext('2d'),scale);
@@ -931,6 +932,58 @@ control.workspaceMode.onchange=()=>{syncWorkspaceUI();chainPickIndex=-1;requestR
 control.chainType.onchange=()=>{syncChainType();chainPickIndex=-1;scheduleRender();};
 control.chainQuantity.onchange=()=>{chainPickIndex=-1;requestRefresh();};
 for(const k of Object.keys(chainDefaults).filter(k=>k!=='chainType'))control[k].onchange=()=>{syncChainType();chainPickIndex=-1;scheduleRender();};
+
+ // Format-only templates, independently applicable to any current dataset.
+ const FT={
+ title:WL('Reusable figure format — keep current data','可复用图形格式（保留当前数据）','Uudelleenkäytettävä kuvaformaatti','Wiederverwendbares Abbildungsformat','再利用可能な図の形式','Format de figure réutilisable'),
+ recipe:WL('Layout / style recipe','布局 / 样式配方','Asettelu / tyyli','Layout / Stil','配置・スタイル','Disposition / style'),
+ apply:WL('Apply format only','仅应用格式','Käytä vain formaattia','Nur Format anwenden','形式のみ適用','Appliquer le format uniquement'),
+ save:WL('Save figure format TXT','保存图形格式 TXT','Tallenna kuvaformaatti TXT','Abbildungsformat als TXT speichern','図形式 TXT を保存','Enregistrer le format TXT'),
+ load:WL('Load figure format TXT','载入图形格式 TXT','Lataa kuvaformaatti TXT','Abbildungsformat TXT laden','図形式 TXT を読み込む','Charger le format TXT'),
+ hint:WL('Changes appearance and explicit plot layout only. Source, numeric columns, units, data filters, uncertainty convention, colour mapping boundaries and chain selection stay unchanged. Full scientific examples still load their original source separately.','仅改变外观与明确的绘图布局。来源、数值列、单位、数据筛选、误差约定、色标边界和核素链选择不变。完整科学示例仍可单独载入原始来源。','Muuttaa vain ulkoasua ja kuvaajatyyppiä; lähde, sarakkeet ja rajaukset säilyvät.','Ändert nur Darstellung und Layout; Quelle, Spalten und Filter bleiben erhalten.','外観・配置のみ変更。データ、列、単位、選択条件は保持。','Modifie uniquement la présentation ; source, colonnes, unités et filtres sont conservés.'),
+ applied:WL('Format applied; current scientific input retained.','格式已应用；当前科学输入已保留。','Formaatti käytetty; tiedot säilytetty.','Format angewandt; Daten erhalten.','形式を適用。データを保持。','Format appliqué ; données conservées.')
+ };
+ const formatBox=mk('details',{class:'ns-inline-help','data-studio-figure-format':''}),formatGrid=mk('div',{class:'ns-grid'});
+ formatBox.append(mk('summary',{text:FT.title}),mk('p',{class:'zg-small',text:FT.hint}),formatGrid);quick.append(formatBox);
+ select('formatRecipe',FT.recipe,[['','—']],'',formatGrid);
+ const formatStatus=mk('p',{class:'zg-small',role:'status','data-studio-format-status':''});formatBox.append(formatStatus);
+ function formatWorkspace(){return chainActive()?'chain1d':'studio3d';}
+ function syncFormatOptions(){
+  const entries=[['','—'],...(chainActive()?[]:[['scatter','3D scatter'],['columns','3D columns (current height statistic)'],['heat','2D single-record cell map'],['projection','2D XZ scatter'],['surface','Observed-grid surface'],['composite','3D + three projections']]),['paper','Publication'],['presentation','Presentation']];
+  const previous=v('formatRecipe');opts(control.formatRecipe,entries.map(([k,l])=>[k,localized(l)]),entries.some(x=>x[0]===previous)?previous:'');
+ }
+ function applyFigureFormat(format){
+  if(format.workspace!==formatWorkspace())throw Error('Choose the matching 1D or 3D / 2D workspace before applying this format');
+  const q=C.validateFigureFormat(format.workspace,format.settings);
+  // Validate all option values against the actual controls before changing any.
+  for(const [k,x] of Object.entries(q.settings)){const el=control[k];if(!el)throw Error('Format control unavailable: '+k);if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(x)))throw Error('Format option unavailable: '+k);}
+  for(const [k,x] of Object.entries(q.settings))set(k,x);
+  if(!chainActive()){if(v('mode')==='hist3d')set('plane','3d');if(v('mode').startsWith('heat-')&&v('plane')==='3d')set('plane','xy');}
+  formatStatus.textContent=FT.applied;scheduleRender();
+ }
+ button('apply-format-recipe',FT.apply,formatGrid,()=>{if(v('formatRecipe'))applyFigureFormat(C.figureRecipe(v('formatRecipe'),formatWorkspace()));});
+ button('save-figure-format',FT.save,formatGrid,()=>{
+  const workspace=formatWorkspace(),settings={};
+  for(const k of Object.keys(C.figureFormatFields[workspace]))if(control[k])settings[k]=control[k].type==='checkbox'?on(k):v(k);
+  // A field with a site-specific value outside the public format contract
+  // is omitted, never silently replaced by another scientific setting.
+  const safe={};for(const [k,x] of Object.entries(settings)){try{Object.assign(safe,C.validateFigureFormat(workspace,{[k]:x}).settings);}catch(e){console.warn('Format field omitted:',k);}}
+  save(new Blob([C.figureFormatText(workspace,safe)],{type:'text/tab-separated-values;charset=utf-8'}),'figure-format-'+workspace+'.txt');
+ });
+ const formatFile=mk('input',{type:'file',accept:'.txt,.tsv','data-studio':'format-file','aria-label':FT.load});formatGrid.append(formatFile);
+ button('load-figure-format',FT.load,formatGrid,()=>formatFile.click());
+ formatFile.onchange=async()=>{try{const f=formatFile.files?.[0];if(!f)return;if(f.size>65536)throw Error('Figure format exceeds 64 KiB');applyFigureFormat(C.readFigureFormat(await f.text()));}catch(e){actionError(e);}finally{formatFile.value='';}};
+ // Reuse a selected visual example without fetching or replacing its dataset.
+ button('apply-example-format',WL('Apply selected example layout only','仅应用所选示例的布局','Käytä vain esimerkin asettelua','Nur Beispiellayout anwenden','例の配置のみ適用','Appliquer seulement la disposition'),formatGrid,()=>{
+  if(chainActive())throw Error('Example layouts belong to the 3D / 2D workspace');
+  const ex=examples.find(x=>x[0]===v('examplePreset'));if(!ex)return;
+  const p={mode:ex[3],plane:ex[3].startsWith('heat-')?'xy':'3d',palette:ex[5],zAspect:.70,barWidth:.86,composite:false};
+  if(['e2markers','e2cells'].includes(ex[0]))Object.assign(p,{plane:'xy',sideBasis:'nuclear',sideMode:ex[3],'side-xy':true,'side-xz':true,'side-yz':true});
+  if(['e2composite','e2shared'].includes(ex[0]))Object.assign(p,{composite:true,compositeMain:true,compositeLayout:'arranged',sideBasis:'nuclear',sideMode:'scatter',sharedLegend:ex[0]==='e2shared','composite-xy':true,'composite-xz':true,'composite-yz':true});
+  if(['e2walls','e2frontwalls'].includes(ex[0]))Object.assign(p,{plane:'3d',wallIndependent:true,wallLabels:true,'wall-xy':true,'wall-xz':true,'wall-yz':true});
+  applyFigureFormat(C.validateFigureFormat('studio3d',p));
+ });
+
 let chainLastWidth=0;new ResizeObserver(entries=>{const w=Math.round(entries[0].contentRect.width);if(w!==chainLastWidth){chainLastWidth=w;if(chainActive()&&w>0&&ready&&!loading)scheduleRender();}}).observe(chainPanel);
 
  const hover=mk('div',{class:'ns-hover-inspect','data-studio-hover':'','aria-hidden':'true'});hover.hidden=true;content.append(hover);
@@ -952,7 +1005,7 @@ function cols(){return dataset?.columns||[];}
 function col(k){return cols().find(c=>c.key===k)||{key:k,label:k,unit:''};}
 function displayColumn(c){const raw=c.label,name=c.unit&&raw.endsWith(' ['+c.unit+']')?raw.slice(0,-c.unit.length-3):c.unit&&raw.endsWith(' ('+c.unit+')')?raw.slice(0,-c.unit.length-3):raw,q=dataset?.observableLabel||'Observable',edition=dataset?.rows?.find(r=>r.referenceEdition)?.referenceEdition||'AME';return name==='value'&&dataset?.observableLabel?q:name==='ame_value'?edition+' · '+q:name==='ame_value_sigma'?'σ('+edition+' · '+q+')':name==='original_value'?words('Saved original','保存的原值')+' · '+q:name==='delta'?words('New − reference','新值 − 基准')+' · '+q:name==='stencil_shift'?words('Same-stencil shift','相同质量组合差值')+' · '+q:name==='baseline_value'?words('Original input','原输入')+' · '+q:name==='sigma'&&dataset?.observableLabel?'σ('+q+')':C.columnParts(name,c.unit).name;}
 function label(k){const c=col(k);return C.columnCaption(displayColumn(c),c.unit,true);}
-function populateColumns(columns,resetAxes=false){
+function populateColumns(columns,resetAxes=false,priorChainColumn=null){
  const choices=columns.map(c=>[c.key,C.columnCaption(displayColumn(c),c.unit,true)]);
  if(!choices.length)throw Error('No columns available');
  const previous=Object.fromEntries(axisKeys.map(k=>[k,v(k)]));
@@ -961,7 +1014,10 @@ function populateColumns(columns,resetAxes=false){
  const defX=has('N')?'N':named('N')||columns[0].key,defY=has('Z')?'Z':named('Z')||columns[Math.min(1,columns.length-1)].key;
  const defZ=has('delta')?'delta':has('me')?'me':has('ex')?'ex':has('value')?'value':named('value')||columns.find(c=>/^value \[/.test(c.label))?.key||columns.find(c=>!C.integerColumn(c.key,c.label)&&c.key!==defX&&c.key!==defY)?.key||columns[Math.min(2,columns.length-1)].key;
  for(const [k,d] of [['x',defX],['y',defY],['z',defZ]])opts(control[k],choices,!resetAxes&&has(previous[k])?previous[k]:d);
- opts(control.chainQuantity,choices,!resetAxes&&has(previous.chainQuantity)?previous.chainQuantity:defZ);
+ const compatible=priorChainColumn?columns.find(c=>c.label===priorChainColumn.label&&(c.unit||'')===(priorChainColumn.unit||''))?.key:null;
+ const chainKey=!resetAxes&&has(previous.chainQuantity)?previous.chainQuantity:compatible||defZ;
+ opts(control.chainQuantity,choices,chainKey);
+ if(resetAxes&&priorChainColumn&&!compatible){set('chainYMin','');set('chainYMax','');set('chainScale','linear');}
  opts(control.colour,[['',localized('Same as panel Z')],...choices],!resetAxes&&has(previous.colour)?previous.colour:'');
  opts(control.sizecol,[['',localized('Fixed size')],...choices],!resetAxes&&has(previous.sizecol)?previous.sizecol:'');
  opts(control.weight,[['',localized('Unit weight')],...choices],!resetAxes&&has(previous.weight)?previous.weight:'');
@@ -1041,13 +1097,13 @@ async function loadComparison(id){
 }
 
 async function changeSource(resetAxes=true){
- const token=++seq,id=values();loading=true;host.dataset.studioPhase='source';state('loading',sourceLabel());selected=null;selectedBin=null;prepared=[];scenes=[];plotHost.replaceChildren();
+ const priorChainColumn=dataset?.columns?.find(c=>c.key===v('chainQuantity'));const token=++seq,id=values();loading=true;host.dataset.studioPhase='source';state('loading',sourceLabel());selected=null;selectedBin=null;prepared=[];scenes=[];plotHost.replaceChildren();
  try{
   if(id==='local'){if(!localData)throw Error('Apply a local table first');dataset=localData;}
   else if(id.startsWith('example:')||id.startsWith('compare:')){const d=await (id.startsWith('compare:')?loadComparison(id):loadExample(id));if(token!==seq)return;dataset=d;}
   else dataset={columns:api.columns(id),rows:[],source:id};
   if(token!==seq)return;
-  dataset={...dataset,selectionId:id};if(resetAxes)for(const q of layerIds)for(const a of ['x','y','z'])set('axis-caption-'+q+'-'+a,'');populateColumns(dataset.columns,resetAxes);loading=false;await refresh();
+  dataset={...dataset,selectionId:id};if(resetAxes)for(const q of layerIds)for(const a of ['x','y','z'])set('axis-caption-'+q+'-'+a,'');populateColumns(dataset.columns,resetAxes,priorChainColumn);loading=false;await refresh();
  }catch(e){if(token===seq)fail(e);}
 }
 async function refresh(){
@@ -1362,9 +1418,9 @@ async function init(){
  }catch(e){ready=false;fail(e);}
 }
 
-host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!prepared.length&&!loading)changeSource(false);else scheduleRender();}});
+host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r12.8-chain-workspace';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();host.dataset.studioVersion='20261213-r12.8-reusable-formats';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}

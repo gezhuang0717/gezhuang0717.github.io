@@ -523,6 +523,65 @@ function enabledPlanes(list){return ['xy','xz','yz'].filter(k=>Array.isArray(lis
 function projectToPlane(v,domains,plane,offset=0){
  const normal={xy:2,xz:1,yz:0}[plane];if(normal===undefined)return null;const p=v.slice();p[normal]=wallPosition(domains,plane,offset);return p;
 }
+// Reusable figure styles are deliberately separate from data/session settings.
+// No source, column selection, physical gate, units, colour thresholds, row
+// identities, custom captions or measurement values may enter this schema.
+const figureModes=['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-value','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','heat-sum','hist1d'];
+const figureFormatFields=Object.freeze({
+ studio3d:Object.freeze({
+  mode:figureModes,plane:['3d','xy','xz','yz'],palette:'palette',marker:['circle','square','triangle','diamond'],
+  font:[9,24],size:[1,14],opacity:[.1,1],line:[.3,5],width:[600,6000],ratio:[.8,3],plotHeight:[340,1200],sideHeight:[340,1200],margin:[0,.18],zAspect:[.35,2.5],barWidth:[.2,1],columnOpacity:[.15,1],
+  template:['custom','single','double','nature-single','nature-double','presentation','poster'],histBase:['xy','xz','yz'],sideBasis:['axes','nuclear'],sideMode:figureModes,sideLayout:['wide','compact'],compositeLayout:['arranged','free'],
+  ...Object.fromEntries(['points','grid','axes','legend','tickLabels','titleVisible','dark','autoMarker','nuclideLabels','labelNames','labelValues','labelUncertainty','symbolLegend','legendFlags','legendErrors','legendHighlights','legendOverlays','legendWalls','legendMissing','legendQuantity','barEdges','histTiles','equalNuclear','sideLegend','composite','compositeMain','sharedLegend','mainGeometry','wallLabels','wallIndependent','wallPoints'].map(k=>[k,'bool'])),
+  ...Object.fromEntries(['xy','xz','yz'].flatMap(q=>[['side-'+q,'bool'],['wall-'+q,'bool'],['bar-'+q,'bool'],['labels-'+q,'bool'],['composite-'+q,'bool'],['side-mode-'+q,['inherit',...figureModes]],['side-marker-'+q,['inherit','circle','square','triangle','diamond']],['side-size-'+q,[.4,2.5]],['side-opacity-'+q,[.1,1]],['wall-offset-'+q,[0,.25]],['wall-opacity-'+q,[.05,1]],['wall-shape-'+q,['circle','square','triangle','diamond']],['wall-outline-'+q,'bool'],['wall-front-'+q,'bool'],['wall-label-'+q,'bool']])),
+  ...Object.fromEntries(['main','xy','xz','yz'].flatMap(q=>[['layer-dx-'+q,[-100,100]],['layer-dy-'+q,[-100,100]],['layer-scale-'+q,[.25,2.5]],['layer-width-'+q,[.5,2]],['layer-height-'+q,[.5,2]],['layer-opacity-'+q,[.05,1]],['layer-bg-'+q,[0,1]],['layer-order-'+q,[0,20]],['layer-font-'+q,[.75,2]],['layer-line-'+q,[.3,3]]]))
+ }),
+ chain1d:Object.freeze({chainPalette:'palette',chainFont:[9,24],chainSize:[1,14],chainLine:[.3,5],...Object.fromEntries(['chainPoints','chainLegend','chainNames','chainValues','chainSigma','chainDark','chainGrid','chainTicks','chainTitleVisible'].map(k=>[k,'bool']))})
+});
+function validateFigureFormat(workspace,settings,{strict=true}={}){
+ const fields=Object.hasOwn(figureFormatFields,workspace)?figureFormatFields[workspace]:null;
+ if(!fields||!settings||typeof settings!=='object'||Array.isArray(settings))throw Error('Invalid figure format');
+ const out=Object.create(null);
+ for(const [k,v] of Object.entries(settings)){
+  if(!Object.hasOwn(fields,k)){if(strict)throw Error('Not a figure-format field: '+k);continue;}
+  const rule=fields[k];
+  if(rule==='bool'){if(v===true||v==='true')out[k]=true;else if(v===false||v==='false')out[k]=false;else throw Error('Invalid figure-format switch: '+k);}
+  else if(rule==='palette'){if(typeof v!=='string'||!Object.hasOwn(palettes,v))throw Error('Unknown figure palette');out[k]=v;}
+  else if(typeof rule[0]==='number'){const x=number(v);if(x===null||x<rule[0]||x>rule[1])throw Error('Invalid figure-format range: '+k);out[k]=x;}
+  else{if(typeof v!=='string'||!rule.includes(v))throw Error('Invalid figure-format option: '+k);out[k]=v;}
+ }
+ return {schema:'nuclear-studio-format-v1',workspace,settings:out};
+}
+function figureFormatText(workspace,settings){const f=validateFigureFormat(workspace,settings);return delimited(['key','value'],[['schema',f.schema],['workspace',workspace],...Object.entries(f.settings)],'\t');}
+function readFigureFormat(text){
+ if(String(text).length>65536)throw Error('Figure format exceeds 64 KiB');
+ const t=readTable(text);if(t.header.join(',')!=='key,value')throw Error('Invalid figure-format columns');
+ const m=new Map(t.rows);if(m.size!==t.rows.length||m.get('schema')!=='nuclear-studio-format-v1')throw Error('Invalid figure-format schema');
+ const workspace=m.get('workspace');m.delete('schema');m.delete('workspace');
+ return validateFigureFormat(workspace,Object.fromEntries(m));
+}
+function figureRecipe(id,workspace){
+ const paper={palette:'accessible',font:14,size:4,line:1.4,dark:false,titleVisible:false,legend:true,tickLabels:true,template:'nature-single',width:2103,ratio:1.35};
+ const presets=workspace==='chain1d'?{paper:{chainPalette:'accessible',chainFont:14,chainSize:4,chainLine:1.4,chainDark:false,chainTitleVisible:false,chainLegend:true,chainTicks:true},presentation:{chainPalette:'accessible',chainFont:18,chainSize:5,chainLine:1.8,chainDark:false,chainTitleVisible:true,chainLegend:true,chainTicks:true}}:{
+  scatter:{mode:'scatter',plane:'3d',palette:'viridis',marker:'circle',size:3.8,points:true,legend:true,composite:false},
+  columns:{mode:'hist3d',plane:'3d',palette:'coolwarm',barWidth:.84,columnOpacity:.95,barEdges:true,legend:true,composite:false},
+  heat:{mode:'heat-value',plane:'xy',palette:'viridis',legend:true,composite:false},
+  projection:{mode:'scatter',plane:'xz',palette:'accessible',marker:'circle',points:true,legend:true,composite:false},
+  surface:{mode:'surface',plane:'3d',palette:'viridis',points:true,legend:true,composite:false},
+  composite:{mode:'scatter',plane:'3d',composite:true,compositeMain:true,compositeLayout:'arranged',sideBasis:'axes',sideMode:'scatter',sharedLegend:true,'composite-xy':true,'composite-xz':true,'composite-yz':true},
+  paper,presentation:{template:'presentation',width:2560,ratio:16/9,font:18,size:5,line:1.8,dark:false,titleVisible:true,legend:true}
+ };
+ if(!Object.hasOwn(presets,id))throw Error('Unknown figure recipe');
+ return validateFigureFormat(workspace,presets[id]);
+}
+// Preserve exact numeric raw tokens, including negative values and # flags,
+// while protecting spreadsheet formula-like free text in all exported cells.
+function chainDelimited(table,sep=','){
+ const raw=new Set(['value_raw','sigma_raw']),safeToken=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?#?$/;
+ const enc=(v,i)=>{if(v===null||v===undefined)return '';let s=String(v);if(typeof v==='string'&&/^[\t\r\n ]*[=+\-@]/.test(s)&&!(raw.has(table.headers[i])&&safeToken.test(s)))s="'"+s;return /["\r\n,\t]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+ return [table.headers,...table.rows].map(r=>r.map(enc).join(sep)).join('\r\n')+'\r\n';
+}
+
 // Allow only explicitly public dataset IDs in a popup. Private rows stay in their original tab.
 function publicStudioSource(id){return typeof id==='string'&&(/^(ame|states)$/.test(id)||/^model:[A-Za-z0-9_-]{1,48}$/.test(id)||/^(example|compare):[A-Za-z0-9_]+\.csv$/.test(id));}
 function sanitizePopupSettings(settings){
@@ -540,5 +599,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({chainAxes,chainState,prepareChain,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
