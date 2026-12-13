@@ -772,7 +772,7 @@ function referenceAxisMapping(primary,reference,keys,aliases={},explicit=''){
   const name=columnParts(p.label,p.unit).name,gen=norm(name)==='value';
   let matches;
   if(gen){
-   if(declared.length>1)return null;
+   if(declared.length>1||declared.length===1&&(primary.rows||[]).some(r=>!String(r.quantity||'').trim())&&!primary.observableLabel&&!explicit)return null;
    const d=declared[0]||primary.pairingQuantity||primary.observableLabel||explicit;
    if(!d)return null;
    matches=reference.filter(r=>identity(d,r));
