@@ -146,7 +146,7 @@ function buildChain(chain,opt={},width=960,height=460){
  const interval=(d,scale)=>{if(!finite(d?.s)||d.s<=0)return null;const lo=C.transform(d.v-d.s,scale),hi=C.transform(d.v+d.s,scale);return finite(lo)&&finite(hi)?[lo,hi]:null;};
  for(const p of chain.points){const a=interval(p.datum,chain.scale),b=interval(p.xDatum,chain.xScale||'linear');if(a){yd[0]=Math.min(yd[0],a[0]);yd[1]=Math.max(yd[1],a[1]);}if(b){xd[0]=Math.min(xd[0],b[0]);xd[1]=Math.max(xd[1],b[1]);}}
  const pad=(d,frac)=>{const a=(d[1]-d[0])*frac;return [d[0]-a,d[1]+a];};
- xd=pad(xd,.035);yd=pad(yd,.065);r.domains=[xd,yd];
+ xd=pad(xd,.035);yd=pad(yd,.065);if(chain.type!=='xy'&&chain.points.every(p=>p.x>=0)&&(chain.xScale||'linear')==='linear')xd[0]=Math.max(-.45,xd[0]);r.domains=[xd,yd];
  const yt=C.axisTicks(yd,chain.scale,false,w<500?5:7),xt=C.axisTicks(xd,chain.xScale||'linear',chain.type==='xy'?chain.xInteger:true,w<500?5:9),left=Math.min(w*.38,Math.max(42,...yt.map(t=>textWidth(t.label,font-1)+13))),right=14,xLines=wrapText(xCaption,Math.max(40,w-left-right),font,Number.MAX_SAFE_INTEGER),bottom=font*(2.1+1.3*xLines.length)+10;
  const f={x:left,y:top+12,w:Math.max(40,w-left-right),h:Math.max(60,h-top-12-bottom)};
  const baseHeight=Math.max(h,f.y+f.h+bottom);
@@ -259,6 +259,11 @@ function build(prep,opt={},width=960,height=560){
    const pad=(d[1]-d[0])*.035,delta=nuclear?Math.min(.45,pad):pad;
    domains[i]=[d[0]-delta,d[1]+delta];
  }
+ // A constant zero physical coordinate has a synthetic extent of [-1,1]
+ // in the generic numerical core. Do not expose a fictitious negative
+ // neutron/proton/mass-number tick while retaining room for its marker.
+ if(domains.every(Boolean))for(let i=0;i<3;i++)if(['N','Z','A'].includes(labels[i])&&scales[i]==='linear'&&prep.points.every(p=>p.raw[i]>=0))
+   domains[i][0]=Math.max(-.45,domains[i][0]);
  if(!prep.points.length||domains.some(d=>!d)){text(w/2,h/2,opt.emptyText||'No complete points for these axes and filters');return r;}
  const pt=prep.points,axisPair=planeAxes(plane),histAxis=safe(opt.histAxis,0,2,2)|0,binN=safe(opt.bins,2,80,24)|0;
  const discrete=opt.integerAxes||labels.map(k=>C.integerColumn(k));
@@ -492,7 +497,7 @@ function build(prep,opt={},width=960,height=560){
  const equalAxes=equalNuclearAxes(dom,histogram?[0,1]:showPlane==='3d'?[0,1,2]:planeAxes(showPlane),discrete,scales,opt.equalNuclear===true);
  const displayDom=equalDisplayDomains(fitDom,equalAxes);r.layout.equalNuclear=equalAxes.length>=2;r.layout.equalAxes=equalAxes;r.layout.displayDomains=displayDom;
  const is3=showPlane==='3d',axisN=is3?[0,1,2]:planeAxes(showPlane),low=dom.map(d=>d[0]),high=dom.map(d=>d[1]),displayCamera={...camera,zAspect:safe(opt.zAspect,.35,2.5,1)},axes3=is3?exteriorAxes(dom,displayDom,displayCamera):[];
- const foreground=[],wallFront=[];const front=fn=>{const k=shapes.length;fn();foreground.push(...shapes.splice(k));};const finishAxes=()=>{const annotations=[];for(let i=shapes.length-1;i>=0;i--)if(shapes[i].type==='text'&&['highlight','selectedPointLabel'].includes(shapes[i].kind))annotations.unshift(...shapes.splice(i,1));shapes.push(...wallFront,...foreground,...annotations);wallFront.length=0;foreground.length=0;};
+ const foreground=[],wallFront=[];const front=fn=>{const k=shapes.length;fn();foreground.push(...shapes.splice(k));};const finishAxes=()=>{const annotations=[];for(let i=shapes.length-1;i>=0;i--)if(shapes[i].type==='text'&&['highlight','selectedPointLabel'].includes(shapes[i].kind))annotations.unshift(...shapes.splice(i,1));for(const layer of [wallFront,foreground,annotations])for(const shape of layer)shapes.push(shape);wallFront.length=0;foreground.length=0;};
  const left=opt.axes===false?5:style.font*(is3?2.2:3.8),right=opt.axes===false?5:style.font*(is3?2.2:1.5),upper=opt.axes===false?5:style.font*(is3?1.2:1.65),bottom=opt.axes===false?5:style.font*(is3?1.4:2.9);
  const inner={x:frame.x+left,y:frame.y+upper,w:Math.max(12,frame.w-left-right),h:Math.max(12,frame.h-upper-bottom)};
  // Fit actual occupied geometry and meaningful axis endpoints, not unoccupied upper cube corners.
