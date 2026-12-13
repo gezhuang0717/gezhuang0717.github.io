@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "c60bc7202d130268c4c35fccbb3d78949397c6ac",
+  "canonical_source_commit": "b0d9e1c195b83629247841c7e5d394ca3a09a79e",
   "release": "20261213-r12.6-marker-colour-precision",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
@@ -12,9 +12,9 @@
     "static/js/chain-plot.js": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "4ecbeca8221574a9f0401e6aae7241d8039f764c",
-    "static/js/nuclear-3d-core.js": "bade656feee59c2ba07d672c80c9ddf6491f32cb",
-    "static/js/nuclear-3d-render.js": "abe466be159475bd867ef7524217939ecdf3d51f",
-    "static/js/nuclear-3d-ui.js": "7ce9de585f1c7e0b9f7219ea466702be0e923328",
+    "static/js/nuclear-3d-core.js": "70b27b11440cbca70e7c7bbb25a33242d8765179",
+    "static/js/nuclear-3d-render.js": "682941e58bb2f8ef3723e7e7e56517fcd79139b5",
+    "static/js/nuclear-3d-ui.js": "9a8087439e92d1bd5d0b9fe948b800e7006def53",
     "static/css/nuclear-3d-studio.css": "1eb45698d14cf7ff4b0e6da85d9610f45d03ac27",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -190,6 +190,8 @@
     "tools/build_studio_mass_filters.py": "cfdea597a1a3f8ffee45b05a04ff6cbc6d4631b3",
     "tests/nuclear_3d_publication_controls.test.cjs": "4c3b5bea72e1a01fdcf1236c8db394f148a918ad",
     "tests/nuclear_3d_r126_markers.test.cjs": "ad768340cdb889cab3dc8903f071ee4ed37e47c8",
-    "docs/nuclear-3d-studio/R126_MARKER_REPLAY.json": "617376dc2a666241984b83d2a81767657ac2bf8a"
+    "docs/nuclear-3d-studio/R126_MARKER_REPLAY.json": "617376dc2a666241984b83d2a81767657ac2bf8a",
+    "tests/nuclear_3d_r126_colour.test.cjs": "96c272bc35b799592db097dd16beb5acdfc5f831",
+    "docs/nuclear-3d-studio/R126_COLOUR_REPLAY.json": "6c6b532416c23580ff4c04b62ecacdf66bc32594"
   }
 }
