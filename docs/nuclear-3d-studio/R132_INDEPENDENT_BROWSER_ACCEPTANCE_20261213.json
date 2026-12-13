@@ -1,0 +1,115 @@
+{
+  "schema": "studio-independent-browser-audit-v1",
+  "date": "2026-12-13",
+  "canonical": "374d9a37827a86337af8b66a80ea612baef7b2bf",
+  "scope": "Isolated real Chromium-family browser, live R13.1 Lab HTML with exact modified candidate assets substituted via request routing; synthetic inputs only; no server or production data modified. Not a complete built-page test or live R13.2 deployment.",
+  "candidate_mirrors": {
+    "personal": "374d9a37827a86337af8b66a80ea612baef7b2bf",
+    "traps": "6446cd6ffc98c721bf58c55fe21fbe2bf65302c4",
+    "igisol": "e2ec9dc84d1bc618068a11a35ce32dd3232666fc"
+  },
+  "manifest_pins": 257,
+  "results": [
+    {
+      "check": "CSV file picker",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "4 source rows, 4 plot rows, 4 table rows, active indicator checked"
+    },
+    {
+      "check": "Weight selection and disable",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "Selection activates checkbox; unchecking retains column; numerical weighted values separately covered by scientific tests"
+    },
+    {
+      "check": "Five-point neutron availability",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "1/4 plotted; full 4 source rows retained"
+    },
+    {
+      "check": "Maximum uncertainty gate",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "2/4 plotted; full 4 source rows retained"
+    },
+    {
+      "check": "Compressed multi-sheet XLSX",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "2 XYZ records; raw 3.500# and Unicode preserved; second sheet 3 true XY records"
+    },
+    {
+      "check": "Preview-only / explicit apply",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "3 prior source rows retained until Apply; then 2 rows"
+    },
+    {
+      "check": "Malformed CSV",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "Unequal row lengths; previous 2 rows preserved"
+    },
+    {
+      "check": "Input learning example",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "Preview preserves prior data; Apply loads 4 weighted records; switch off disables action"
+    },
+    {
+      "check": "Chart My Data upload/replacement/clear",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "0 → 3 → 1 → 0 rows; 2.500# and [keV] present; source indicator updates"
+    },
+    {
+      "check": "Mass learning example",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "Hypothetical example appears; active dataset unchanged; disabled on uncheck"
+    },
+    {
+      "check": "Figure-format learning example",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "PASS",
+      "evidence": "Format changes; active dataset unchanged; disabled on uncheck"
+    },
+    {
+      "check": "Full CSV/TXT/XLSX, bins CSV, SVG, PDF, sample session",
+      "commit": "e198ec2d3a2fc05a9f780a25647294d1550eb6aa",
+      "status": "EVENT_ONLY",
+      "evidence": "Seven correctly named download events; hosted transport canceled; no local file byte readback"
+    },
+    {
+      "check": "Empty-source action readiness",
+      "commit": "374d9a37827a86337af8b66a80ea612baef7b2bf",
+      "status": "PASS",
+      "evidence": "Eight source/plot outputs disabled; file picker enabled; example-download checkbox works"
+    },
+    {
+      "check": "New action clears previous error",
+      "commit": "374d9a37827a86337af8b66a80ea612baef7b2bf",
+      "status": "PASS",
+      "evidence": "Malformed CSV sets error; valid preview clears diagnostic; successful apply yields 4 rows"
+    },
+    {
+      "check": "Plot mode output readiness",
+      "commit": "374d9a37827a86337af8b66a80ea612baef7b2bf",
+      "status": "PASS",
+      "evidence": "Weighted heatmap enables bins CSV; scatter disables bins CSV; point CSV stays enabled"
+    }
+  ],
+  "final_ci": {
+    "personal": 49127554093,
+    "traps": 49127672015,
+    "igisol": 49127720643
+  },
+  "limitations": [
+    "Full built-page exact-head CI pending at snapshot",
+    "Hosted download transport canceled; file bytes not read back",
+    "Not every historical action individually tested",
+    "JYU still needs authenticated complete installation"
+  ]
+}
