@@ -214,7 +214,7 @@ function build(prep,opt={},width=960,height=560){
  const line=(a,b,stroke=grid,sw=1,opacity=1)=>add('line',{a,b,stroke,sw,opacity}),poly=(points,fill,stroke,sw=1,opacity=1)=>add('poly',{points,fill,stroke,sw,opacity}),rect=(x,y,width,height,fill,stroke='none',sw=1,opacity=1)=>add('rect',{x,y,width,height,fill,stroke,sw,opacity}),circle=(x,y,radius,fill,stroke='none',sw=1,opacity=1)=>add('circle',{x,y,r:radius,fill,stroke,sw,opacity});
  const explicitColour=opt.colourColumnSelected===true&&mode!=='hist1d',isColourFlagged=p=>explicitColour&&finite(p.colour)&&!!(p.colourDatum?.estimated||p.colourDatum?.sigmaEstimated||C.field(p.row,opt.colourKey)?.estimated||C.field(p.row,opt.colourKey)?.sigmaEstimated),isBinColourFlagged=b=>explicitColour&&finite(b.colour_value)&&!!(b.colour_value_extrapolated||b.colour_sigma_extrapolated),colourWarning='#a16207';
  const symbols=[];if(opt.symbolLegend){const add=(key,condition,fallback)=>{if(condition&&opt[key]!==false)symbols.push(fallback);},raw=!mode.startsWith('heat-')&&mode!=='hist1d'&&mode!=='hist3d';
- add('legendFlags',raw&&opt.points!==false,'Open marker: extrapolated axis');add('legendFlags',mode==='hist3d'&&opt.histMetric==='value','Amber edge: extrapolated height');add('legendErrors',raw&&opt.errorMode&&opt.errorMode!=='none','Error bars: available symmetric uncertainty');add('legendHighlights',!!opt.highlightNuclide,mode==='hist3d'?'Red edge: highlight':'Red ring: highlight');add('legendOverlays',!!opt.overlayKeys?.length&&opt.markersOn!==false,'Coloured outlines: enabled overlays');add('legendWalls',!!opt.wallPlanes?.length,'Walls: projected points or bin tops');if(opt.magicGuides)add('legendOverlays',true,'Gold: N shell guides; blue: Z shell guides');else if(opt.magicPoints)add('legendOverlays',true,'Gold: magic-number outlines');
+ add('legendFlags',raw&&opt.points!==false,'Open marker: extrapolated axis');add('legendFlags',mode==='hist3d'&&opt.histMetric==='value','Amber edge: extrapolated height');add('legendErrors',raw&&opt.errorMode&&opt.errorMode!=='none','Error bars: available symmetric uncertainty');add('legendHighlights',!!opt.highlightNuclide,mode==='hist3d'?'Red edge: highlight':'Red ring: highlight');add('legendOverlays',!!opt.overlayKeys?.length&&opt.markersOn!==false,'Coloured outlines: enabled overlays');add('legendWalls',!!opt.wallPlanes?.length,'Walls: projected points or bin tops');if(opt.magicGuides){const s=[opt.magicN!==false?'Gold: N shell guides':'',opt.magicZ!==false?'Blue: Z shell guides':''].filter(Boolean).join(' · ');if(s)add('legendOverlays',true,s);}else if(opt.magicPoints)add('legendOverlays',true,'Gold: magic-number outlines');
  add('legendFlags',explicitColour&&prep.points.some(isColourFlagged),'Amber outline: extrapolated colour value or uncertainty');
  add('legendMissing',explicitColour,'Grey: missing independent colour');
  add('legendQuantity',opt.legendQuantity===true,'Axes: '+labels.map((l,i)=>C.columnCaption(l,units[i])).join(' / ')+(explicitColour?' · Colour: '+(opt.colourLabel||'selected column'):''));}
@@ -355,7 +355,7 @@ function build(prep,opt={},width=960,height=560){
    // Full caption and values remain visible even if the corresponding floor
    // lines are foreshortened. No angle-dependent collision suppression here.
    const caption=axis==='N'?(opt.magicNCaption||'N magic numbers'):(opt.magicZCaption||'Z magic numbers');
-   rows.push({axis,text:caption+':',heading:true});
+   wrapText(caption+':',w-44,sz,Number.MAX_SAFE_INTEGER).forEach((part,i)=>rows.push({axis,text:part,heading:true,first:i===0}));
    const max=w-38;let row=[],used=0;
    for(const value of values){const token=axis+'='+value,tw=textWidth(token,sz)+14;if(row.length&&used+tw>max){rows.push({axis,tokens:row});row=[];used=0;}row.push({token,value});used+=tw;}
    if(row.length)rows.push({axis,tokens:row});
@@ -364,7 +364,7 @@ function build(prep,opt={},width=960,height=560){
   let y=base+sz+7;
   for(const row of rows){
    const axis=row.axis,colour=shellColours[axis];
-   if(row.heading){line([12,y-sz*.35],[26,y-sz*.35],colour,2,1);add('text',{x:33,y,text:row.text,size:sz,align:'left',fill:colour,kind:'magicKeyHeading',nuclearAxis:axis,bounds:{x0:32,x1:33+textWidth(row.text,sz),y0:y-sz*1.1,y1:y+sz*.28}});}
+   if(row.heading){if(row.first)line([12,y-sz*.35],[26,y-sz*.35],colour,2,1);add('text',{x:33,y,text:row.text,size:sz,align:'left',fill:colour,kind:'magicKeyHeading',nuclearAxis:axis,bounds:{x0:32,x1:33+textWidth(row.text,sz),y0:y-sz*1.1,y1:y+sz*.28}});}
    else{let x=18;for(const {token,value} of row.tokens){const tw=textWidth(token,sz);add('text',{x,y,text:token,size:sz,align:'left',fill:colour,kind:'magicKeyLabel',nuclearAxis:axis,magic:value,bounds:{x0:x,x1:x+tw,y0:y-sz*1.1,y1:y+sz*.28}});x+=tw+14;}}
    y+=gap;
   }

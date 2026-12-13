@@ -387,7 +387,7 @@ async function applyDraft({mark=true,axisName='',mass=false}={}){
   if(preserve)updateAxisFromName(before);
   if(map)for(const k of axisKeys){const value=map[remembered[k]];if(value&&dataset.columns.some(c=>c.key===value))set(k,value);}
   if(preserve)for(const [k,x] of Object.entries(filters))set(k,x);
-  else{clearFilters();resetColourConfig();for(const k of ['xscale','yscale','zscale'])set(k,'linear');set('multi',false);for(const k of ['extra1','extra2','extra3'])set(k,'');}
+  else{clearFilters();resetChainDataWindows();resetColourConfig();for(const k of ['xscale','yscale','zscale'])set(k,'linear');set('multi',false);for(const k of ['extra1','extra2','extra3'])set(k,'');}
   if(!dataset.rows.some(r=>Number.isInteger(r.N)&&Number.isInteger(r.Z)&&r.A===r.N+r.Z)){set('parity','all');set('sideBasis','axes');set('magicGuides',false);set('magicPoints',false);set('referenceNZ',false);set('mode','scatter');set('plane','3d');set('binMode','uniform');set('equalNuclear',false);set('composite',false);}
  }else{
   const k=name=>dataset.columns.find(c=>c.label===name)?.key;
@@ -925,7 +925,7 @@ function syncChainType(){
  control.chainGaps.disabled=generic||!on('chainConnect');control.chainSigma.disabled=!on('chainValues')||root.dataset.uncertaintyVisible==='false';
 }
 function syncWorkspaceUI(){
- const active=chainActive();rangeArea.hidden=active;syncFormatOptions();host.dataset.studioWorkspace=active?'chain1d':'studio3d';chainPanel.hidden=!active;plotHost.hidden=active;detail.hidden=active;detailBar.hidden=active;
+ const active=chainActive();rangeArea.hidden=active;magicQuick.hidden=active;syncFormatOptions();host.dataset.studioWorkspace=active?'chain1d':'studio3d';chainPanel.hidden=!active;plotHost.hidden=active;detail.hidden=active;detailBar.hidden=active;
  if(active){
   const keep=new Set([...chainKeys,'source','notation','showSigma','massQuantity','massCohort','comparisonView']);
   const candidates=settingsKeys.filter(k=>!keep.has(k)).map(k=>control[k]);
@@ -1417,7 +1417,7 @@ async function restoreSettings(text){
  resetExampleSelections(); // Restoring saved settings never applies a preset.
  const p=C.readTable(text);if(p.header.join(',')!=='key,value')throw Error('Invalid settings columns');let map=new Map(p.rows);if(map.size!==p.rows.length||map.get('schema')!=='nuclear-studio-settings-v1')throw Error('Invalid settings schema');map=new Map(Object.entries(C.migrateAxisRangeSettings(C.migrateStudioChainSettings(Object.fromEntries(map)))).map(([k,x])=>[k,String(x)]));
  if(map.get('edition')!==(root.dataset.activeEvaluation||'2026'))throw Error('Settings belong to a different evaluation');
- const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))await optionalCatalogue();if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'){const raw=map.get('local_table');if(raw?.startsWith('TABLE\n')){localRaw=raw.slice(6);setDraft(localRaw,map.get('local_source_name')||'Local table',map.get('local_observable_label')||'');localData=localText(localRaw,draftName,draftLabel);}else if(!localData)throw Error('Reload the original local table first');}
+ const src=map.get('source');if(![...control.source.options].some(o=>o.value===src))await optionalCatalogue();if(![...control.source.options].some(o=>o.value===src))throw Error('Saved source unavailable');if(src==='local'){const raw=map.get('local_table');if(raw?.startsWith('TABLE\n')){localRaw=raw.slice(6);setDraft(localRaw,map.get('local_source_name')||'Local table',map.get('local_observable_label')||'');localData=localText(localRaw,draftName,draftLabel);updateSourceOptions();}else if(!localData)throw Error('Reload the original local table first');}
  if(map.has('nz_gate')){
   const g=JSON.parse(map.get('nz_gate'));if(!g||typeof g.enabled!=='boolean')throw Error('Invalid saved N/Z gate');
   window.ZGChainPlot.coordinateGate(g.enabled,g);
@@ -1447,7 +1447,7 @@ async function restoreSettings(text){
  const guide=map.get('example_guide')?.match(/^(scientific|visual):([A-Za-z0-9_-]+)$/);if(guide)setGuide(guide[1],guide[2]);else setGuide(null,null);
  selectedView=v('exportView')||'main';showDetail();syncDataHub();scheduleRender();
 }
-control.source.onchange=()=>{resetExampleSelections();if(values()==='local'&&!localData){set('source',dataset?.selectionId||'empty');openEditor();syncDataHub();return;}return changeSource(true);};
+control.source.onchange=()=>{resetExampleSelections();if(values()==='local'&&!localData){set('source',dataset?.selectionId||'empty');openEditor();syncDataHub();return;}resetChainDataWindows();return changeSource(true);};
 for(const k of ['x','y','z','xscale','yscale','zscale','xmin','xmax','ymin','ymax','zmin','zmax','colour','sizecol','weight','parity','measured','multi','common','extra1','extra2','extra3',...overlayKeys.map(x=>'ov-'+x[0])])control[k].onchange=requestRefresh;
 for(const k of [...compositeKeys,'symbolLegend','legendFlags','legendErrors','legendHighlights','legendOverlays','legendWalls','legendMissing','legendQuantity','magicPointStyle','magicGuideStyle','magicGuideWidth','magicGuideOpacity','suppressNuclideLabels','customAnnotation','showRowNotes','tickLabels','magicGuideLabels','magicPoints','nuclideLabels','labelNames','labelValues','labelUncertainty','labelBudget','highlightLabel','plotHeight','sideHeight','sideLayout','zAspect','barWidth','columnOpacity','barEdges','autoMarker','overlayScale','overlayOpacity','magicGuides','highlightNuclide','mode','plane','histAxis','palette','marker','group','errorMode','bins','size','opacity','line','font','renderLimit','points','grid','axes','legend','selectedLabel','connect','gaps','dark','ratio','binMode','margin','titleVisible','heatOverlay','mark-3d','mark-walls','histMetric','histBase','histTiles','histMarkers','equalNuclear','sideBasis','sideMode','sideLegend','wallOffset','wallOpacity','wallPoints','barOrientation',...['xy','xz','yz'].flatMap(q=>['wall-'+q,'side-'+q,'mark-'+q,'wall-mark-'+q,'bar-'+q,'labels-'+q,'side-mode-'+q])])control[k].onchange=scheduleRender;
 for(const [flag,bounds] of Object.entries(C.axisRangeGroups)){
@@ -1531,12 +1531,13 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  dataTable.append(tableTitle,tableNote,tableControls,tableStatus,exports,scroll);hub.append(dataTable);
  quick.insertBefore(hub,quick.firstChild);Array.from(quick.children).find(el=>el.tagName==='H4').textContent=DH.plot;
  let tableCache=null,tableLoadingFor=null,tablePageIndex=0,lastTableDataset=null,lastTableCohort=null;
+ function resetChainDataWindows(){for(const flag of ['chainRangeX','chainRangeXYX','chainRangeY']){for(const k of C.axisRangeGroups[flag])set(k,'');set(flag,false);}set('chainMeasured',false);set('chainState','all');hiddenChainSeries.clear();}
  function resetExampleSelections(){set('scientificExample','');set('examplePreset','');setGuide(null,null);scientificNote.textContent='';delete host.dataset.studioScientificExample;delete host.dataset.studioScientificTarget;}
  function clearActiveData(){
   seq++;loading=false;dirty=false;dataset={source:'empty',selectionId:'empty',rows:[],columns:[]};prepared=[];scenes=[];projectionScenes=[];selected=null;selectedBin=null;chainData=null;chainScene=null;chainPickIndex=-1;plotHost.replaceChildren();
   chainCanvas.getContext('2d')?.clearRect(0,0,chainCanvas.width,chainCanvas.height);chainStatus.textContent=DH.inactive;chainDetail.textContent=DH.inactive;opts(chainRecord,[['','—']],'');chainSeriesList.replaceChildren();
   for(const k of axisKeys)opts(control[k],[['','—']],'');
-  clearFilters();sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
+  clearFilters();resetChainDataWindows();sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
  }
  function dataLoaded(){return !!(dataset&&dataset.selectionId===values()&&values()!=='empty'&&!loading);}
  function dataCohort(){return chainActive()?chainData?.points:prepared[active]?.prep.points;}
@@ -1547,13 +1548,14 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   draftStatus.textContent=ta.value.trim()?(loaded&&values()==='local'&&ta.value===localRaw?DH.applied:DH.pending):DH.blank;
   hub.dataset.activeSource=loaded?dataset.selectionId:'';hub.dataset.sourceRows=String(rows);hub.dataset.plotRows=String(points);hub.dataset.draftStatus=!ta.value.trim()?'empty':loaded&&values()==='local'&&ta.value===localRaw?'applied':'draft';
   const editButton=sourceActions.querySelector('[data-studio-action=quick-copy-all]');if(editButton)editButton.disabled=!loaded||!rows;
+ if(loaded&&dirty)activeName.textContent=sourceLabel()+' · '+words('loaded; plot not ready','已载入；绘图尚未就绪');activeCheck.checked=loaded&&!dirty;
   if(!dataTable.open)return;
-  if(!loaded||!rows){tableEl.replaceChildren();tableStatus.textContent=loading?DH.loading:DH.inactive;return;}
-  if(tableCache?.owner===dataset){const cohort=dataCohort();if(lastTableDataset!==dataset||lastTableCohort!==cohort)drawSourceTable();return;}
+  if(!loaded||!rows){tableEl.replaceChildren();tableStatus.textContent=loading?DH.loading:DH.inactive;delete dataTable.dataset.totalRows;delete dataTable.dataset.plotRows;delete dataTable.dataset.columns;delete dataTable.dataset.page;return;}
+  if(tableCache?.owner===dataset){const cohort=dataCohort();if(lastTableDataset!==dataset||lastTableCohort!==cohort||!tableEl.children.length)drawSourceTable();return;}
   if(tableLoadingFor!==dataset)loadSourceTable().catch(e=>{if(dataLoaded())tableStatus.textContent=String(e?.message||e);});
  }
  async function loadSourceTable(){
-  const owner=dataset;tableLoadingFor=owner;tableEl.replaceChildren();tableStatus.textContent=DH.loading;
+  const owner=dataset;tableLoadingFor=owner;tableEl.replaceChildren();delete dataTable.dataset.totalRows;delete dataTable.dataset.plotRows;tableStatus.textContent=DH.loading;
   try{const full=await fullSourceDataset(owner);if(dataset!==owner||!dataLoaded())return;tableCache={owner,table:W.sourceTable(full)};tablePageIndex=0;drawSourceTable();}
   catch(e){if(dataset===owner&&dataLoaded())tableStatus.textContent=String(e?.message||e);}
   finally{if(tableLoadingFor===owner)tableLoadingFor=null;}
@@ -1583,6 +1585,14 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  }
  ta.addEventListener('input',syncDataHub);dataTable.addEventListener('toggle',()=>{if(dataTable.open)syncDataHub();});
  for(const el of [tableSearch,cohortOnly,pageSize])el.addEventListener(el===tableSearch?'input':'change',()=>{tablePageIndex=0;drawSourceTable();});
+
+
+ const magicQuick=mk('section',{class:'ns-range-area ns-magic-quick','data-studio-magic-quick':''});
+ magicQuick.append(mk('h4',{text:WL('N / Z magic-number guides','N / Z 幻数参考线','N / Z maagiset luvut','Magische N- / Z-Zahlen','N / Z 魔法数ガイド','N / Z nombres magiques')}));
+ const magicSwitches=mk('div',{class:'ns-grid'});
+ for(const k of ['magicGuides','magicGuideLabels','magicN','magicZ'])moveField(k,magicSwitches);
+ for(const [k,axis,caption] of [['magicN','N',WL('Neutron N · gold','中子 N · 金色','Neutroni N · kulta','Neutron N · Gold','中性子 N・金','Neutron N · or')],['magicZ','Z',WL('Proton Z · blue','质子 Z · 蓝色','Protoni Z · sininen','Proton Z · Blau','陽子 Z・青','Proton Z · bleu')]]){const box=control[k].closest('label');box.replaceChildren(control[k],mk('span',{class:'ns-magic-swatch','data-magic-axis':axis}),document.createTextNode(caption));}
+ magicQuick.append(magicSwitches,mk('small',{text:WL('The floor lines are physical shell closures. Both families retain their complete labelled key below the 3D figure when visible in the selected domain.','底面参考线为真实壳闭合；三维图下方独立列出当前坐标域内的 N、Z 幻数。','Kummankin akselin maagiset luvut näkyvät myös kuvan alla.','Beide Familien bleiben unter der 3D-Grafik beschriftet.','両系列の魔法数を図の下にも表示。','Les deux familles restent indiquées sous la figure 3D.')}));rangeArea.after(magicQuick);
 
 let optionalSourcesJob=null,optionalExamplesJob=null;
 function updateSourceOptions(){
@@ -1615,7 +1625,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.1-unified-data';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.1-data-workspace-magic';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
