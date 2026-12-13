@@ -240,7 +240,7 @@ function buildChain(chain,opt={},width=960,height=460){
 }
 
 function referenceLegend(scene,layer,count,caption,font=11){
- if(!layer?.records?.length||!count)return;
+ if(!layer||!count)return;
  const text=layer.label+' · '+caption+' ('+count+' '+(caption==='coordinate coverage'?'cells':'markers')+')';
  const lines=wrapText(text,scene.width-46,font,Number.MAX_SAFE_INTEGER),y=scene.height,hh=Math.ceil(12+lines.length*font*1.6);
  scene.shapes.push({type:'rect',x:0,y,width:scene.width,height:hh,fill:scene.bg,stroke:'none',kind:'sceneBackground'});
