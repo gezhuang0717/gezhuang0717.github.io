@@ -113,6 +113,67 @@ function exteriorAxes(dom,displayDom,camera){
  corners.sort((a,b)=>a.p.x-b.p.x||a.p.depth-b.p.depth);const a=corners[0].a,b=a.slice();b[2]=high[2];out.push({i:2,a,b});
  return out;
 }
+// Dedicated 1D plot: actual (coordinate, observable), not a 3D projection.
+function buildChain(chain,opt={},width=960,height=460){
+ const w=Math.max(300,Math.round(width)),h=Math.max(340,Math.round(height)),font=safe(opt.font,9,24,12),bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb',size=safe(opt.size,1,14,4),sw=safe(opt.line,.3,5,1.2),hidden=new Set(opt.hiddenSeries||[]),palette=C.palettes[opt.palette]||C.palettes.accessible,shapes=[],picks=[],series=chain.series.map((s,i)=>({id:s.id,label:s.label,colour:palette[i%palette.length],marker:['circle','square','diamond','triangle'][Math.floor(i/palette.length)%4],visible:!hidden.has(s.id),count:s.points.length}));
+ const r={mode:'chain1d',width:w,height:h,bg,shapes,picks,series,rendered:0,errorBars:0,skippedErrors:0,segments:0,pointLabels:0,highlightMarks:0,sourcePoints:chain.points.length,ambiguous:chain.ambiguous,layout:{},domains:null};
+ const rect=(x,y,width,height,fill,stroke='none',extra={})=>shapes.push({type:'rect',x,y,width,height,fill,stroke,...extra});
+ const text=(x,y,text,align='center',extra={})=>shapes.push({type:'text',x,y,text:String(text),size:font,align,fill:ink,...extra});
+ const line=(a,b,stroke=ink,extra={})=>shapes.push({type:'line',a,b,stroke,sw,...extra});
+ const glyph=(x,y,colour,marker,open,extra={})=>{
+  const fill=open?bg:colour,stroke=colour,e={kind:'chainPoint',clip:true,...extra};
+  if(marker==='square')rect(x-size,y-size,size*2,size*2,fill,stroke,e);
+  else if(marker==='diamond'||marker==='triangle')shapes.push({type:'poly',points:marker==='diamond'?[[x,y-size],[x+size,y],[x,y+size],[x-size,y]]:[[x,y-size],[x+size,y+size],[x-size,y+size]],fill,stroke,sw:1.2,...e});
+  else shapes.push({type:'circle',x,y,r:size,fill,stroke,sw:1.2,...e});
+ };
+ const title=opt.title||({isotope:'Isotopic chain, Z = ',isotone:'Isotonic chain, N = ',isobar:'Isobaric chain, A = ',nz:'N = Z chain'}[chain.type]+(chain.fixed??'')),caption=C.columnCaption(opt.quantityLabel||chain.quantity,opt.unit||'')+(chain.scale!=='linear'?' · '+chain.scale:'');
+ let top=12;
+ if(opt.titleVisible!==false)for(const l of wrapText(title,w-24,font+1,Number.MAX_SAFE_INTEGER)){top+=font*1.55;text(w/2,top,l,'center',{size:font+1,kind:'title'});}
+ for(const l of wrapText(caption,w-24,font,Number.MAX_SAFE_INTEGER)){top+=font*1.5;text(12,top,l,'left',{kind:'axisName'});}
+ const empty=!chain.points.length||chain.domains.some(d=>!d);
+ if(empty){rect(0,0,w,h,bg);const cover=shapes.pop();shapes.unshift(cover);text(w/2,h/2,opt.emptyText||'No matching nuclear records','center',{kind:'empty'});return r;}
+ // Keep domains stable when series/legend/error bars are hidden. Include valid
+ // uncertainty endpoints even when error bars are off; do not clamp log errors.
+ let xd=chain.domains[0].slice(),yd=chain.domains[1].slice();
+ const interval=p=>{const d=p.datum;if(!finite(d.s)||d.s<=0)return null;const lo=C.transform(d.v-d.s,chain.scale),hi=C.transform(d.v+d.s,chain.scale);return finite(lo)&&finite(hi)?[lo,hi]:null;};
+ for(const p of chain.points){const a=interval(p);if(a){yd[0]=Math.min(yd[0],a[0]);yd[1]=Math.max(yd[1],a[1]);}}
+ const pad=(d,frac)=>{const a=(d[1]-d[0])*frac;return [d[0]-a,d[1]+a];};
+ xd=pad(xd,.035);yd=pad(yd,.065);r.domains=[xd,yd];
+ const yt=C.axisTicks(yd,chain.scale,false,w<500?5:7),xt=C.axisTicks(xd,'linear',true,w<500?5:9),left=Math.min(w*.38,Math.max(42,...yt.map(t=>textWidth(t.label,font-1)+13))),right=14,bottom=font*3.4+10;
+ const f={x:left,y:top+12,w:Math.max(40,w-left-right),h:Math.max(60,h-top-12-bottom)};
+ const baseHeight=Math.max(h,f.y+f.h+bottom);
+ r.layout.frame=f;const px=x=>f.x+C.normalize(x,xd)*f.w,py=y=>f.y+(1-C.normalize(y,yd))*f.h;
+ const occupied=[];
+ const tick=(x,y,label,align,axis)=>{if(opt.tickLabels!==false)text(x,y,label,align,{size:font-1,kind:'axisTick',axis});};
+ for(const t of yt){const y=py(t.value);if(opt.grid!==false)line([f.x,y],[f.x+f.w,y],grid,{sw:.7});tick(f.x-7,y+font*.30,t.label,'right','y');}
+ for(const t of xt){const x=px(t.value);if(opt.grid!==false)line([x,f.y],[x,f.y+f.h],grid,{sw:.7});tick(x,f.y+f.h+font*1.45,t.label,'center','x');}
+ if(opt.axes!==false){rect(f.x,f.y,f.w,f.h,'none',ink);text(f.x+f.w/2,f.y+f.h+font*2.9,chain.coordinate,'center',{kind:'axisName'});}
+ for(const [i,s] of chain.series.entries()){
+  const st=series[i];if(!st.visible)continue;
+  if(opt.connect!==false)for(const [a,b] of s.segments){line([px(a.x),py(a.y)],[px(b.x),py(b.y)],st.colour,{clip:true,kind:'chainSegment',seriesId:s.id});r.segments++;}
+  for(const p of s.points){
+   const x=px(p.x),y=py(p.y),d=p.datum,flag=!!(d.estimated||d.sigmaEstimated),a=interval(p);
+   if(opt.errors!==false&&finite(d.s)&&d.s>0){if(a){const lo=py(a[0]),hi=py(a[1]);line([x,lo],[x,hi],st.colour,{clip:true,kind:'chainError',seriesId:s.id,rowId:p.row.id});for(const yy of [lo,hi])line([x-3,yy],[x+3,yy],st.colour,{clip:true,kind:'chainErrorCap'});r.errorBars++;}else r.skippedErrors++;}
+   if(opt.points!==false)glyph(x,y,st.colour,st.marker,flag,{seriesId:s.id,rowId:p.row.id,extrapolated:flag});
+   if(opt.highlight&&String(p.row.label).toLowerCase()===String(opt.highlight).trim().toLowerCase()){shapes.push({type:'circle',x,y,r:size+4,fill:'none',stroke:'#dc2626',sw:1.5,clip:true,kind:'chainHighlight'});r.highlightMarks++;}
+   picks.push({x,y,point:p,radius:size,seriesId:s.id});r.rendered++;
+   const label=[opt.labelNames===true?String(p.row.label||p.row.id)+(p.row.state?' ['+p.row.state+']':''):'',opt.labelValues===true?C.compactUncertainty(d,opt.notation||'plusminus',opt.labelSigma!==false):''].filter(Boolean).join(' · ');
+   if(label&&r.pointLabels<Math.max(1,Math.min(100,opt.labelBudget||24))){const ww=textWidth(label,font-1),lx=x+size+4,ly=y-size-4,b={x0:lx,x1:lx+ww,y0:ly-font,y1:ly+font*.3};if(b.x1<=f.x+f.w&&b.y0>=f.y&&!occupied.some(o=>o.x0<b.x1&&o.x1>b.x0&&o.y0<b.y1&&o.y1>b.y0)){text(lx,ly,label,'left',{size:font-1,kind:'chainLabel',rowId:p.row.id});occupied.push(b);r.pointLabels++;}}
+  }
+ }
+ // Full categorical legend below the axes; hiding a series never changes the
+ // scientific cohort, domains or source identities.
+ let y=baseHeight+font*.5;
+ if(opt.legend!==false){
+  for(const s of series){const lines=wrapText(s.label+' · '+s.count+(s.visible?'':' · hidden'),w-44,font-1,Number.MAX_SAFE_INTEGER);for(const [j,l] of lines.entries()){y+=font*1.5;if(j===0)glyph(16,y-font*.3,s.colour,s.marker,!s.visible,{clip:false,kind:'chainLegendGlyph'});text(30,y,l,'left',{size:font-1,kind:'chainLegend',seriesId:s.id});}}
+  if(chain.points.some(p=>p.datum.estimated||p.datum.sigmaEstimated))for(const l of wrapText(opt.flagLegend||'Open marker: extrapolated value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendFlag'});}
+  if(chain.ambiguous)for(const l of wrapText((opt.duplicateLegend||'Repeated coordinates: separate records; connecting lines omitted')+' ('+chain.ambiguous+')',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
+ }
+ r.height=opt.legend===false?baseHeight:Math.max(baseHeight,Math.ceil(y+font+6));
+ shapes.unshift({type:'rect',x:0,y:0,width:w,height:r.height,fill:bg,stroke:'none'});
+ return r;
+}
+
 function build(prep,opt={},width=960,height=560){
  // One authoritative display switch; markers remain independent.
  if(opt.pointLabelsEnabled===false)opt={...opt,labelsVisible:false,highlightLabel:false,nuclideLabels:false};
@@ -601,5 +662,5 @@ function svg(scene){
  const body=scene.composition?'<rect width="'+scene.width+'" height="'+scene.height+'" fill="'+esc(scene.bg)+'"/>'+scene.composition.layers.map((l,i)=>'<svg data-studio-layer="'+l.id+'" x="'+n(l.x)+'" y="'+n(l.y)+'" width="'+n(l.w)+'" height="'+n(l.h)+'" viewBox="0 0 '+l.scene.width+' '+l.scene.height+'" preserveAspectRatio="xMidYMid meet" overflow="hidden">'+content(l.scene,'studio-data-frame-'+i,l.opacity,l.background)+'</svg>').join(''):content(scene,'studio-data-frame');
  return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'" viewBox="0 0 '+scene.width+' '+scene.height+'" preserveAspectRatio="xMidYMid meet"><title>Nuclear Data 3D Studio</title>'+body+'</svg>';
 }
-return Object.freeze({build,compose,compositeLayout,layerAt,hitTest,canvas,svg,standaloneColourBar,colourBarTable,planeAxes,textWidth,wrapText,fittedProjection,equalNuclearAxes,equalDisplayDomains,equalAspectFrame});
+return Object.freeze({buildChain,build,compose,compositeLayout,layerAt,hitTest,canvas,svg,standaloneColourBar,colourBarTable,planeAxes,textWidth,wrapText,fittedProjection,equalNuclearAxes,equalDisplayDomains,equalAspectFrame});
 });
