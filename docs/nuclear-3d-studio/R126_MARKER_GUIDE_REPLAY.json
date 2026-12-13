@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-13",
+  "base": "f9fb0d4afd5fe24ad1ab8b8f04c3fc6c87deb6a1",
+  "implementation": "592dc364233e1a40835d4e54b239f226a4180773",
+  "viewports": [
+    {
+      "viewport": [
+        320,
+        560
+      ],
+      "checks": 547
+    },
+    {
+      "viewport": [
+        850,
+        620
+      ],
+      "checks": 547
+    },
+    {
+      "viewport": [
+        1440,
+        760
+      ],
+      "checks": 547
+    }
+  ],
+  "popup": "PASS",
+  "checks": 1642,
+  "scope": "Exact modified pure JavaScript modules executed in V8 with five synthetic nuclear records. Counts include repeated per-glyph checks, not 1642 independent scientific cases. UI syntax checked. Full Node, real browser, and production deployment pending.",
+  "changes": [
+    "N/Z selector applied to all magic membership glyphs",
+    "Compact markers; optional thin solid, dashed and double shell lines",
+    "Guide line width and opacity saved and restored",
+    "Normal scientific examples use guide lines, dedicated marker presets retain points"
+  ]
+}
