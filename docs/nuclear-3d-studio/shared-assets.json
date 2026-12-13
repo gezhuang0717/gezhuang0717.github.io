@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "3c12bfe85a994800783de79b9d8d9c2bd2b1f2d4",
-  "release": "20261213-r13.2-uncertainty-mobile-cross-engine",
+  "canonical_source_commit": "184300e6eb00e8267716485c687ca4e7e76feaa2",
+  "release": "20261213-r13.2-five-further-visual-acceptance",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -50,7 +50,7 @@
     "tests/nuclear_3d_numerical_audit.test.cjs": "0cf7c981e6f5c0fd647ba90e8f95062be8396b0f",
     "static/data/examples/nudat3/Literature_E2plus_NuDat3_78Ni_2019.csv": "650218d5a0a57104c11dcf98ade57d60893a3ee5",
     "tests/nuclear_3d_landscape.test.cjs": "23f154b3e6af4ef913c631953d8699d16cac3fcc",
-    "tests/nuclear_3d_visual_capture.py": "cdfe3f078961923b905826a2d9940eb626bbe136",
+    "tests/nuclear_3d_visual_capture.py": "0ee58c89c8ecfa1d3b85334e219f2f5d9baac7fc",
     ".github/workflows/studio-visual-proof.yml": "1f509193db8b098f66f32c3766825863be00e915",
     "static/data/examples/nudat3/NuDat3_E2plus_first.csv": "1e8bf74c0d82301ab89d54d997995a797b5bf9d4",
     "tests/chart_examples.test.cjs": "99d6bec528fa359223b38e22f676823299273331",
@@ -267,6 +267,7 @@
     "docs/nuclear-3d-studio/R132_PAIRING_COLUMN_IDENTITY_EN_ZH.md": "3cacae945cb7feae7e74959b2f7518fa21453126",
     "tests/nuclear_3d_action_browser.py": "90b02fbdf2960ffebdfb72a0b6dd7791919110e7",
     "tests/nuclear_3d_five_pass.test.cjs": "c08c7578a4b102702fc8cb5cc3210440928c87cc",
-    "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e"
+    "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e",
+    "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2"
   }
 }
