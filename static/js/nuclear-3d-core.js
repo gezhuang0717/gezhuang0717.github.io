@@ -523,6 +523,64 @@ function enabledPlanes(list){return ['xy','xz','yz'].filter(k=>Array.isArray(lis
 function projectToPlane(v,domains,plane,offset=0){
  const normal={xy:2,xz:1,yz:0}[plane];if(normal===undefined)return null;const p=v.slice();p[normal]=wallPosition(domains,plane,offset);return p;
 }
+
+// Reusable figure styles: deliberately exclude source, axes, physical ranges,
+// state selection, data, annotations and physical colour-class boundaries.
+function studioFormatSpec(workspace){
+ const rule=Object.create(null),add=(keys,value)=>{for(const k of keys.split(' '))if(k)rule[k]=value;};
+ if(workspace==='chain1d'){
+  add('chainConnect chainGaps chainErrors chainPoints chainLegend chainNames chainValues chainSigma chainDark chainGrid chainTicks chainTitleVisible','bool');
+  rule.chainPalette=Object.keys(palettes);rule.chainFont=[9,24,'num'];rule.chainSize=[1,14,'num'];rule.chainLine=[.3,5,'num'];return rule;
+ }
+ if(workspace!=='studio3d')throw Error('Unknown figure workspace');
+ const modes=['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-value','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','heat-sum','hist1d'],sideModes=modes.filter(k=>k==='scatter'||k==='lines'||k==='hist3d'||k.startsWith('heat-'));
+ rule.mode=modes;rule.plane=['3d','xy','xz','yz'];rule.histMetric=Object.keys(histogramMetrics);rule.histBase=['xy','xz','yz'];rule.histHeightScale=['axis','linear','log','symlog'];rule.histAxis=['0','1','2'];rule.binMode=['integer','unit','uniform'];rule.palette=Object.keys(palettes);rule.marker=['circle','square','triangle','diamond'];rule.group=['Z','N','A'];rule.errorMode=['none','selected','z','xyz'];rule.sideBasis=['axes','nuclear'];rule.sideMode=sideModes;rule.sideLayout=['wide','grid'];rule.compositeLayout=['arranged','free'];rule.template=['custom','single','double','nature-single','nature-double','presentation','poster'];rule.magicPointStyle=['outline','double'];
+ add('dark grid axes points legend tickLabels titleVisible selectedLabel connect gaps autoMarker labelNames labelValues labelUncertainty nuclideLabels highlightLabel autoLabelDensity magicGuides magicGuideLabels magicPoints magicN magicZ referenceNZ symbolLegend legendFlags legendErrors legendHighlights legendOverlays legendWalls legendMissing legendQuantity histTiles histMarkers barEdges equalNuclear heatOverlay sideLegend wallPoints wallIndependent wallLabels composite compositeMain sharedLegend mainGeometry exportScreenLayout','bool');
+ for(const [keys,lo,hi] of [['size',1,14],['opacity',.1,1],['line',.3,5],['font',9,24],['bins',2,80],['margin',0,.18],['labelBudget',1,80],['plotHeight sideHeight',340,1200],['zAspect',.35,2.5],['barWidth',.2,1],['columnOpacity',.15,1],['overlayScale',.3,2],['overlayOpacity',.1,1],['wallOffset',0,.25],['wallOpacity',.05,1],['width',600,6000],['ratio',.8,3]])add(keys,[lo,hi,'num']);
+ for(const q of ['xy','xz','yz']){
+  add('side-'+q+' wall-'+q+' bar-'+q+' labels-'+q+' mark-'+q+' wall-mark-'+q+' composite-'+q+' wall-outline-'+q+' wall-front-'+q+' wall-label-'+q,'bool');
+  rule['side-mode-'+q]=['inherit',...sideModes];rule['side-marker-'+q]=['inherit','circle','square','triangle','diamond'];rule['wall-shape-'+q]=['circle','square','triangle','diamond'];
+  for(const [prefix,lo,hi] of [['wall-offset-',0,.25],['wall-opacity-',.05,1],['wall-size-',.5,5],['wall-line-',.2,3],['wall-label-x-',-120,120],['wall-label-y-',-120,120],['side-size-',.4,2.5],['side-opacity-',.1,1]])rule[prefix+q]=[lo,hi,'num'];
+ }
+ for(const q of ['main','xy','xz','yz']){
+  rule['manual-size-'+q]='bool';
+  for(const [prefix,lo,hi] of [['layer-dx-',-100,100],['layer-dy-',-100,100],['layer-scale-',.25,2.5],['layer-width-',.5,2],['layer-height-',.5,2],['layer-order-',0,20],['layer-font-',.75,2],['layer-line-',.3,3],['layer-opacity-',.05,1],['layer-bg-',0,1],['label-x-',-120,120],['label-y-',-120,120]])rule[prefix+q]=[lo,hi,'num'];
+ }
+ return rule;
+}
+function validateStudioFormat(workspace,raw){
+ const spec=studioFormatSpec(workspace),out=Object.create(null);
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid format settings');
+ for(const [k,v] of Object.entries(raw)){
+  if(!Object.hasOwn(spec,k))throw Error('Not a reusable format field: '+k);
+  const a=spec[k];
+  if(a==='bool'){if(v===true||v==='true')out[k]=true;else if(v===false||v==='false')out[k]=false;else throw Error('Invalid format switch: '+k);}
+  else if(a[2]==='num'&&typeof a[0]==='number'){const x=number(v);if(x===null||x<a[0]||x>a[1])throw Error('Invalid format number: '+k);out[k]=x;}
+  else{if(typeof v!=='string'||!a.includes(v))throw Error('Invalid format choice: '+k);out[k]=v;}
+ }
+ return out;
+}
+function studioFormatRecipe(workspace,id,meta={}){
+ let patch;
+ if(workspace==='chain1d'){
+  const recipes={'chain-paper':{chainLegend:true,chainErrors:true,chainConnect:true,chainPoints:true,chainFont:12,chainSize:4,chainLine:1.2,chainDark:false,chainGrid:true,chainTicks:true,chainNames:false,chainValues:false},'chain-presentation':{chainLegend:true,chainErrors:true,chainConnect:true,chainPoints:true,chainFont:18,chainSize:6,chainLine:2,chainDark:false,chainGrid:true},'chain-points':{chainConnect:false,chainPoints:true,chainErrors:true,chainLegend:true},'chain-lines':{chainConnect:true,chainPoints:true,chainErrors:true,chainLegend:true}};
+  patch=recipes[id]||(id==='example'&&meta.chain_layout?recipes['chain-paper']:null);
+ }else if(workspace==='studio3d'){
+  const recipes={'scatter3d':{mode:'scatter',plane:'3d',composite:false,points:true,legend:true},'surface3d':{mode:'surface',plane:'3d',composite:false,points:true,legend:true},'wireframe3d':{mode:'wireframe',plane:'3d',composite:false,points:true,legend:true},'column3d':{mode:'hist3d',plane:'3d',histMetric:'value',histBase:'xy',binMode:'unit',barWidth:.86,composite:false,legend:true},'heat2d':{mode:'heat-value',plane:'xy',binMode:'unit',composite:false,legend:true},'scatter2d':{mode:'scatter',plane:'xz',composite:false,legend:true,errorMode:'z'},'projection-atlas':{mode:'scatter',plane:'3d',sideBasis:'axes',sideMode:'scatter',sideLayout:'wide','side-xy':true,'side-xz':true,'side-yz':true,composite:false,legend:true},'count-histogram':{mode:'hist1d',histAxis:'2',composite:false,legend:true},'publication':{template:'nature-single',width:2103,ratio:1.35,font:13,size:3.5,line:1.2,dark:false,titleVisible:false}};
+  patch=recipes[id];
+  if(id==='example'){
+   if(!studioFormatSpec(workspace).mode.includes(meta.mode))throw Error('Unknown example plot mode');
+   patch={mode:meta.mode,plane:meta.mode.startsWith('heat-')?'xy':'3d',legend:true,composite:false};
+   if(meta.palette&&Object.hasOwn(palettes,meta.palette))patch.palette=meta.palette;
+   if(meta.mode==='hist3d'||meta.mode.startsWith('heat-'))Object.assign(patch,{binMode:'unit',histMetric:'value',barWidth:.86,zAspect:.70});
+   if(meta.chain_layout)Object.assign(patch,{mode:'scatter',plane:'xz',sideBasis:'axes',errorMode:'z',equalNuclear:false,'side-xy':false,'side-xz':false,'side-yz':false});
+   else if(meta.composite)Object.assign(patch,{composite:true,compositeMain:true,compositeLayout:'arranged','composite-xy':true,'composite-xz':true,'composite-yz':true,sideBasis:'axes',sideMode:meta.mode==='scatter'?'scatter':'heat-value'});
+  }
+ }else throw Error('Unknown figure workspace');
+ if(!patch)throw Error('Format does not belong to this workspace');
+ return validateStudioFormat(workspace,patch);
+}
+
 // Allow only explicitly public dataset IDs in a popup. Private rows stay in their original tab.
 function publicStudioSource(id){return typeof id==='string'&&(/^(ame|states)$/.test(id)||/^model:[A-Za-z0-9_-]{1,48}$/.test(id)||/^(example|compare):[A-Za-z0-9_]+\.csv$/.test(id));}
 function sanitizePopupSettings(settings){
@@ -540,5 +598,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({chainAxes,chainState,prepareChain,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({studioFormatSpec,validateStudioFormat,studioFormatRecipe,chainAxes,chainState,prepareChain,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });

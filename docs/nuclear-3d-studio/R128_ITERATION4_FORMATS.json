@@ -1,0 +1,45 @@
+{
+  "baseline": "fdb62923f17f8ea702404854269fc47ba344e50f",
+  "passes": 3,
+  "assertions": 282,
+  "cases": [
+    {
+      "pass": 1,
+      "label": "all reusable formats are independent of source, axes, ranges and data-specific labels"
+    },
+    {
+      "pass": 1,
+      "label": "all built-ins and example formats validate without forcing the example input"
+    },
+    {
+      "pass": 1,
+      "label": "format TXT round trip, strict bounds, malformed and private fields rejected"
+    },
+    {
+      "pass": 2,
+      "label": "all reusable formats are independent of source, axes, ranges and data-specific labels"
+    },
+    {
+      "pass": 2,
+      "label": "all built-ins and example formats validate without forcing the example input"
+    },
+    {
+      "pass": 2,
+      "label": "format TXT round trip, strict bounds, malformed and private fields rejected"
+    },
+    {
+      "pass": 3,
+      "label": "all reusable formats are independent of source, axes, ranges and data-specific labels"
+    },
+    {
+      "pass": 3,
+      "label": "all built-ins and example formats validate without forcing the example input"
+    },
+    {
+      "pass": 3,
+      "label": "format TXT round trip, strict bounds, malformed and private fields rejected"
+    }
+  ],
+  "scope": "Direct V8 format policy, recipe and TXT replay; UI syntax; full browser untested",
+  "sourceDataChanged": false
+}
