@@ -113,14 +113,14 @@ def run_action_audit(browser, base, route_handler, ready):
                 assert len(rows) == count, (len(rows), count)
                 return {"rows": count, "columns": list(rows[0]) if rows else []}
 
-            def workbook(data):
+            def workbook(data, expected):
                 with zipfile.ZipFile(io.BytesIO(data)) as book:
                     assert book.testzip() is None
                     assert "xl/workbook.xml" in book.namelist()
                     sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
                     ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
                     rows = sheet.findall(".//x:sheetData/x:row", ns)
-                    assert len(rows) >= 2
+                    assert len(rows) == expected + 1, (len(rows), expected + 1)
                     return {"worksheet_rows_including_header": len(rows), "zip_crc": "verified"}
 
             def ready_file(count, mode=None):
@@ -193,7 +193,7 @@ def run_action_audit(browser, base, route_handler, ready):
                 full = download("full-table-csv", lambda b: count_csv(b, 4))
                 txt = download("full-table-txt", lambda b: count_csv(b, 4, "\t"))
                 assert csv_rows(full) == csv_rows(txt, "\t")
-                download("full-table-xlsx", workbook)
+                download("full-table-xlsx", lambda b: workbook(b, 4))
                 download("csv", lambda b: count_csv(b, 4))
                 def svg_check(b):
                     node = ET.fromstring(b)
@@ -229,7 +229,7 @@ def run_action_audit(browser, base, route_handler, ready):
                 ready_file(3, "chain1d")
                 assert loc("chainType").input_value() == "xy"
                 record("apply-local creates true independent XY", {"rows": 3, "mode": "chain1d"})
-                xlsx = download("full-table-xlsx", workbook)
+                xlsx = download("full-table-xlsx", lambda b: workbook(b, 3))
                 loc("autoApplyFile").check()
                 loc("local-file").set_input_files({"name": "roundtrip.xlsx", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "buffer": xlsx})
                 ready_file(3, "chain1d")
