@@ -55,5 +55,6 @@ test('append compatible local tables retains tokens and rejects incompatible uni
  const q=W.appendLocalTables(a,b,'First','Second'),t=C.readTable(q.text);
  assert.equal(q.total,2);assert.deepEqual(t.rows[0].slice(0,8),C.readTable(a).rows[0]);assert.equal(t.rows[0].at(-1),'First');assert.equal(t.rows[1].at(-1),'Second');
  assert.throws(()=>W.appendLocalTables(a,b.replace('keV','MeV')),/unit/);assert.throws(()=>W.appendLocalTables(a,'X,Y\n1,2'),/scientific columns/);
+ const m='Z,N,value,unit,quantity\n50,50,1,keV,me\n';assert.throws(()=>W.appendLocalTables(m,m.replace(',me',',s2n')),/physical quantity/);
  const z=W.appendLocalTables(q.text,b,'Combined','Third');assert.equal(z.total,3);assert.equal(C.readTable(z.text).rows[0].at(-1),'First');
 });
