@@ -773,7 +773,7 @@ with sync_playwright() as pw:
             cv=studio.locator("[data-studio-chain-canvas]")
             loc("chainColourMethod").select_option("manual")
             loc("chainColourEdges").fill("25,75");loc("chainColourEdges").press("Tab")
-            page.wait_for_function("""()=>{const c=document.querySelector('[data-studio-chain-canvas]');return c?.dataset.chainPoints==='7'&&c.dataset.chainColourMissing==='1'&&c.dataset.chainColourFlagged==='1'}""")
+            page.wait_for_function("""()=>{const h=document.querySelector('[data-nc-studio]'),c=h?.querySelector('[data-studio-chain-canvas]');return h?.dataset.studioState==='ready'&&c?.dataset.chainPoints==='7'&&c.dataset.chainColourMissing==='1'&&c.dataset.chainColourFlagged==='1'&&c.dataset.chainColourMethod==='manual'&&c.dataset.chainColourClasses==='3'}""",timeout=60000)
             def chain_rows():
                 return list(csv.DictReader(io.StringIO(receipt(page,action("chain-csv")).decode("utf-8-sig"))))
             rows=chain_rows();assert len(rows)==7 and "z_value" not in rows[0]
@@ -786,7 +786,8 @@ with sync_playwright() as pw:
             with zipfile.ZipFile(io.BytesIO(xlsx)) as book:assert "xl/worksheets/sheet1.xml" in book.namelist()
             assert b"Nuclear Data 1D Chain" in receipt(page,action("chain-svg"))
             domain=cv.get_attribute("data-chain-domain")
-            series=reveal("[data-studio-chain-series] input").first
+            series=studio.locator("[data-studio-chain-series] input").first
+            series.evaluate("(e)=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true}")
             old=revision(studio);series.uncheck()
             page.wait_for_function("""()=>{const c=document.querySelector('[data-studio-chain-canvas]');return c?.dataset.chainPoints==='7'&&Number(c.dataset.chainRendered)<7}""")
             assert cv.get_attribute("data-chain-domain")==domain
