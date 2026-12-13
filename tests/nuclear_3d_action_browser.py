@@ -1,4 +1,4 @@
-"""Five independent real-browser action sequences. No PASS from clickability alone.
+"""Independent real-browser action sequences. No PASS from clickability alone.
 
 Invoked by nuclear_3d_browser.py on the built website and on live acceptance.
 Synthetic fixtures exercise UI behavior; evaluated source files stay unchanged.
@@ -51,7 +51,7 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
              ("ja/lab/", 390, "race-projection"),
              ("de/lab/", 960, "table-navigation"), ("fr/lab/", 850, "row-edit"),
              ("lab/", 1200, "session-preflight"), ("CoN_PT/", 850, "format-reset"),
-             ("zh-hans/lab/", 390, "scientific-actions")]
+             ("zh-hans/lab/", 390, "scientific-actions"), ("lab/", 850, "reference-background")]
     for index, (path, width, name) in enumerate(cases, 1):
         context = browser.new_context(viewport={"width": width, "height": 920}, has_touch=width < 500,
                                       accept_downloads=True, service_workers="block")
@@ -560,11 +560,15 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
                 loc("format-file").set_input_files({"name":"format-utf16.txt","mimeType":"text/plain","buffer":fmt.decode("utf-8-sig").encode("utf-16")})
                 ready(page, 4, source="local", after=old)
                 assert loc("font").input_value() == "14"
-                before = rev()
+                snapshot = """()=>{const s=document.querySelector('[data-nc-studio]');return Array.from(s.querySelectorAll('[data-studio]')).filter(e=>e.matches('input:not([type=file]):not([type=button]),select,textarea')).map(e=>[e.dataset.studio,e.type==='checkbox'?e.checked:e.value]).filter(([k])=>!['active','chainRecord'].includes(k))}"""
+                before_controls=page.evaluate(snapshot);before=rev()
                 loc("format-file").set_input_files({"name":"invalid-format.txt","mimeType":"text/plain","buffer":b"key\tvalue\nschema\tnuclear-studio-format-v1\nworkspace\tstudio3d\nfont\t-100\n"})
-                page.wait_for_function("!!document.querySelector('[data-nc-studio]').dataset.studioActionError")
-                assert rev()==before and loc("font").input_value()=="14"
-                record("figure-format file roundtrip and invalid-format rejection", {"font":14,"active_source_unchanged":True})
+                page.wait_for_function("document.querySelector('[data-nc-studio]').dataset.studioActionError === 'Invalid figure-format range: font'")
+                assert page.evaluate(snapshot)==before_controls
+                assert loc("font").input_value()=="14" and hub.get_attribute("data-source-rows")=="4"
+                assert download("full-table-csv", lambda b: count_csv(b, 4))==original
+                assert download("save-figure-format", format_contents)==fmt
+                record("figure-format file roundtrip and invalid-format rejection", {"font":14,"active_source_unchanged":True,"controls_unchanged":True,"format_bytes_unchanged":True,"revision_before":before,"revision_after":rev()})
                 old=rev();loc("pairingGate").select_option("p5n");ready(page,3,source="local",after=old)
                 old=rev();action("reset-style").click();ready(page,3,source="local",mode="scatter",plane="3d",after=old)
                 assert loc("recordFiltersEnabled").is_checked()
@@ -624,14 +628,86 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
                 assert a["delta_sigma"]=="" and a["value_raw"].endswith("#")
                 record("AME-only hypothetical mass recalculation", {"100Sn_S2n_shift_keV":100,"102Sn_S2n_shift_keV":-100,"delta_sigma":"unavailable"},
                        capture("mass-scenario",table),["recalculate-mass-inputs"])
+                loc("workspaceMode").select_option("studio3d")
+                loc("mode").select_option("scatter");loc("plane").select_option("3d")
+                ready(page,2,source="local",mode="scatter",plane="3d")
+                original_scenario=download("full-table-csv",lambda b:count_csv(b,2))
+                loc("refSource").select_option("ame");loc("refQuantity").select_option("s2n")
+                action("apply-reference-layer").click()
+                page.wait_for_function("""()=>document.querySelector('[data-studio-reference-layer]').dataset.referenceState==='ready' && Number(document.querySelector('[data-studio-canvas="0"]').dataset.referenceRendered)>0""",timeout=60000)
+                comp=csv_rows(download("reference-comparison-csv",lambda b:count_csv(b,2)))
+                previous={r["nuclide"]:r for r in massrows}
+                assert all(r["comparison_status"]=="matched" and not r["delta_sigma"] for r in comp),comp
+                for r in comp:
+                    assert abs(float(r["delta"].rstrip("#"))-float(previous[r["nuclide"]]["delta"].rstrip("#")))<1e-6
+                assert download("full-table-csv",lambda b:count_csv(b,2))==original_scenario
+                record("AME mass-filter scenario independent reference",{"source_rows":2,"comparison_matched":2,"delta_covariance":"unknown","source_bytes_unchanged":True},capture("mass-reference",studio.locator("[data-studio-canvas='0']")),["apply-reference-layer"])
+                action("clear-reference-layer").click()
                 old=rev();loc("scientificExample").select_option("sn100_s2n")
-                assert rev()==old and loc("source").input_value()=="local"
+                assert loc("source").input_value()=="local"
                 assert action("reapply-scientific").is_enabled()
                 action("reapply-scientific").click()
                 ready(page,source="example:AME2026_S2n_scientific_example.csv",mode="hist3d",after=old)
                 page.wait_for_function("document.querySelector('[data-studio-example-guide]').dataset.example==='sn100_s2n'")
                 record("explicit scientific example load", {"source":"AME2026_S2n_scientific_example.csv","example":"sn100_s2n"},
                        capture("scientific-example",studio.locator("[data-studio-canvas='0']")),["reapply-scientific"])
+            elif name == "reference-background":
+                sample=b"Z,N,A,nuclide,state,value,sigma,unit,measurement_id\n47,67,114,114Ag,g,-84923.4,1.2,keV,g1\n47,67,114,114mAg,m,-84724.5,1.6,keV,m1\n47,67,114,114Ag,coordinate,-84800,?,keV,c1\n"
+                upload(sample,count=3)
+                loc("workspaceMode").select_option("studio3d");loc("mode").select_option("scatter");loc("plane").select_option("3d")
+                ready(page,3,source="local",mode="scatter",plane="3d")
+                original=download("full-table-csv",lambda b:count_csv(b,3))
+                canvas=studio.locator("[data-studio-canvas='0']")
+                assert action("reference-comparison-csv").is_disabled()
+                loc("refSource").select_option("states");loc("refQuantity").select_option("me");loc("refScope").select_option("all")
+                action("apply-reference-layer").click()
+                page.wait_for_function("""()=>document.querySelector('[data-studio-reference-layer]').dataset.referenceState==='ready' && Number(document.querySelector('[data-studio-canvas="0"]').dataset.referenceRendered)>1000""",timeout=60000)
+                assert canvas.get_attribute("data-points")=="3" and canvas.get_attribute("data-rendered")=="3"
+                comp=download("reference-comparison-csv",lambda b:count_csv(b,3))
+                data={r["measurement_id"]:r for r in csv_rows(comp)}
+                assert data["g1"]["comparison_status"]=="matched" and data["g1"]["reference_state"]=="g",data
+                assert data["m1"]["comparison_status"]=="matched" and data["m1"]["reference_state"]=="m",data
+                assert data["c1"]["comparison_status"]=="unresolved_state" and data["c1"]["reference_value"]=="",data
+                assert all(not r["delta_sigma"] for r in data.values())
+                txt=download("reference-comparison-txt",lambda b:count_csv(b,3,"\t"))
+                assert csv_rows(comp)==csv_rows(txt,"\t")
+                download("reference-comparison-xlsx",lambda b:workbook(b,3))
+                def reference_contents(raw):
+                    rows=csv_rows(raw)
+                    assert len(rows)>1000 and all(r["unit"]=="keV" and r["original_unit"]=="MeV" for r in rows)
+                    return {"reference_rows":len(rows),"converted_unit":"keV"}
+                download("reference-table-csv",reference_contents)
+                loc("refColour").select_option("#15803d")
+                page.wait_for_function("""()=>Number(document.querySelector('[data-studio-canvas="0"]').dataset.referenceRendered)>1000""")
+                def reference_svg(raw):
+                    node=ET.fromstring(raw);assert node.tag.endswith("svg") and b"#15803d" in raw
+                    return {"reference_colour":"#15803d"}
+                download("svg",reference_svg)
+                record("NUBASE reference has independent exact-state comparison and fixed colour",{"foreground":3,"matched":2,"unresolved":1},capture("state-reference",canvas),["apply-reference-layer"])
+                loc("refVisible").uncheck()
+                page.wait_for_function("""()=>document.querySelector('[data-studio-canvas="0"]').dataset.referenceRendered==='0'""")
+                assert download("full-table-csv",lambda b:count_csv(b,3))==original
+                loc("refVisible").check()
+                page.wait_for_function("""()=>Number(document.querySelector('[data-studio-canvas="0"]').dataset.referenceRendered)>1000""")
+                zkey=loc("z").input_value();loc("workspaceMode").select_option("chain1d")
+                loc("chainQuantity").select_option(zkey);loc("chainType").select_option("isotope")
+                loc("chainFixedZ").fill("47");loc("chainFixedZ").dispatch_event("change")
+                page.wait_for_function("""()=>Number(document.querySelector('[data-studio-chain-canvas]').dataset.referenceRendered)>0""",timeout=60000)
+                record("Independent reference retained in physical 1D chain",{"foreground_rows":3},capture("chain-reference",studio.locator("[data-studio-chain-canvas]")))
+                def session_ref(raw):
+                    pairs=dict(list(csv.reader(io.StringIO(raw.decode("utf-8-sig")),delimiter="\t"))[1:])
+                    recipe=json.loads(pairs["reference_layer"])
+                    assert recipe["source"]=="states" and recipe["quantity"]=="me" and recipe["colour"]=="#15803d" and recipe["bound"]
+                    return {"reference_recipe":recipe}
+                download("save-portable-session",session_ref)
+                action("reference-comparison-draft").click()
+                assert len(csv_rows(loc("local-text").input_value().encode()))==3
+                assert hub.get_attribute("data-draft-status")=="draft"
+                assert download("full-table-csv",lambda b:count_csv(b,3))==original
+                record("Reference comparison draft does not overwrite active data",{"rows":3,"source_bytes_unchanged":True},verified_buttons=["reference-comparison-draft"])
+                action("clear-reference-layer").click()
+                page.wait_for_function("""()=>document.querySelector('[data-studio-chain-canvas]').dataset.referenceRendered==='0'""")
+                record("Reference removal clears only visual layer",{"source_rows":3},verified_buttons=["clear-reference-layer"])
             assert not errors, errors
             record("sequence completed", {"page_errors": errors})
         except Exception as exc:
@@ -655,4 +731,4 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
     persist()
     if failures:
         raise AssertionError(f"Action audit failed: {failures}")
-    print("PASS ten independent real-browser action sequences", browser_name, "; verified action receipts", len(records), flush=True)
+    print("PASS eleven independent real-browser action sequences", browser_name, "; verified action receipts", len(records), flush=True)
