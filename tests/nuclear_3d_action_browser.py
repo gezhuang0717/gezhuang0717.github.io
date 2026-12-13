@@ -20,15 +20,15 @@ NUCLEAR = b"Z,N,A,nuclide,state,value,sigma,unit,d3n,d3p,d5n,d5p\n50,50,100,100S
 CHART = b"Z,N,A,nuclide,state,measurement_id,value [keV],value [keV]_sigma,Other [fm],comment\n50,66,116,116Sn,g,a,10.000#,0.1#,3.5,test one\n50,67,117,117Sn,g,b,20,0.2,3.6,test two\n"
 
 
-def run_action_audit(browser, base, route_handler, ready):
-    evidence = Path(os.environ.get("STUDIO_EVIDENCE_DIR", "studio-ui-evidence")) / "action-audit"
+def run_action_audit(browser, base, route_handler, ready, browser_name="chromium"):
+    evidence = Path(os.environ.get("STUDIO_EVIDENCE_DIR", "studio-ui-evidence")) / ("action-audit" if browser_name == "chromium" else "action-audit-" + browser_name)
     evidence.mkdir(parents=True, exist_ok=True)
     records, failures, inventories = [], [], []
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
     def persist():
         report = {"commit": commit, "base": base, "scope": "built site" if route_handler else "live site",
-                  "browser": browser.version, "records": records, "failed_sequences": failures,
+                  "browser": browser.version, "browser_engine": browser_name, "records": records, "failed_sequences": failures,
                   "button_inventory": inventories}
         (evidence / "ACTION_ACCEPTANCE.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         with (evidence / "ACTION_ACCEPTANCE.csv").open("w", encoding="utf-8", newline="") as stream:
@@ -607,4 +607,4 @@ def run_action_audit(browser, base, route_handler, ready):
     persist()
     if failures:
         raise AssertionError(f"Action audit failed: {failures}")
-    print("PASS ten independent real-browser action sequences; verified action receipts", len(records), flush=True)
+    print("PASS ten independent real-browser action sequences", browser_name, "; verified action receipts", len(records), flush=True)
