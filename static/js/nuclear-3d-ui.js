@@ -414,7 +414,7 @@ const fileReceipt=mk('p',{'data-studio-file-receipt':'',class:'zg-small','aria-l
 // Invalidate outstanding file reads when another input is chosen.
 // Keep the last successfully applied data and the previous valid draft.
 function cancelFileRead(){fileEpoch++;if(fileReceipt.dataset.state==='loading'){fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='cancelled';fileReceipt.textContent=words('File read cancelled; active data unchanged.','文件读取已取消；当前数据未改变。');file.value='';}}
-function inputFailure(e){const msg=String(e?.message||e);fileReceipt.textContent=words('Input not applied: ','输入未应用：')+msg;fileReceipt.dataset.state='error';editStatus.textContent=fileReceipt.textContent;actionError(e);}
+function inputFailure(e){const msg=String(e?.message||e);fileReceipt.textContent=words('Input not applied: ','输入未应用：')+msg;fileReceipt.dataset.state='error';editStatus.textContent=fileReceipt.textContent;actionError(e);syncDataHub();}
 async function useSheet(i,epoch){
  const book=fileWorkbook,sheet=book?.sheets[i];if(!sheet||epoch!==fileEpoch)return;
  try{if(sheet.error)throw Error(sheet.error);const parsed=W.normalizeInput(sheet.text);
@@ -422,10 +422,10 @@ async function useSheet(i,epoch){
   setDraft(parsed.text,name);if(epoch!==fileEpoch)return;
   local.parentElement.open=true;syncDraftPreview();fileReceipt.dataset.state='loaded';
   fileReceipt.textContent=name+' · '+parsed.rows+' '+words('rows','行')+' · '+parsed.columns+' '+words('columns','列')+([...sheet.notes,...parsed.notes].length?' · '+[...sheet.notes,...parsed.notes].join(' · '):'');
-  if(on('autoApplyFile'))await applyDraft();
+  syncDataHub();if(on('autoApplyFile'))await applyDraft();
  }catch(e){if(epoch===fileEpoch)inputFailure(e);}
 }
-file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const epoch=++fileEpoch;clearActionError();fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='loading';fileReceipt.textContent=words('Reading file: ','正在读取文件：')+f.name;try{const book=await W.readInputFile(f);if(epoch!==fileEpoch)return;fileWorkbook={...book,name:f.name};opts(sheetSelect,book.sheets.map((s,i)=>[String(i),s.name+(s.error?' · '+words('unavailable','不可用'):'')]),'0');sheetSelect.closest('label').hidden=book.format!=='XLSX';await useSheet(0,epoch);}catch(e){if(epoch===fileEpoch)inputFailure(e);}finally{if(epoch===fileEpoch)file.value='';}};
+file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const epoch=++fileEpoch;clearActionError();fileWorkbook=null;sheetSelect.closest('label').hidden=true;fileReceipt.dataset.state='loading';fileReceipt.textContent=words('Reading file: ','正在读取文件：')+f.name;syncDataHub();try{const book=await W.readInputFile(f);if(epoch!==fileEpoch)return;fileWorkbook={...book,name:f.name};opts(sheetSelect,book.sheets.map((s,i)=>[String(i),s.name+(s.error?' · '+words('unavailable','不可用'):'')]),'0');sheetSelect.closest('label').hidden=book.format!=='XLSX';await useSheet(0,epoch);}catch(e){if(epoch===fileEpoch)inputFailure(e);}finally{if(epoch===fileEpoch)file.value='';}};
 sheetSelect.onchange=()=>{clearActionError();return useSheet(Number(sheetSelect.value),++fileEpoch);};
 function saveInput(format,raw=ta.value,stem='input-data'){const t=W.parse(raw);if(format==='xlsx'){save(new Blob([C.xlsx([t.header,...t.rows.map(r=>t.header.map(k=>r[k]))])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),stem+'.xlsx');return;}save(new Blob([W.table(t.header,t.rows,format==='txt'?'\t':',')],{type:'text/plain;charset=utf-8'}),stem+'.'+format);}
 button('copy-current-input',WL('Copy current plotting columns to editor','复制当前输入到编辑区','Kopioi syöte','Eingabe kopieren','入力をコピー','Copier les données'),local,copyInput);
@@ -1536,7 +1536,7 @@ for(const [flag,bounds] of Object.entries(C.axisRangeGroups)){
  const chain=flag.startsWith('chain');control[flag].onchange=chain?scheduleRender:requestRefresh;
  for(const k of bounds)control[k].onchange=()=>{if(String(v(k)??'').trim())set(flag,true);else if(bounds.every(b=>!String(v(b)??'').trim()))set(flag,false);if(chain)scheduleRender();else requestRefresh();};
 }
-control.weight.onchange=()=>{set('weightEnabled',!!v('weight'));requestRefresh();};control.weightEnabled.onchange=requestRefresh;
+control.weight.onchange=()=>{set('weightEnabled',!!v('weight'));requestRefresh();};control.weightEnabled.onchange=()=>{if(!v('weight'))set('weightEnabled',false);requestRefresh();};
  for(const k of recordFilterKeys)control[k].onchange=()=>{if(k!=='recordFiltersEnabled'&&k!=='gate1Enabled'&&k!=='gate2Enabled'&&k!=='localNZ')set('recordFiltersEnabled',true);requestRefresh();};
  for(const k of ['gate1Enabled','gate2Enabled','localNZ'])control[k].onchange=()=>{if(on(k))set('recordFiltersEnabled',true);requestRefresh();};
  for(const k of ['x','y','z'])control[k].onchange=()=>{for(const q of layerIds)for(const a of ['x','y','z'])set('axis-caption-'+q+'-'+a,'');requestRefresh();};
@@ -1550,7 +1550,13 @@ function syncSigma(){set('showSigma',root.dataset.uncertaintyVisible!=='false');
 control.showSigma.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));control.notation.onchange=()=>root.zgSetUncertaintyDisplay?.(on('showSigma'),v('notation'));
 new MutationObserver(syncSigma).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
 let lastWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width!==lastWidth){lastWidth=width;if(host.open&&prepared.length)scheduleRender();}}).observe(plotHost);
-root.addEventListener('zg-studio-my-data-change',()=>{updateSourceOptions();if(values()==='mine'&&ready){dataTable.open=true;changeSource(true);}else syncDataHub();});
+root.addEventListener('zg-studio-my-data-change',()=>{
+ updateSourceOptions();if(values()==='mine'&&ready){dataTable.open=true;
+  const signature=cols=>JSON.stringify(cols.map(c=>[c.key,c.label,c.unit||'']));
+  const compatible=dataset?.selectionId==='mine'&&signature(dataset.columns||[])===signature(api.columns('mine'));
+  changeSource(!compatible);
+ }else syncDataHub();
+});
 root.addEventListener('zg-nz-gate-change',()=>{if(ready&&dataset&&dataset.selectionId===values())requestRefresh();});
 const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new MutationObserver(()=>{if(host.open&&ready&&values()==='ame')requestRefresh();}).observe(reaction,{attributes:true,attributeFilter:['data-ready']});
 
@@ -1650,11 +1656,11 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  function dataLoaded(){return !!(dataset&&dataset.selectionId===values()&&values()!=='empty'&&!loading&&dataset.rows?.length);}
  function dataCohort(){return chainActive()?chainData?.points:prepared[active]?.prep.points;}
  function syncDataHub(){
-  syncDraftPreview();syncOutputAvailability();const loaded=dataLoaded(),rows=loaded?dataset.rows?.length||0:0,points=loaded&&!dirty?(dataCohort()?.length||0):0;
+  if(!v('weight'))set('weightEnabled',false);syncDraftPreview();syncOutputAvailability();const loaded=dataLoaded(),rows=loaded?dataset.rows?.length||0:0,points=loaded&&!dirty?(dataCohort()?.length||0):0;
   activeCheck.checked=loaded;activeName.textContent=loaded?DH.active+': '+sourceLabel():loading?DH.loading:DH.inactive;
   activeStatus.textContent=loaded?rows+' '+DH.count+' · '+points+' '+DH.selected+(dirty?' · '+words('plot update required','绘图需要更新'):''):!loading&&values()==='mine'?WL('No applied chart My Data. Open chart input or load a Studio file.','没有已应用的核图我的数据；请打开核图输入或载入工作台文件。','Ei käytettyä kartan omaa aineistoa.','Keine angewandten Kartendaten.','核図表の適用データなし。','Aucune donnée de carte appliquée.'):'';
   draftStatus.textContent=ta.value.trim()?(loaded&&values()==='local'&&ta.value===localRaw?DH.applied:DH.pending):DH.blank;
-  const weights=C.weightSummary(loaded?(dataCohort()||[]).map(p=>p.row):[],effectiveWeightKey());weightStatus.textContent=effectiveWeightKey()?label(effectiveWeightKey())+' · '+weights.positive+' '+words('positive','正值')+' · '+weights.missing+' '+words('missing','缺失')+' · '+weights.nonpositive+' '+words('nonpositive (excluded from weighted means)','非正值（不参与加权均值）'):words('Unit weights (1 per record). Weighted mean = ordinary mean.','单位权重（每条记录为 1）；加权均值等于普通均值。');weightQuick.dataset.weightEnabled=String(on('weightEnabled'));weightQuick.dataset.effectiveWeight=effectiveWeightKey();
+  const weights=C.weightSummary(loaded&&!dirty?(dataCohort()||[]).map(p=>p.row):[],effectiveWeightKey());weightStatus.textContent=effectiveWeightKey()?label(effectiveWeightKey())+' · '+weights.positive+' '+words('positive','正值')+' · '+weights.missing+' '+words('missing','缺失')+' · '+weights.nonpositive+' '+words('nonpositive (excluded from weighted means)','非正值（不参与加权均值）'):words('Unit weights (1 per record). Weighted mean = ordinary mean.','单位权重（每条记录为 1）；加权均值等于普通均值。');weightQuick.dataset.weightEnabled=String(on('weightEnabled'));weightQuick.dataset.effectiveWeight=effectiveWeightKey();
   hub.dataset.activeSource=loaded?dataset.selectionId:'';hub.dataset.sourceRows=String(rows);hub.dataset.plotRows=String(points);hub.dataset.draftStatus=!ta.value.trim()?'empty':loaded&&values()==='local'&&ta.value===localRaw?'applied':'draft';
   const editButton=sourceActions.querySelector('[data-studio-action=quick-copy-all]');if(editButton)editButton.disabled=!loaded||!rows;
  if(loaded&&dirty)activeName.textContent=sourceLabel()+' · '+words('loaded; plot not ready','已载入；绘图尚未就绪');activeCheck.checked=loaded&&!dirty;
@@ -1834,7 +1840,8 @@ function syncOutputAvailability(){
  const canOutput=id=>id.startsWith('full-')?loaded:id==='session'?valid:id==='bins'?valid&&!one&&hasBins:id==='bar'?valid&&hasBar:id==='plot-csv'?valid&&plot:valid&&figure;
  toggle('learn-apply-output',outputLearn.toggle.checked&&canOutput(outputLearn.menu.value));toggle('learn-apply-quick-output',quickOutput.toggle.checked&&canOutput(quickOutput.menu.value));
  for(const id of ['copy-current-input','copy-all-input','download-all-csv','download-all-txt','download-original-input','quick-copy-all'])toggle(id,loaded);
- toggle('download-original-txt',loaded&&(values().startsWith('example:')||values().startsWith('compare:')));
+ toggle('download-original-txt',loaded&&(values().startsWith('example:')||values().startsWith('compare:')));toggle('save-portable-session',valid);
+ control.weightEnabled.disabled=one||!loaded||!v('weight');
  const draft=!!draftPreviewTable,reading=fileReceipt.dataset.state==='loading';
  for(const f of ['csv','txt','xlsx'])toggle('save-input-'+f,draft&&!reading);
  toggle('apply-local',draft&&!loading&&!reading);
