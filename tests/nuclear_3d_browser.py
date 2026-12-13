@@ -705,6 +705,39 @@ with sync_playwright() as pw:
             ready(page,3,source="local",after=old)
             assert [loc(k).input_value() for k in ("x","y","z")]==list(xyz)
             print("PASS R12 generic arbitrary axes, unknown nuclear coordinates and portable recovery",path,width,flush=True)
+
+            # R12.7: independent 1D cohort, preserved 3D settings and session.
+            chain_fixture="Z,N,value,value_sigma,other,state,measurement_id\n3,3,1,0.1,7,g,a\n3,4,2,0.2,,g,b\n3,5,3,0.3,9,g,c\n4,4,4,0.4,8,g,d\n5,5,5,0.5,6,g,e\n4,3,6,0.6,5,g,f\n"
+            loc("local-text").fill(chain_fixture);old=revision(studio);action("apply-local").click()
+            ready(page,source="local",after=old)
+            loc("z").select_option("c4");ready(page,5,source="local")
+            before_axes=[loc(k).input_value() for k in ("x","y","z","plane")]
+            old=revision(studio);loc("mode").select_option("chain1d")
+            loc("chainFamily").select_option("isotope");loc("chainFixed").fill("3");loc("chainFixed").press("Tab")
+            loc("chainObservable").select_option("c2");loc("chainState").select_option("ground")
+            ready(page,3,panels=1,source="local",mode="chain1d",plane="xy",after=old)
+            assert all(loc(k).is_disabled() for k in ("x","y","z","plane","histMetric","composite"))
+            canvas=studio.locator("[data-studio-canvas='0']")
+            assert canvas.get_attribute("data-chain-coordinate")=="A"
+            assert canvas.get_attribute("data-chain-segments")=="2"
+            chain_csv=receipt(page,action("csv"))
+            chain_rows=list(csv.DictReader(io.StringIO(chain_csv.decode("utf-8-sig"))))
+            assert len(chain_rows)==3 and "z_value" not in chain_rows[0]
+            assert [float(q["y_value"]) for q in chain_rows]==[1.,2.,3.]
+            chain_saved=receipt(page,action("save-settings"))
+            assert b"chainObservable" in chain_saved and b"chain1d" in chain_saved
+            old=revision(studio);loc("chainFamily").select_option("nz")
+            ready(page,3,mode="chain1d",after=old)
+            assert loc("chainFixed").is_disabled()
+            old=revision(studio);loc("mode").select_option("scatter")
+            ready(page,5,source="local",mode="scatter",after=old)
+            assert [loc(k).input_value() for k in ("x","y","z","plane")]==before_axes
+            assert not loc("x").is_disabled()
+            old=revision(studio);loc("settings-file").set_input_files({"name":"chain-settings.txt","mimeType":"text/plain","buffer":chain_saved})
+            ready(page,3,mode="chain1d",plane="xy",after=old)
+            assert receipt(page,action("csv"))==chain_csv
+            canvas.screenshot(path=str(evdir/(stem+"_chain1d.png")),animations="disabled")
+            print("PASS R12.7 true 1D scientific chain, independent cohort, controls, CSV and TXT restore",path,width,flush=True)
             # Full source remains available; capture the wider even-even example.
             old=revision(studio);loc("examplePreset").select_option("e2");action("apply-example-preset").click()
             ready(page,649,source=example_id,mode="hist3d",plane="3d",after=old)

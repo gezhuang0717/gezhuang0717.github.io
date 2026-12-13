@@ -114,6 +114,14 @@ function exteriorAxes(dom,displayDom,camera){
  return out;
 }
 function build(prep,opt={},width=960,height=560){
+ // Adapt the genuine two-dimensional scientific cohort to legacy geometry.
+ // The internal duplicate is not an exported observable.
+ if(prep.chain){
+  if(prep.domains.length!==2)throw Error('Invalid chain geometry');
+  const c=prep.chain,l=opt.labels||[c.coordinate,c.observable],u=opt.units||['',''];
+  prep={...prep,domains:[...prep.domains,prep.domains[1]],points:prep.points.map(p=>({...p,raw:[...p.raw,p.raw[1]],v:[...p.v,p.v[1]],ds:[...p.ds,p.ds[1]]}))};
+  opt={...opt,mode:'chain1d',plane:'xy',labels:[l[0],l[1],l[1]],units:[u[0],u[1],u[1]],scales:['linear',c.scale,c.scale],integerAxes:[true,!!opt.integerAxes?.[1],false],wallPlanes:[],mainGeometry:true,equalNuclear:false,errorMode:opt.errorMode==='z'?'xyz':opt.errorMode};
+ }
  // One authoritative display switch; markers remain independent.
  if(opt.pointLabelsEnabled===false)opt={...opt,labelsVisible:false,highlightLabel:false,nuclideLabels:false};
  if(opt.mode==='hist3d'&&!opt.histReordered){const base=opt.histBase||'xy',pair=planeAxes(base),order=[...pair,[0,1,2].find(i=>!pair.includes(i))];if(base!=='xy'){const next={...opt,histReordered:true,histBase:'xy'};for(const k of ['labels','units','scales','integerAxes','axisCaptions'])if(opt[k])next[k]=order.map(i=>opt[k][i]);const scene=build(C.reorderPrepared(prep,order),next,width,height);scene.axisOrder=order;scene.histBase=base;return scene;}}
@@ -122,6 +130,7 @@ function build(prep,opt={},width=960,height=560){
  const camera=opt.camera||{az:38,el:26,zoom:1},mode=opt.mode||'scatter',plane=opt.plane||'3d',scales=opt.scales||['linear','linear','linear'],labels=opt.labels||['X','Y','Z'],units=opt.units||['','',''];
  const style={palette:opt.palette||'viridis',marker:opt.marker||'circle',opacity:safe(opt.opacity,.1,1,.85),size:safe(opt.size,1,14,3.8),line:safe(opt.line,.3,5,1.3),font:safe(opt.font,9,24,12)};
  const r={width:w,height:h,bg,shapes,picks,mode,plane,bins:[],rendered:0,errorBars:0,skippedErrors:0,note:'',colourDomain:null,colourLabel:'',overlayMarks:0,wallMarks:0,wallMarksByPlane:{xy:0,xz:0,yz:0},projectedPoints:0,colourBar:null,axisOrder:[0,1,2],histBase:opt.histBase||'xy',missingHeight:0,magicMarks:0,highlightMarks:0,pointLabels:0,pointValueLabels:0,compactLabels:0,magicGuideCount:0,referenceGuideCount:0,ordinaryLabelBudget:0,projectedPointsByPlane:{xy:0,xz:0,yz:0},wallPositions:{}};
+ if(prep.chain){r.chain=prep.chain;r.chainSegmentCount=0;}
  let clipped=false;const occupied=[];
  const add=(type,a)=>shapes.push({type,...a,...(clipped&&type!=='text'?{clip:true}:{})});
  const text=(x,y,t,align='center',size=style.font,fill=ink,kind='label',extra={})=>{
@@ -449,7 +458,7 @@ function build(prep,opt={},width=960,height=560){
   for(const {q,p} of faces){const vals=q.map(x=>x.colour).filter(finite),colour=vals.length?colourValue(mean(vals)):'#9ca3af';poly(p.map(coords),mode==='wireframe'?'none':colour,colour,style.line,mode==='wireframe'?.75:.46);}
   r.note+=(r.note?' · ':'')+'Observed-grid facets only; no missing lattice cells interpolated';
  }
- if(mode==='lines'||opt.connect===true){const group=opt.group||'Z',order=group==='Z'?'N':'Z';for(const [a,b] of C.segments(points,group,order,opt.adjacent!==false))line(p2(a.v),p2(b.v),clr(a),style.line,.66);}
+ if(prep.chain){if(opt.connect!==false)for(const [a,b] of C.chainSegments(points,prep.chain,opt.adjacent!==false)){line(p2(a.v),p2(b.v),clr(a),style.line,.66);Object.assign(shapes.at(-1),{kind:'chainSegment',from:a.row.id,to:b.row.id});r.chainSegmentCount++;}}else if(mode==='lines'||opt.connect===true){const group=opt.group||'Z',order=group==='Z'?'N':'Z';for(const [a,b] of C.segments(points,group,order,opt.adjacent!==false))line(p2(a.v),p2(b.v),clr(a),style.line,.66);}
  if(mode==='stems'&&showPlane==='3d')for(const q of screen){const v=q.point.v.slice();v[2]=low[2];line(p2(v),coords(q),clr(q.point),style.line,.55);}
  for(const q of screen){
   const point=q.point,colour=clr(point),selected=opt.selected===point.row.id,err=opt.errorMode||'none';
@@ -477,7 +486,7 @@ function build(prep,opt={},width=960,height=560){
   }
  }
  }
- finishAxes();if(!is3){const [i,j]=axisN;annotation2D(screen,i,j,2);}legend(prep.colourDomain,opt.colourLabel||unitLabel(2),!!opt.colourInteger,pointMap);r.rendered=points.length;const ov=(opt.overlayKeys||[]).filter(k=>points.some(p=>p.row.overlays?.includes(k)));if(ov.length){r.note+=(r.note?' · ':'')+'Overlay markers: '+ov.join(', ');}return r;
+ finishAxes();if(!is3){const [i,j]=axisN;annotation2D(screen,i,j,2);}legend(prep.colourDomain,opt.colourLabel||unitLabel(2),!!opt.colourInteger,pointMap);r.rendered=points.length;if(prep.chain)r.note+=(r.note?' · ':'')+'Scientific chain: '+prep.chain.family+(prep.chain.fixed===null?'':' '+prep.chain.fixed)+' · '+prep.chain.coordinate+' · '+r.chainSegmentCount+' unambiguous segments; source/state and duplicates preserved.';const ov=(opt.overlayKeys||[]).filter(k=>points.some(p=>p.row.overlays?.includes(k)));if(ov.length){r.note+=(r.note?' · ':'')+'Overlay markers: '+ov.join(', ');}return r;
 }
 
 function standaloneColourBar(meta,vertical=false){
