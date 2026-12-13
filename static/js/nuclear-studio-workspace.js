@@ -184,6 +184,10 @@ function appendLocalTables(active,additional,activeLabel='Existing local data',a
   const units=new Set(a.rows.map(r=>trim(r.unit)));
   if(b.rows.some(r=>!units.has(trim(r.unit))))throw Error('Append has a new or incompatible unit; convert explicitly before combining');
  }
+ if(a.header.includes('quantity')){
+  const quantities=new Set(a.rows.map(r=>trim(r.quantity).toLowerCase()));
+  if(b.rows.some(r=>!quantities.has(trim(r.quantity).toLowerCase())))throw Error('Append has a new or incompatible physical quantity; use separate columns or datasets');
+ }
  if(a.rows.length+b.rows.length>50000)throw Error('Combined table exceeds 50,000 rows');
  const h=a.header.includes('source')?a.header.slice():[...a.header,'source'];
  const project=(t,label)=>t.rows.map(r=>h.map(k=>k==='source'&&!t.header.includes(k)?label:r[k]??''));
