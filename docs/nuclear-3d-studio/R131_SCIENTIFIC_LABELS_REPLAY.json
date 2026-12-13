@@ -1,0 +1,69 @@
+{
+  "baseline": "5c9fd41585d0f9706fb19cc438fdd2986cfe7b21",
+  "passes": 3,
+  "assertions": 3855,
+  "cases": [
+    {
+      "pass": 1,
+      "label": "uniform subscript group in Canvas and SVG"
+    },
+    {
+      "pass": 1,
+      "label": "both magic families retained through cameras and modes 320"
+    },
+    {
+      "pass": 1,
+      "label": "both magic families retained through cameras and modes 390"
+    },
+    {
+      "pass": 1,
+      "label": "both magic families retained through cameras and modes 960"
+    },
+    {
+      "pass": 1,
+      "label": "N/Z switches and nonphysical planes remain independent"
+    },
+    {
+      "pass": 2,
+      "label": "uniform subscript group in Canvas and SVG"
+    },
+    {
+      "pass": 2,
+      "label": "both magic families retained through cameras and modes 320"
+    },
+    {
+      "pass": 2,
+      "label": "both magic families retained through cameras and modes 390"
+    },
+    {
+      "pass": 2,
+      "label": "both magic families retained through cameras and modes 960"
+    },
+    {
+      "pass": 2,
+      "label": "N/Z switches and nonphysical planes remain independent"
+    },
+    {
+      "pass": 3,
+      "label": "uniform subscript group in Canvas and SVG"
+    },
+    {
+      "pass": 3,
+      "label": "both magic families retained through cameras and modes 320"
+    },
+    {
+      "pass": 3,
+      "label": "both magic families retained through cameras and modes 390"
+    },
+    {
+      "pass": 3,
+      "label": "both magic families retained through cameras and modes 960"
+    },
+    {
+      "pass": 3,
+      "label": "N/Z switches and nonphysical planes remain independent"
+    }
+  ],
+  "scope": "Direct V8 source replay; Canvas mock, actual SVG scene, 105 camera/mode/viewport cases per pass; no browser execution",
+  "sourceDataChanged": false
+}

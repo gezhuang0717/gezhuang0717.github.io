@@ -41,6 +41,18 @@ function measurement(raw,sigmaRaw=null,basis=''){
  d.rawV=v.text;d.rawS=s.text;return d;
 }
 
+// Presentation only: one font and baseline for every grouped script.
+const scientificSub=Object.freeze(Object.fromEntries(Array.from('₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ').map((s,i)=>[s,Array.from('0123456789+-=()aehijklmnoprstuvx')[i]])));
+const scientificSuper=Object.freeze(Object.fromEntries(Array.from('⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾').map((s,i)=>[s,Array.from('0123456789+-=()')[i]])));
+function scientificTextRuns(value){
+ const text=String(value??'').replace(/(?<![\p{L}\p{N}])([Sδ])(?:_?2|₂)([npₙₚ])(?![\p{L}\p{N}])/gu,(_,q,k)=>q+'₂'+(/[nₙ]/.test(k)?'ₙ':'ₚ'))
+ .replace(/(?<![\p{L}\p{N}])([SΔδ])_([np])(?![\p{L}\p{N}])/gu,(_,q,k)=>q+({n:'ₙ',p:'ₚ'}[k]));
+ const runs=[];
+ for(const ch of text){const kind=Object.hasOwn(scientificSub,ch)?'sub':Object.hasOwn(scientificSuper,ch)?'super':'normal',c=kind==='sub'?scientificSub[ch]:kind==='super'?scientificSuper[ch]:ch;
+  if(runs.at(-1)?.kind===kind)runs.at(-1).text+=c;else runs.push({kind,text:c});}
+ return runs;
+}
+
 /* Presentation only; original column labels and data keys remain unchanged. */
 function columnParts(label,unit=''){
  const original=String(label??'').trim(),suffix=/_(sigma|uncertainty)$/i.exec(original);
@@ -647,5 +659,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({scientificTextRuns,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
