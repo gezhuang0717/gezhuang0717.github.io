@@ -324,7 +324,7 @@ with sync_playwright() as pw:
             settings=receipt(page,action("save-settings"))
             assert b"local_table" in settings and b"binMode" in settings and b"wall-yz" in settings
             assert all(k in settings for k in [b"bar-xy",b"wall-mark-yz",b"side-mode-xz"])
-            old=revision(studio);action("clear-local").click();ready(page,source="ame",after=old)
+            old=revision(studio);action("clear-local").click();page.wait_for_function("(old)=>{const h=document.querySelector('[data-nc-studio]');return h.dataset.studioState==='empty'&&h.querySelector('[data-studio=source]').value==='empty'&&Number(h.dataset.studioRevision)>old}",arg=old)
             loc("settings-file").set_input_files({"name":"studio-session.txt","mimeType":"text/plain","buffer":settings})
             ready(page,3,1,source="local")
             # Restoring the source is not equivalent to restoring the saved controls.
@@ -576,7 +576,7 @@ with sync_playwright() as pw:
             scientific=json.loads((Path(__file__).resolve().parents[1]/"static/data/examples/nudat3/scientific-presets.json").read_text(encoding="utf-8"))["presets"]
             page.wait_for_function("(n)=>document.querySelector('[data-studio=scientificExample]').options.length===n",arg=len(scientific)+1,timeout=60000)
             for preset in scientific[:5]+[p for p in scientific if p.get("scenario") or p.get("literature_update") or p.get("chain_layout")]:
-                old=revision(studio);loc("scientificExample").select_option(preset["id"])
+                old=revision(studio);loc("scientificExample").select_option(preset["id"]);action("reapply-scientific").click()
                 ready(page,source="example:"+preset["file"],mode=preset["mode"],plane=preset.get("chain_layout",{}).get("plane","3d"),after=old)
                 page.wait_for_function("(id)=>document.querySelector('[data-nc-studio]').dataset.studioScientificExample===id && document.querySelector('[data-nc-studio]').dataset.studioScientificTarget==='1'",arg=preset["id"],timeout=60000)
                 export=receipt(page,action("csv"))
@@ -615,7 +615,7 @@ with sync_playwright() as pw:
                 assert before==after_settings and revision(studio)==rev
             print("PASS R12 scientific presets, source values and empty no-op",path,width,flush=True)
             # R12: actual built-page input editor, labels and portable session.
-            old=revision(studio);loc("scientificExample").select_option("sn100_s2n")
+            old=revision(studio);loc("scientificExample").select_option("sn100_s2n");action("reapply-scientific").click()
             ready(page,source="example:AME2026_S2n_scientific_example.csv",mode="hist3d",plane="3d",after=old)
             page.wait_for_function("document.querySelector('[data-studio-example-guide]').dataset.example==='sn100_s2n'")
             action("open-input-editor").click()
