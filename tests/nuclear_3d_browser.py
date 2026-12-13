@@ -710,6 +710,43 @@ with sync_playwright() as pw:
             cv.screenshot(path=str(evidence/(stem+"-r127-colour-legend.png")))
             print("PASS R12.7 independent colour, legend, bin exports and session",path,width,flush=True)
             loc("symbolLegend").uncheck();loc("legendQuantity").uncheck();action("reset-colour-map").click()
+            # R12.8 independent chain controls, numeric colour and format/session exports.
+            action("open-input-editor").click()
+            loc("local-text").fill("Z,N,A,nuclide,state,source,measurement_id,value,sigma,third,reference\n50,50,100,100Sn,g,AME,a,1,.1,9,R1\n50,51,101,101Sn,g,AME,b,2,.2,,R2\n50,52,102,102Sn,g,AME,c,3#,0,9,R3\n50,52,102,102Sn,g,AME,d,4,.4,9,R4\n50,53,103,103Sn,g,AME,e,5,?,,R5\n50,54,104,104Sn,g,AME,f,6,.6,9,R6\n50,51,101,101mSn,m,AME,g,9,.9,9,R7\n50,51,101,101Sn,g,EXPT,h,2.1,.1,9,R8\n51,50,101,101Sb,g,AME,i,0,0,9,R9\n49,51,100,100In,g,AME,j,-1,.1,9,R10\n")
+            old=revision(studio);action("apply-local").click()
+            ready(page,source="local",after=old)
+            loc("mode").select_option("scatter");loc("multi").uncheck();loc("measured").uncheck()
+            loc("x").select_option("c1");loc("y").select_option("c0");loc("z").select_option("c9")
+            loc("colour").select_option("")
+            ready(page,8,source="local",mode="scatter")
+            before=[loc(k).input_value() for k in ("x","y","z","mode","source")]
+            old=revision(studio);loc("workspaceMode").select_option("chain1d")
+            ready(page,source="local",mode="chain1d",after=old)
+            loc("chainQuantity").select_option("c7");loc("chainColour").select_option("c9")
+            ready(page,8,source="local",mode="chain1d")
+            cc=studio.locator("[data-studio-chain-canvas]")
+            page.wait_for_function("document.querySelector('[data-studio-chain-canvas]').dataset.chainColourMissing==='2'")
+            assert loc("x").is_disabled() and loc("z").is_disabled()
+            loc("chainType").select_option("isotone");ready(page,2,source="local",mode="chain1d")
+            loc("chainType").select_option("isobar");ready(page,2,source="local",mode="chain1d")
+            loc("chainType").select_option("nz");ready(page,1,source="local",mode="chain1d")
+            loc("chainType").select_option("isotope");ready(page,8,source="local",mode="chain1d")
+            loc("chainColourMethod").evaluate("(e)=>e.closest('details').open=true")
+            loc("chainColourMethod").select_option("equal");loc("chainColourCount").fill("3");loc("chainColourCount").dispatch_event("change")
+            records=list(csv.DictReader(io.StringIO(receipt(page,action("chain-csv")).decode("utf-8-sig"))))
+            assert len(records)==8
+            byid={r["id"]:r for r in records}
+            assert byid["c"]["value_raw"]=="3#" and byid["c"]["sigma"]=="0" and byid["e"]["sigma"]==""
+            assert byid["b"]["colour_value"]==""
+            assert len(list(csv.DictReader(io.StringIO(receipt(page,action("chain-bar-csv")).decode("utf-8-sig")))))==3
+            with zipfile.ZipFile(io.BytesIO(receipt(page,action("chain-xlsx")))) as zf:
+                assert "xl/worksheets/sheet1.xml" in zf.namelist()
+            assert b"<svg" in receipt(page,action("chain-svg"))
+            cc.screenshot(path=str(evidence/(stem+"-r128-chain.png")))
+            old=revision(studio);loc("workspaceMode").select_option("studio3d")
+            ready(page,8,source="local",mode="scatter",after=old)
+            assert [loc(k).input_value() for k in ("x","y","z","mode","source")]==before
+            print("PASS R12.8 four true chains, independent colour, XLSX and preserved axes",path,width,flush=True)
             # Complete inputs are available in Lab and standalone CoN_PT.
             full_id="example:AME2026_full_evaluated_columns.csv"
             state_id="example:NUBASE2026_all_state_columns.csv"

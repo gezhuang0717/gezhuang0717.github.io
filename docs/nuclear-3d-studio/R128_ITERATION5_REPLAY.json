@@ -1,0 +1,17 @@
+{
+  "iteration": 5,
+  "passes": 3,
+  "assertions": 1749,
+  "test_invocations": 75,
+  "scope": "Direct V8 replay of seven regression files against exact staged core/render/UI; Node assert/strict equivalents, filesystem stub for UI contract; UTF8 encoder provided if absent; browser suite added but not executed here.",
+  "source_revision": "092f935259e0067194d4c8dd21bfe6c0eee71550",
+  "changes": [
+    "independent numeric chain colour",
+    "legacy migration",
+    "shell guide physical baseline",
+    "XLSX array export fix",
+    "browser acceptance"
+  ],
+  "browser": "pending exact-head workflow",
+  "production": "not deployed"
+}
