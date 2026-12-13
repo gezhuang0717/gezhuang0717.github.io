@@ -118,7 +118,7 @@ function buildChain(chain,opt={},width=960,height=460){
  const w=Math.max(300,Math.round(width)),h=Math.max(340,Math.round(height)),font=safe(opt.font,9,24,12),bg=opt.dark?'#101827':'#ffffff',ink=opt.dark?'#f1f5f9':'#202c3c',grid=opt.dark?'#46556c':'#d7e0eb',size=safe(opt.size,1,14,4),sw=safe(opt.line,.3,5,1.2),hidden=new Set(opt.hiddenSeries||[]),palette=C.palettes[opt.palette]||C.palettes.accessible,shapes=[],picks=[],series=chain.series.map((s,i)=>({id:s.id,label:s.label,colour:palette[i%palette.length],marker:['circle','square','diamond','triangle'][Math.floor(i/palette.length)%4],visible:!hidden.has(s.id),count:s.points.length}));
  const numericColour=!!chain.colourKey,numericPalette=opt.numericPalette||opt.palette||'accessible',mapping=numericColour?C.colourMapping(chain.points.map(p=>p.colour),opt.colourConfig||{}):null;
  const meta=numericColour?colourBarMeta(mapping?.domain,opt.colourLabel||chain.colourKey,false,numericPalette,opt.dark,mapping):null;
- const r={mode:'chain1d',width:w,height:h,bg,shapes,picks,series,rendered:0,errorBars:0,skippedErrors:0,segments:0,pointLabels:0,highlightMarks:0,sourcePoints:chain.points.length,ambiguous:chain.ambiguous,layout:{},domains:null,colourBar:meta,colourMissing:0,colourFlagged:0};
+ const r={mode:'chain1d',width:w,height:h,bg,shapes,picks,series,rendered:0,errorBars:0,skippedErrors:0,segments:0,pointLabels:0,highlightMarks:0,sourcePoints:chain.points.length,ambiguous:chain.ambiguous,layout:{},domains:null,colourBar:meta,colourMissing:0,colourFlagged:0,xErrorBars:0,yErrorBars:0};
  const rect=(x,y,width,height,fill,stroke='none',extra={})=>shapes.push({type:'rect',x,y,width,height,fill,stroke,...extra});
  const text=(x,y,text,align='center',extra={})=>shapes.push({type:'text',x,y,text:String(text),size:font,align,fill:ink,...extra});
  const line=(a,b,stroke=ink,extra={})=>shapes.push({type:'line',a,b,stroke,sw,...extra});
@@ -128,20 +128,20 @@ function buildChain(chain,opt={},width=960,height=460){
   else if(marker==='diamond'||marker==='triangle')shapes.push({type:'poly',points:marker==='diamond'?[[x,y-size],[x+size,y],[x,y+size],[x-size,y]]:[[x,y-size],[x+size,y+size],[x-size,y+size]],fill,stroke,sw:1.2,...e});
   else shapes.push({type:'circle',x,y,r:size,fill,stroke,sw:1.2,...e});
  };
- const title=opt.title||({isotope:'Isotopic chain, Z = ',isotone:'Isotonic chain, N = ',isobar:'Isobaric chain, A = ',nz:'N = Z chain'}[chain.type]+(chain.fixed??'')),caption=C.columnCaption(opt.quantityLabel||chain.quantity,opt.unit||'')+(chain.scale!=='linear'?' · '+chain.scale:'');
+ const title=opt.title||({isotope:'Isotopic chain, Z = ',isotone:'Isotonic chain, N = ',isobar:'Isobaric chain, A = ',nz:'N = Z chain',xy:'Scientific X–Y plot'}[chain.type]+(chain.fixed??'')),caption=C.columnCaption(opt.quantityLabel||chain.quantity,opt.unit||'')+(chain.scale!=='linear'?' · '+chain.scale:''),xScale=chain.xScale||'linear',xCaption=C.columnCaption(opt.xLabel||chain.coordinate,opt.xUnit||'')+(xScale!=='linear'?' · '+xScale:'');
  let top=12;
  if(opt.titleVisible!==false)for(const l of wrapText(title,w-24,font+1,Number.MAX_SAFE_INTEGER)){top+=font*1.55;text(w/2,top,l,'center',{size:font+1,kind:'title'});}
  for(const l of wrapText(caption,w-24,font,Number.MAX_SAFE_INTEGER)){top+=font*1.5;text(12,top,l,'left',{kind:'axisName'});}
  const empty=!chain.points.length||chain.domains.some(d=>!d);
- if(empty){rect(0,0,w,h,bg);const cover=shapes.pop();shapes.unshift(cover);text(w/2,h/2,opt.emptyText||'No matching nuclear records','center',{kind:'empty'});return r;}
+ if(empty){rect(0,0,w,h,bg);const cover=shapes.pop();shapes.unshift(cover);text(w/2,h/2,opt.emptyText||(chain.type==='xy'?'No complete X–Y records':'No matching nuclear records'),'center',{kind:'empty'});return r;}
  // Keep domains stable when series/legend/error bars are hidden. Include valid
  // uncertainty endpoints even when error bars are off; do not clamp log errors.
  let xd=chain.domains[0].slice(),yd=chain.domains[1].slice();
- const interval=p=>{const d=p.datum;if(!finite(d.s)||d.s<=0)return null;const lo=C.transform(d.v-d.s,chain.scale),hi=C.transform(d.v+d.s,chain.scale);return finite(lo)&&finite(hi)?[lo,hi]:null;};
- for(const p of chain.points){const a=interval(p);if(a){yd[0]=Math.min(yd[0],a[0]);yd[1]=Math.max(yd[1],a[1]);}}
+ const interval=(d,scale)=>{if(!d||!finite(d.s)||d.s<=0)return null;const lo=C.transform(d.v-d.s,scale),hi=C.transform(d.v+d.s,scale);return finite(lo)&&finite(hi)?[lo,hi]:null;};
+ for(const p of chain.points){const a=interval(p.datum,chain.scale),b=interval(p.xDatum,xScale);if(a){yd[0]=Math.min(yd[0],a[0]);yd[1]=Math.max(yd[1],a[1]);}if(b){xd[0]=Math.min(xd[0],b[0]);xd[1]=Math.max(xd[1],b[1]);}}
  const pad=(d,frac)=>{const a=(d[1]-d[0])*frac;return [d[0]-a,d[1]+a];};
  xd=pad(xd,.035);yd=pad(yd,.065);r.domains=[xd,yd];
- const yt=C.axisTicks(yd,chain.scale,false,w<500?5:7),xt=C.axisTicks(xd,'linear',true,w<500?5:9),left=Math.min(w*.38,Math.max(42,...yt.map(t=>textWidth(t.label,font-1)+13))),right=14,bottom=font*3.4+10;
+ const yt=C.axisTicks(yd,chain.scale,false,w<500?5:7),xt=C.axisTicks(xd,xScale,chain.xInteger!==false,w<500?5:9),left=Math.min(w*.38,Math.max(42,...yt.map(t=>textWidth(t.label,font-1)+13))),right=14,xLines=wrapText(xCaption,w-24,font,Number.MAX_SAFE_INTEGER),bottom=font*(3.4+Math.max(0,xLines.length-1)*1.5)+10;
  const f={x:left,y:top+12,w:Math.max(40,w-left-right),h:Math.max(60,h-top-12-bottom)};
  const baseHeight=Math.max(h,f.y+f.h+bottom);
  r.layout.frame=f;const px=x=>f.x+C.normalize(x,xd)*f.w,py=y=>f.y+(1-C.normalize(y,yd))*f.h;
@@ -149,13 +149,14 @@ function buildChain(chain,opt={},width=960,height=460){
  const tick=(x,y,label,align,axis)=>{if(opt.tickLabels!==false)text(x,y,label,align,{size:font-1,kind:'axisTick',axis});};
  for(const t of yt){const y=py(t.value);if(opt.grid!==false)line([f.x,y],[f.x+f.w,y],grid,{sw:.7});tick(f.x-7,y+font*.30,t.label,'right','y');}
  for(const t of xt){const x=px(t.value);if(opt.grid!==false)line([x,f.y],[x,f.y+f.h],grid,{sw:.7});tick(x,f.y+f.h+font*1.45,t.label,'center','x');}
- if(opt.axes!==false){rect(f.x,f.y,f.w,f.h,'none',ink);text(f.x+f.w/2,f.y+f.h+font*2.9,chain.coordinate,'center',{kind:'axisName'});}
+ if(opt.axes!==false){rect(f.x,f.y,f.w,f.h,'none',ink);for(const [i,l] of xLines.entries())text(w/2,f.y+f.h+font*(2.9+i*1.5),l,'center',{kind:'axisName',axis:'x'});}
  for(const [i,s] of chain.series.entries()){
   const st=series[i];if(!st.visible)continue;
-  if(opt.connect!==false)for(const [a,b] of s.segments){line([px(a.x),py(a.y)],[px(b.x),py(b.y)],st.colour,{clip:true,kind:'chainSegment',seriesId:s.id});r.segments++;}
+  if(opt.connect!==false)for(const [a,b] of s.segments){line([px(a.xDisplay??a.x),py(a.y)],[px(b.xDisplay??b.x),py(b.y)],st.colour,{clip:true,kind:'chainSegment',seriesId:s.id});r.segments++;}
   for(const p of s.points){
-   const x=px(p.x),y=py(p.y),d=p.datum,flag=!!(d.estimated||d.sigmaEstimated),a=interval(p);
-   if(opt.errors!==false&&finite(d.s)&&d.s>0){if(a){const lo=py(a[0]),hi=py(a[1]);line([x,lo],[x,hi],st.colour,{clip:true,kind:'chainError',seriesId:s.id,rowId:p.row.id});for(const yy of [lo,hi])line([x-3,yy],[x+3,yy],st.colour,{clip:true,kind:'chainErrorCap'});r.errorBars++;}else r.skippedErrors++;}
+   const x=px(p.xDisplay??p.x),y=py(p.y),d=p.datum,xd=p.xDatum,flag=!!(d.estimated||d.sigmaEstimated||xd?.estimated||xd?.sigmaEstimated),a=interval(d,chain.scale),b=interval(xd,xScale);
+   if(opt.errors!==false&&finite(d.s)&&d.s>0){if(a){const lo=py(a[0]),hi=py(a[1]);line([x,lo],[x,hi],st.colour,{clip:true,kind:'chainError',axis:'y',seriesId:s.id,rowId:p.row.id});for(const yy of [lo,hi])line([x-3,yy],[x+3,yy],st.colour,{clip:true,kind:'chainErrorCap',axis:'y'});r.errorBars++;r.yErrorBars++;}else r.skippedErrors++;}
+   if(opt.xErrors!==false&&finite(xd?.s)&&xd.s>0){if(b){const lo=px(b[0]),hi=px(b[1]);line([lo,y],[hi,y],st.colour,{clip:true,kind:'chainError',axis:'x',seriesId:s.id,rowId:p.row.id});for(const xx of [lo,hi])line([xx,y-3],[xx,y+3],st.colour,{clip:true,kind:'chainErrorCap',axis:'x'});r.errorBars++;r.xErrorBars++;}else r.skippedErrors++;}
    const colourFlag=!!(p.colourDatum?.estimated||p.colourDatum?.sigmaEstimated),pointColour=numericColour?C.mappedColor(p.colour,mapping,numericPalette):st.colour;
    if(numericColour&&p.colour===null)r.colourMissing++;if(numericColour&&colourFlag)r.colourFlagged++;
    if(opt.points!==false){glyph(x,y,pointColour,st.marker,flag,{seriesId:s.id,rowId:p.row.id,extrapolated:flag,colourExtrapolated:colourFlag,colourValue:p.colour,...(numericColour&&!flag?{stroke:st.colour}:{})});if(numericColour&&colourFlag)shapes.push({type:'circle',x,y,r:size+1.6,fill:'none',stroke:'#a16207',sw:1.1,clip:true,kind:'chainColourFlag',rowId:p.row.id});}
@@ -181,7 +182,7 @@ function buildChain(chain,opt={},width=960,height=460){
    if(chain.points.some(p=>p.colourDatum?.estimated||p.colourDatum?.sigmaEstimated))for(const l of wrapText(opt.colourFlagLegend||'Amber ring: extrapolated colour value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
   }
   for(const s of series){const lines=wrapText(s.label+' · '+s.count+(s.visible?'':' · hidden'),w-44,font-1,Number.MAX_SAFE_INTEGER);for(const [j,l] of lines.entries()){y+=font*1.5;if(j===0)glyph(16,y-font*.3,s.colour,s.marker,!s.visible,{clip:false,kind:'chainLegendGlyph'});text(30,y,l,'left',{size:font-1,kind:'chainLegend',seriesId:s.id});}}
-  if(chain.points.some(p=>p.datum.estimated||p.datum.sigmaEstimated))for(const l of wrapText(opt.flagLegend||'Open marker: extrapolated value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendFlag'});}
+  if(chain.points.some(p=>p.datum.estimated||p.datum.sigmaEstimated||p.xDatum?.estimated||p.xDatum?.sigmaEstimated))for(const l of wrapText(opt.flagLegend||'Open marker: extrapolated value or uncertainty',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendFlag'});}
   if(chain.ambiguous)for(const l of wrapText((opt.duplicateLegend||'Repeated coordinates: separate records; connecting lines omitted')+' ('+chain.ambiguous+')',w-24,font-1,Number.MAX_SAFE_INTEGER)){y+=font*1.5;text(12,y,l,'left',{size:font-1,kind:'chainLegendNote'});}
  }
  r.height=extra?Math.max(baseHeight,Math.ceil(y+font+6)):baseHeight;
