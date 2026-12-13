@@ -240,7 +240,7 @@ function build(prep,opt={},width=960,height=560){
  // Raw 2D scatter/line error bars must fit, including at the first and last
  // isotope. This is display padding only; data, filter and export values stay fixed.
  const raw2D=!mode.startsWith('heat-')&&mode!=='hist1d'&&mode!=='hist3d'&&plane!=='3d';
- const domains=prep.domains.map(d=>d?.slice()||null);
+ const domains=prep.domains.map(d=>d?.slice()||null),hasNuclear=prep.points.some(p=>C.validNuclearIdentity(p.row));
  if(raw2D&&opt.errorMode&&opt.errorMode!=='none'&&domains.every(Boolean)){
   for(const i of planeAxes(plane)){
    if(opt.errorMode==='z'&&i!==2)continue;
@@ -255,18 +255,18 @@ function build(prep,opt={},width=960,height=560){
  // The nuclear padding is strictly less than one lattice unit, preventing
  // spurious negative N/Z/A ticks. This never changes the filtered source.
  if(raw2D&&domains.every(Boolean))for(const i of planeAxes(plane)){
-   const d=domains[i],nuclear=['N','Z','A'].includes(labels[i])&&scales[i]==='linear';
+   const d=domains[i],nuclear=hasNuclear&&['N','Z','A'].includes(labels[i])&&scales[i]==='linear';
    const pad=(d[1]-d[0])*.035,delta=nuclear?Math.min(.45,pad):pad;
    domains[i]=[d[0]-delta,d[1]+delta];
  }
  // A constant zero physical coordinate has a synthetic extent of [-1,1]
  // in the generic numerical core. Do not expose a fictitious negative
  // neutron/proton/mass-number tick while retaining room for its marker.
- if(domains.every(Boolean))for(let i=0;i<3;i++)if(['N','Z','A'].includes(labels[i])&&scales[i]==='linear'&&prep.points.every(p=>p.raw[i]>=0))
+ if(hasNuclear&&domains.every(Boolean))for(let i=0;i<3;i++)if(['N','Z','A'].includes(labels[i])&&scales[i]==='linear'&&prep.points.every(p=>p.raw[i]>=0))
    domains[i][0]=Math.max(-.45,domains[i][0]);
  if(!prep.points.length||domains.some(d=>!d)){text(w/2,h/2,opt.emptyText||'No complete points for these axes and filters');return r;}
  const pt=prep.points,axisPair=planeAxes(plane),histAxis=safe(opt.histAxis,0,2,2)|0,binN=safe(opt.bins,2,80,24)|0;
- const discrete=opt.integerAxes||labels.map(k=>C.integerColumn(k));
+ const discrete=opt.integerAxes||labels.map(k=>C.plotIntegerColumn(k,k,hasNuclear));
  const independentColour=explicitColour,colourStat=opt.colourStatistic||'single',colourTitle=()=> (colourStat==='mean'?'Mean colour: ':'Single-record colour: ')+(opt.colourLabel||'Selected colour column');
  const mapFor=(values,domain)=>opt.colourOptions?C.colourMapping(values,opt.colourOptions,domain):null;
  const binOptions={mode:opt.binMode||'uniform',integer:discrete,scales,...(independentColour?{colourStatistic:colourStat,colourKey:opt.colourKey}:{})};
@@ -296,7 +296,7 @@ function build(prep,opt={},width=960,height=560){
  // N/Z shell guides on N-A and Z-A follow A=N+Z, not constant A.
  const magicNumbers=[2,8,20,28,50,82,126],magicSet=new Set(magicNumbers);
  const validNucleus=row=>Number.isSafeInteger(row.N)&&Number.isSafeInteger(row.Z)&&Number.isSafeInteger(row.A)&&row.N>=0&&row.Z>=0&&row.A===row.N+row.Z&&row.A>0;
- const physical2D=(i,j)=>scales[i]==='linear'&&scales[j]==='linear'&&['N','Z','A'].includes(labels[i])&&['N','Z','A'].includes(labels[j])&&labels[i]!==labels[j];
+ const physical2D=(i,j)=>hasNuclear&&discrete[i]&&discrete[j]&&scales[i]==='linear'&&scales[j]==='linear'&&['N','Z','A'].includes(labels[i])&&['N','Z','A'].includes(labels[j])&&labels[i]!==labels[j];
  const magicRow=p=>validNucleus(p.row)&&((opt.magicN!==false&&magicSet.has(p.row.N))||(opt.magicZ!==false&&magicSet.has(p.row.Z)));
  const normNuclide=s=>String(s||'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,x=>String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(x))).replace(/[^a-z0-9]/gi,'').toLowerCase();
  const tokens=s=>String(s||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,32);
