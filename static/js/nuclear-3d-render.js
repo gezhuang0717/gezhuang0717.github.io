@@ -302,16 +302,16 @@ function buildScene(prep,opt={},width=960,height=560){
   const leftPad=Math.min(w*.30,Math.max(40,style.font*3.8)+pad);let x0=opt.axes===false?Math.max(8,pad):leftPad,y1=top+(opt.axes===false?0:style.font*1.9)+pad,y0=Math.max(y1+30,h-legendReserve-pad-(opt.axes===false?0:style.font*3.6)),x1=Math.max(x0+20,w-Math.max(10,pad+style.font*.6));
   r.layout.frame={x:x0,y:y1,w:x1-x0,h:Math.max(1,y0-y1)};
   if(mode==='hist1d'){
-   const bins=C.bins1D(pt,domains[histAxis],binN,histAxis,binOptions),max=Math.max(1,...bins.map(b=>b.count)),d=[bins[0].lo,bins.at(-1).hi];
+   const bins=C.bins1D(pt,domains[histAxis],binN,histAxis,binOptions),max=Math.max(1,...bins.map(b=>b.count)),d=[bins[0].lo,bins.at(-1).hi],cd=domainFor(bins.map(b=>b.count),[0,max]);
    r.bins=bins.map(b=>({...b,loRaw:C.inverse(b.lo,scales[histAxis]),hiRaw:C.inverse(b.hi,scales[histAxis])}));
    const px=x=>x0+C.normalize(x,d)*(x1-x0),py=n=>y0-n/max*(y0-y1);
-   bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi);rect(a+.5,py(b.count),Math.max(0,bb-a-1),y0-py(b.count),C.color(b.count,[0,max],style.palette));if(b.count)r.picks.push({x:(a+bb)/2,y:py(b.count),bin:r.bins[i]});});
+   bins.forEach((b,i)=>{const a=px(b.lo),bb=px(b.hi);rect(a+.5,py(b.count),Math.max(0,bb-a-1),y0-py(b.count),C.color(b.count,cd,style.palette));if(b.count)r.picks.push({x:(a+bb)/2,y:py(b.count),bin:r.bins[i]});});
    if(opt.axes!==false){for(const t of ticks(d,histAxis,w<500?4:6))tick(px(t.value),y0+style.font*1.5,t,'center',histAxis);
     for(const t of ticks([0,max],'count',5)){if(opt.grid!==false)line([x0,py(t.value)],[x1,py(t.value)],grid,1,.55);tick(x0-8,py(t.value)+style.font*.3,t,'right','count');}
     line([x0,y0],[x1,y0],ink);line([x0,y0],[x0,y1],ink);
     wrapText(unitLabel(histAxis),w-20,style.font,2).forEach((s,i)=>text((x0+x1)/2,y0+style.font*(3+i*1.4),s));
     text(x0,y1-style.font*.7,opt.countLabel||'Count','left');}
-   legend([0,max],opt.countLabel||'Count',true);r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows'+binNote([histAxis],bins);return r;
+   legend(cd,opt.countLabel||'Count',true);r.rendered=bins.filter(b=>b.count).length;r.note='Histogram of complete filtered XYZ rows'+binNote([histAxis],bins);return r;
   }
   const [i,j]=axisPair,k=[0,1,2].find(x=>x!==i&&x!==j),bx=C.binAxis(pt,domains[i],binN,i,{mode:binOptions.mode,integer:discrete[i],scale:scales[i]}),by=C.binAxis(pt,domains[j],binN,j,{mode:binOptions.mode,integer:discrete[j],scale:scales[j]}),d0=bx.domain,d1=by.domain,bins=C.bins2D(pt,domains,binN,binN,[i,j],opt.weightKey||'',binOptions),metric=({'heat-value':'value','heat-weighted':'weightedMean','heat-mean':'mean','heat-median':'median','heat-min':'min','heat-max':'max','heat-std':'std','heat-sum':'sum'})[mode]||'count',cd=domainFor(bins.map(b=>b[metric]),metric==='count'?[0,Math.max(1,...bins.map(b=>b.count))]:C.extent(bins.map(b=>b[metric])));
   r.bins=bins.map(b=>({...b,x0Raw:C.inverse(b.x0,scales[i]),x1Raw:C.inverse(b.x1,scales[i]),y0Raw:C.inverse(b.y0,scales[j]),y1Raw:C.inverse(b.y1,scales[j])}));
@@ -508,7 +508,7 @@ function build(prep,opt={},width=960,height=560){
  entries.forEach((e,i)=>{const x=12+(i%columns)*cell,y=base+size+Math.floor(i/columns)*rowHeight;const glyph={kind:'symbolLegendGlyph'};
   if(e.kind==='guide'){for(const dy of (opt.magicGuideStyle==='double'?[-1.4,1.4]:[0]))s.shapes.push({type:'line',a:[x,y+dy],b:[x+14,y+dy],stroke:e.colour,sw:.85,...glyph});}
   else if(e.kind==='error'){s.shapes.push({type:'line',a:[x,y],b:[x+14,y],stroke:e.colour,sw:1,...glyph},{type:'line',a:[x,y-3],b:[x,y+3],stroke:e.colour,sw:1,...glyph},{type:'line',a:[x+14,y-3],b:[x+14,y+3],stroke:e.colour,sw:1,...glyph});}
-  else if(e.kind!=='text')s.shapes.push({type:'circle',x:x+7,y:y-1,r:3.3,fill:e.kind==='filled'?e.colour:'none',stroke:e.colour,sw:1,...glyph});
+  else if(e.kind!=='text'){const z=3.3,xx=x+7,yy=y-1,style={fill:e.kind==='filled'?e.colour:'none',stroke:e.colour,sw:1,...glyph};if(raw&&opt.marker==='square')s.shapes.push({type:'rect',x:xx-z,y:yy-z,width:2*z,height:2*z,...style});else if(raw&&opt.marker==='diamond')s.shapes.push({type:'poly',points:[[xx,yy-z],[xx+z,yy],[xx,yy+z],[xx-z,yy]],...style});else if(raw&&opt.marker==='triangle')s.shapes.push({type:'poly',points:[[xx,yy-z*1.25],[xx-z,yy+z],[xx+z,yy+z]],...style});else s.shapes.push({type:'circle',x:xx,y:yy,r:z,...style});}
   wrapText(e.text,cell-29,size,2).forEach((t,j)=>s.shapes.push({type:'text',x:x+21,y:y+3+j*size*1.3,text:t,align:'left',size,fill:ink,kind:'symbolLegendText'}));
  });
  s.symbolLegend=entries;return s;

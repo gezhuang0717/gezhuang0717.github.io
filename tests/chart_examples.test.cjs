@@ -28,6 +28,7 @@ test('all public example CSVs match catalogue and can be adapted state by state'
  for(const a of c.rows){
   const m=Object.fromEntries(c.header.map((h,i)=>[h,a[i]]));
   assert.match(m.filename,/^[A-Za-z0-9_]+\.csv$/);const raw=fs.readFileSync(path.join(root,m.filename),'utf8');
+  if(m.group==='Complete evaluated tables'){const d=C.importTable(raw);assert.equal(d.rows.length,Number(m.rows));assert.ok(d.columns.length>=9);assert.equal(new Set(d.rows.map(r=>r.catalogueState)).size,d.rows.length);assert.ok(d.rows.every(r=>Number.isInteger(r.Z)&&Number.isInteger(r.N)));continue;}
   assert.equal(U.table(raw).rows.length,Number(m.rows),m.filename);
   if(m.group==='Synthetic demonstration'){const d=C.importTable(raw);assert.equal(d.rows.length,Number(m.rows));assert.ok(d.columns.length>=6&&d.rows.every(r=>r.Z===null&&r.N===null));assert.equal(W.snapshot({...d,inputRaw:raw}).text,raw);continue;}
   const p=U.parse(raw);assert.ok(p.rows.length,m.filename);assert.equal(p.duplicates,0,m.filename);
@@ -62,6 +63,7 @@ test('all catalogue example files survive three CSV and TXT session round trips 
  for(const a of c.rows){
   const m=Object.fromEntries(c.header.map((h,i)=>[h,a[i]]));
   const raw=fs.readFileSync(path.join(root,m.filename),'utf8');
+  if(m.group==='Complete evaluated tables'){const initial=C.readTable(raw);for(let i=0;i<3;i++){for(const sep of [',','\t']){const rt=W.table(initial.header,initial.rows.map(r=>Object.fromEntries(initial.header.map((h,j)=>[h,r[j]]))),sep);assert.deepEqual(C.readTable(rt),initial,m.filename);cycles++;}}continue;}
   if(m.group==='Synthetic demonstration'){for(let i=0;i<6;i++){const d=C.importTable(raw);assert.equal(W.snapshot({...d,inputRaw:raw}).text,raw);cycles++;}continue;}
   const p=U.parse(raw);
   for(const state of U.stateChoices(p)){
