@@ -1,4 +1,4 @@
-"""Five independent real-browser action sequences. No PASS from clickability alone.
+"""Independent real-browser action sequences. No PASS from clickability alone.
 
 Invoked by nuclear_3d_browser.py on the built website and on live acceptance.
 Synthetic fixtures exercise UI behavior; evaluated source files stay unchanged.
@@ -51,7 +51,8 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
              ("ja/lab/", 390, "race-projection"),
              ("de/lab/", 960, "table-navigation"), ("fr/lab/", 850, "row-edit"),
              ("lab/", 1200, "session-preflight"), ("CoN_PT/", 850, "format-reset"),
-             ("zh-hans/lab/", 390, "scientific-actions")]
+             ("zh-hans/lab/", 390, "scientific-actions"),
+             ("lab/", 1200, "reference-layer"), ("zh-hans/lab/", 390, "reference-append")]
     for index, (path, width, name) in enumerate(cases, 1):
         context = browser.new_context(viewport={"width": width, "height": 920}, has_touch=width < 500,
                                       accept_downloads=True, service_workers="block")
@@ -632,6 +633,107 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
                 page.wait_for_function("document.querySelector('[data-studio-example-guide]').dataset.example==='sn100_s2n'")
                 record("explicit scientific example load", {"source":"AME2026_S2n_scientific_example.csv","example":"sn100_s2n"},
                        capture("scientific-example",studio.locator("[data-studio-canvas='0']")),["reapply-scientific"])
+
+            elif name == "reference-layer":
+                raw = b"Z,N,A,nuclide,state,value,sigma,unit,quantity\n50,50,100,100Sn,g,-57247.859,32,keV,me\n50,52,102,102Sn,g,-65000,20,keV,me\n"
+                upload(raw, filename="synthetic-masses.csv", count=2)
+                loc("workspaceMode").select_option("studio3d")
+                loc("mode").select_option("hist3d");loc("histMetric").select_option("value");loc("histBase").select_option("xy");loc("binMode").select_option("unit")
+                ready(page,2,source="local",mode="hist3d")
+                original = download("full-table-csv", lambda b:count_csv(b,2))
+                original_bins = download("bins-csv", lambda b:{"bins":len(csv_rows(b))})
+                panel=studio.locator("[data-studio-reference-layer]")
+                canvas=studio.locator("[data-studio-canvas='0']")
+                def reference_ready():
+                    page.wait_for_function("""()=>{const p=document.querySelector('[data-studio-reference-layer]'),c=document.querySelector('[data-studio-canvas="0"]');return p?.dataset.referenceState==='ready'&&Number(c?.dataset.referencePoints)>0}""",timeout=120000)
+                    return int(panel.get_attribute("data-reference-rows"))
+                def ref_csv(data,n):
+                    rows=csv_rows(data);assert len(rows)==n
+                    return {"reference_rows":n,"layer_mode":rows[0]["layer_mode"]}
+                loc("refLayerSource").select_option("ame")
+                loc("refLayerMode").select_option("coverage")
+                action("load-reference-layer").click()
+                n=reference_ready();assert n>1000
+                assert int(canvas.get_attribute("data-reference-points"))>1000
+                assert canvas.get_attribute("data-reference-caption")=="coordinate coverage"
+                assert hub.get_attribute("data-source-rows")=="2"
+                assert download("full-table-csv",lambda b:count_csv(b,2))==original
+                assert download("bins-csv",lambda b:{"bins":len(csv_rows(b))})==original_bins
+                ref=download("save-reference-csv",lambda b:ref_csv(b,n))
+                ref_txt=download("save-reference-txt",lambda b:count_csv(b,n,"\t"))
+                assert csv_rows(ref)==csv_rows(ref_txt,"\t")
+                assert all(not r["display_value"] and r["layer_mode"]=="coverage" for r in csv_rows(ref))
+                download("save-reference-xlsx",lambda b:workbook(b,n))
+                record("AME coverage preserves foreground and exact bin export",{"reference":n,"foreground":2,"bin_bytes_unchanged":True},
+                       capture("ame-grey",canvas),["load-reference-layer"])
+                old=rev();loc("refLayerColour").select_option("#2563eb")
+                ready(page,2,source="local",after=old)
+                def coloured_svg(b):
+                    node=ET.fromstring(b)
+                    assert node.tag.endswith("svg") and b"#2563eb" in b and b"coordinate coverage" in b
+                    return {"reference_colour":"#2563eb","coverage_legend":True}
+                download("svg",coloured_svg)
+                old=rev();action("clear-reference-layer").click();ready(page,2,source="local",after=old)
+                assert canvas.get_attribute("data-reference-points")=="0" and hub.get_attribute("data-source-rows")=="2"
+                record("clear reference only",{"reference":0,"foreground":2},verified_buttons=["clear-reference-layer"])
+                page.wait_for_function("""()=>!!document.querySelector('[data-studio="refLayerSource"] option[value^="model:"]')""",timeout=120000)
+                model=loc("refLayerSource").evaluate("""e=>Array.from(e.options).find(o=>o.value.startsWith('model:')).value""")
+                loc("refLayerSource").select_option(model)
+                action("load-reference-layer").click()
+                model_n=reference_ready();assert model_n>0
+                assert download("full-table-csv",lambda b:count_csv(b,2))==original
+                record("theory reference independently loaded",{"model":model,"reference":model_n,"foreground":2},capture("model",canvas),["load-reference-layer"])
+                loc("refLayerSource").select_option("states");loc("refLayerMode").select_option("value")
+                loc("refLayerQuantity").select_option("me")
+                target=axis("refLayerTarget","value [keV]")
+                loc("refLayerTarget").select_option(target)
+                action("load-reference-layer").click()
+                n=reference_ready();assert n>1000
+                assert canvas.get_attribute("data-reference-caption")=="reference values"
+                ref=download("save-reference-csv",lambda b:ref_csv(b,n))
+                rr=csv_rows(ref);assert all(r["original_unit"]=="MeV" and r["display_unit"]=="keV" for r in rr)
+                assert all(abs(float(r["display_value"].rstrip("#"))-1000*float(r["original_value"].rstrip("#")))<1e-5 for r in rr)
+                action("compare-reference-draft").click()
+                page.wait_for_function("""()=>document.querySelector('[data-studio="local-text"]').value.includes('reference_match_status')""")
+                comp=csv_rows(loc("local-text").input_value().encode())
+                assert len(comp)==2 and all(r["reference_match_status"]=="matched" and not r["reference_difference [keV]_sigma"] for r in comp)
+                for r in comp:
+                    v=float(r["value"].rstrip("#"));q=float(r["reference_value [keV]"].rstrip("#"));delta=float(r["reference_difference [keV]"].rstrip("#"))
+                    assert abs(v-q-delta)<1e-6
+                assert download("full-table-csv",lambda b:count_csv(b,2))==original
+                record("NUBASE state-aware comparison draft",{"matched":2,"delta_sigma":"unknown","foreground_unchanged":True},verified_buttons=["compare-reference-draft"])
+                old=rev();loc("workspaceMode").select_option("chain1d")
+                ready(page,source="local",mode="chain1d",after=old)
+                loc("chainType").select_option("isotope");loc("chainFixedZ").fill("50");loc("chainFixedZ").dispatch_event("change")
+                loc("chainQuantity").select_option(axis("chainQuantity","value [keV]"))
+                page.wait_for_function("""()=>Number(document.querySelector('[data-studio-chain-canvas]')?.dataset.referencePoints)>0""",timeout=120000)
+                record("independent reference in isotope chain",{"reference":int(studio.locator("[data-studio-chain-canvas]").get_attribute("data-reference-points"))},capture("chain",studio.locator("[data-studio-chain-canvas]")))
+                saved=download("save-portable-session",lambda b:{"settings_bytes":len(b)})
+                pairs=dict(list(csv.reader(io.StringIO(saved.decode("utf-8-sig")),delimiter="\t"))[1:])
+                config=json.loads(pairs["reference_layer"])
+                assert config["source"]=="states" and config["quantity"]=="me" and config["mode"]=="value"
+                action("clear-reference-layer").click()
+                loc("settings-file").set_input_files({"name":"reference-session.txt","mimeType":"text/plain","buffer":saved})
+                page.wait_for_function("""()=>document.querySelector('[data-studio-reference-layer]')?.dataset.referenceState==='ready'&&Number(document.querySelector('[data-studio-chain-canvas]')?.dataset.referencePoints)>0""",timeout=120000)
+                assert download("full-table-csv",lambda b:count_csv(b,2))==original
+                record("reference session restores active data and independent reference settings",{"source":"states","foreground":2,"quantity":"me"})
+            elif name == "reference-append":
+                raw=b"Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,-2.00#,0,keV\n50,51,101,101Sn,g,3,?,keV\n"
+                extra=b"Z,N,A,nuclide,state,value,sigma,unit\n50,52,102,102Sn,g,4.0,0.2,keV\n"
+                upload(raw,filename="base.csv",count=2)
+                loc("autoApplyFile").uncheck()
+                loc("local-file").set_input_files({"name":"extra.csv","mimeType":"text/csv","buffer":extra})
+                page.wait_for_function("""()=>document.querySelector('[data-studio-file-receipt]')?.dataset.state==='loaded'""",timeout=60000)
+                assert hub.get_attribute("data-source-rows")=="2"
+                action("append-local-draft").click()
+                draft=csv_rows(loc("local-text").input_value().encode())
+                assert len(draft)==3 and draft[0]["value"]=="-2.00#" and draft[0]["sigma"]=="0"
+                assert draft[1]["sigma"]=="?" and draft[2]["value"]=="4.0"
+                assert hub.get_attribute("data-source-rows")=="2"
+                old=rev();action("apply-local").click();ready(page,3,source="local",after=old)
+                final=download("full-table-csv",lambda b:count_csv(b,3))
+                assert csv_rows(final)==draft
+                record("append independent file, then apply",{"original_rows":2,"additional":1,"combined":3,"raw_tokens_preserved":True},capture("combined",table),["append-local-draft","apply-local"])
             assert not errors, errors
             record("sequence completed", {"page_errors": errors})
         except Exception as exc:
@@ -655,4 +757,4 @@ def run_action_audit(browser, base, route_handler, ready, browser_name="chromium
     persist()
     if failures:
         raise AssertionError(f"Action audit failed: {failures}")
-    print("PASS ten independent real-browser action sequences", browser_name, "; verified action receipts", len(records), flush=True)
+    print("PASS",len(cases),"independent real-browser action sequences", browser_name, "; verified action receipts", len(records), flush=True)
