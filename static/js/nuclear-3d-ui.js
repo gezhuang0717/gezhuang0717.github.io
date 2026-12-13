@@ -394,7 +394,7 @@ async function applyDraft({mark=true,axisName='',mass=false,fresh=false}={}){
  const filters=Object.fromEntries(['xmin','xmax','ymin','ymax','zmin','zmax','rangeX','rangeY','rangeZ','parity','measured','xscale','yscale','zscale','weightEnabled',...sharedFilterKeys.filter(k=>!axisKeys.includes(k))].map(k=>[k,control[k].type==='checkbox'?on(k):v(k)]));
  const map=fresh?null:context.map,preserve=!fresh&&context.preserve;
  localData=localText(raw,draftName,draftLabel);localRaw=raw;ta.value=raw;draftOriginal=raw;draftMap=null;draftMapSource=null;
- resetExampleSelections();updateSourceOptions();set('source','local');if(!preserve&&!mass)resetChainDataWindows();await changeSource(true);if(dataset?.selectionId!=='local'||values()!=='local')return;
+ resetExampleSelections();updateSourceOptions();set('source','local');if(!preserve&&!mass){resetChainDataWindows();const primary=primaryColumns(localData.columns);if(primary.length===2&&!localData.rows.some(validChainNucleus)){set('workspaceMode','chain1d');set('chainType','xy');syncWorkspaceUI();}}await changeSource(true);if(dataset?.selectionId!=='local'||values()!=='local')return;
  if(!mass){
   if(preserve)updateAxisFromName(before);
   if(map)for(const k of axisKeys){const value=map[remembered[k]];if(value&&dataset.columns.some(c=>c.key===value))set(k,value);}
@@ -1161,18 +1161,19 @@ function cols(){return dataset?.columns||[];}
 function col(k){return cols().find(c=>c.key===k)||{key:k,label:k,unit:''};}
 function displayColumn(c){const raw=c.label,name=c.unit&&raw.endsWith(' ['+c.unit+']')?raw.slice(0,-c.unit.length-3):c.unit&&raw.endsWith(' ('+c.unit+')')?raw.slice(0,-c.unit.length-3):raw,q=dataset?.observableLabel||'Observable',edition=dataset?.rows?.find(r=>r.referenceEdition)?.referenceEdition||'AME';return name==='value'&&dataset?.observableLabel?q:name==='ame_value'?edition+' · '+q:name==='ame_value_sigma'?'σ('+edition+' · '+q+')':name==='original_value'?words('Saved original','保存的原值')+' · '+q:name==='delta'?words('New − reference','新值 − 基准')+' · '+q:name==='stencil_shift'?words('Same-stencil shift','相同质量组合差值')+' · '+q:name==='baseline_value'?words('Original input','原输入')+' · '+q:name==='sigma'&&dataset?.observableLabel?'σ('+q+')':C.columnParts(name,c.unit).name;}
 function label(k){const c=col(k);return C.columnCaption(displayColumn(c),c.unit,true);}
+function primaryColumns(columns){return columns.filter(c=>!/(?:_sigma|_uncertainty|\bsigma\b|\buncertainty\b|^σ\s*\(|^weight$|^measurement_id$|^record_id$)/i.test(c.label));}
 function populateColumns(columns,resetAxes=false,priorChainColumn=null,priorChainColour=null,priorChainX=null){
  const choices=columns.map(c=>[c.key,C.columnCaption(displayColumn(c),c.unit,true)]);
  if(!choices.length)throw Error('No columns available');
  const previous=Object.fromEntries(axisKeys.map(k=>[k,v(k)]));
  const has=k=>choices.some(x=>x[0]===k);
  const named=name=>columns.find(c=>c.label.trim().toLowerCase()===name.toLowerCase())?.key;
- const physical=columns.filter(c=>!/(?:_sigma|_uncertainty|\bsigma\b|\buncertainty\b|^σ\s*\(|^weight$)/i.test(c.label));const candidates=physical.length>=2?physical:columns;
+ const physical=primaryColumns(columns);const candidates=physical.length>=2?physical:columns;
  const defX=has('N')?'N':named('N')||named('X')||candidates[0].key,defY=has('Z')?'Z':named('Z')||named('Y')||candidates[Math.min(1,candidates.length-1)].key;
  const defZ=dataset?.preferredObservable&&has(dataset.preferredObservable)?dataset.preferredObservable:has('delta')?'delta':has('me')?'me':has('ex')?'ex':has('value')?'value':named('value')||columns.find(c=>/^value \[/.test(c.label))?.key||candidates.find(c=>!C.integerColumn(c.key,c.label)&&c.key!==defX&&c.key!==defY)?.key||candidates[Math.min(2,candidates.length-1)].key;
  for(const [k,d] of [['x',defX],['y',defY],['z',defZ]])opts(control[k],choices,!resetAxes&&has(previous[k])?previous[k]:d);
  const compatible=priorChainColumn?columns.find(c=>c.label===priorChainColumn.label&&(c.unit||'')===(priorChainColumn.unit||''))?.key:null;
- const chainKey=!resetAxes&&has(previous.chainQuantity)?previous.chainQuantity:compatible||((dataset?.rows?.length&&!dataset.rows.some(validChainNucleus))?defY:defZ);
+ const chainKey=!resetAxes&&has(previous.chainQuantity)?previous.chainQuantity:((dataset?.rows?.length&&!dataset.rows.some(validChainNucleus)&&physical.length===2)?defY:compatible||((dataset?.rows?.length&&!dataset.rows.some(validChainNucleus))?defY:defZ));
  opts(control.chainQuantity,choices,chainKey);
  const compatibleX=priorChainX?columns.find(c=>c.label===priorChainX.label&&(c.unit||'')===(priorChainX.unit||''))?.key:null;
  opts(control.chainXColumn,choices,!resetAxes&&has(previous.chainXColumn)?previous.chainXColumn:compatibleX||defX);
@@ -1642,7 +1643,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   fileEpoch++;seq++;loading=false;dirty=false;dataset={source:'empty',selectionId:'empty',rows:[],columns:[]};prepared=[];scenes=[];projectionScenes=[];selected=null;selectedBin=null;chainData=null;chainScene=null;chainPickIndex=-1;plotHost.replaceChildren();
   chainCanvas.getContext('2d')?.clearRect(0,0,chainCanvas.width,chainCanvas.height);chainStatus.textContent=DH.inactive;chainDetail.textContent=DH.inactive;opts(chainRecord,[['','—']],'');chainSeriesList.replaceChildren();
   for(const k of axisKeys)opts(control[k],[['','—']],'');
-  clearFilters();resetChainDataWindows();sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
+  clearFilters();resetChainDataWindows();filterSummary.textContent='';delete host.dataset.studioScientificExcluded;sourceInfo.textContent=DH.inactive;host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';host.dataset.studioPanels='0';host.dataset.studioPhase='complete';host.dataset.studioRevision=String(Number(host.dataset.studioRevision||0)+1);showDetail();state('empty',DH.inactive);
  }
  function dataLoaded(){return !!(dataset&&dataset.selectionId===values()&&values()!=='empty'&&!loading&&dataset.rows?.length);}
  function dataCohort(){return chainActive()?chainData?.points:prepared[active]?.prep.points;}
