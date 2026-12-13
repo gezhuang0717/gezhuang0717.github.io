@@ -33,5 +33,32 @@
     "Compact markers; optional thin solid, dashed and double shell lines",
     "Guide line width and opacity saved and restored",
     "Normal scientific examples use guide lines, dedicated marker presets retain points"
-  ]
+  ],
+  "real_data_replay": {
+    "commit": "d53a84bf9e3e2970cd5f3115b6fec7b386f8e112",
+    "source": "static/data/examples/nudat3/Literature_E2plus_NuDat3_78Ni_2019.csv",
+    "source_blob": "650218d5a0a57104c11dcf98ade57d60893a3ee5",
+    "source_rows": 667,
+    "selected": 144,
+    "target": "78Ni",
+    "value_keV": 2600,
+    "sigma_keV": 33,
+    "viewports": [
+      [
+        320,
+        560
+      ],
+      [
+        850,
+        620
+      ],
+      [
+        1440,
+        760
+      ]
+    ],
+    "checks": 183,
+    "failed": 0,
+    "scope": "Exact committed core and renderer executed with actual archived source table. No new experimental data or real-browser screenshot acceptance claimed."
+  }
 }
