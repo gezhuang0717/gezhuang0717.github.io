@@ -292,7 +292,7 @@ const content=host.querySelector('[data-studio-content]');
 const input=(name,type,value,attrs={})=>mk('input',{'data-studio':name,type,value,...attrs});
 const control={};
 const rangeBoundSwitch=Object.fromEntries(Object.entries(C.axisRangeGroups).flatMap(([flag,keys])=>keys.map(k=>[k,flag])));
-let dataset=null,localData=null,localRaw='',sourceList=[],catalogueList=[],exampleMap=new Map(),seq=0,prepared=[],scenes=[],projectionScenes=[],selected=null,selectedBin=null,ready=false,loading=false,renderFrame=0,dirty=false,active=0;
+let dataset=null,localData=null,localRaw='',sourceList=[],catalogueList=[],exampleMap=new Map(),seq=0,prepared=[],scenes=[],projectionScenes=[],selected=null,selectedBin=null,selectedBinRow=null,ready=false,loading=false,renderFrame=0,dirty=false,active=0;
 const defaults={camera:{az:-30,el:22,zoom:1,panX:0,panY:0},mode:'scatter',plane:'3d',palette:'viridis',marker:'circle',size:2.4,opacity:.90,line:1.0,font:12,bins:24,renderLimit:12000,margin:.03,binMode:'integer'};
 let camera={...defaults.camera};
 let sideCameras=Object.fromEntries(['xy','xz','yz'].map(q=>[q,{...defaults.camera}]));
@@ -443,10 +443,10 @@ button('clear-local',words('Clear local Studio data','清除本工作台本地�
 const rowEditor=mk('details',{class:'ns-row-editor'});rowEditor.append(mk('summary',{text:words('Edit / add / delete one input row','编辑 / 添加 / 删除一行输入')}));
 const rowFields=mk('div',{class:'ns-grid'});rowEditor.append(rowFields);local.append(rowEditor);
 function textField(where,name,label,value='',limit=120){const e=mk('input',{type:'text',value,maxlength:limit,'data-studio':name});control[name]=e;where.append(mk('label',{class:'ns-field'},[mk('span',{text:label}),e]));return e;}
-for(const [k,l,val] of [['rowNuclide',words('Nuclide','核素'),'100Sn'],['rowState',words('Exact state','准确核态'),'g'],['rowZ','Z','50'],['rowN','N','50'],['rowValue',words('New value','新值'),''],['rowSigma',words('Uncertainty (blank = unknown)','误差（空白=未知）'),''],['rowUnit',words('Unit for new row','新行单位'),'keV'],['rowReference',words('Reference / measurement ID','参考文献 / 测量编号'),''],['rowAnnotation',words('Optional label note','可选标签文字'),'']])textField(rowFields,k,l,val,k==='rowReference'?240:120);
+for(const [k,l,val] of [['rowNuclide',words('Nuclide','核素'),'100Sn'],['rowState',words('Exact state','准确核态'),'g'],['rowZ','Z',''],['rowN','N',''],['rowValue',words('New value','新值'),''],['rowSigma',words('Uncertainty (blank = unknown)','误差（空白=未知）'),''],['rowUnit',words('Unit (existing or new row)','原行或新行单位'),''],['rowReference',words('Reference / measurement ID','参考文献 / 测量编号'),''],['rowAnnotation',words('Optional label note','可选标签文字'),'']])textField(rowFields,k,l,val,k==='rowReference'?240:120);
 select('rowKind',words('Input status','输入状态'),[['hypothetical',words('Hypothetical — not measured','假设，非实测')],['reported',words('Reported by user — unverified','用户报告，未核实')]],'hypothetical',rowFields);
 function rowInput(){return {nuclide:v('rowNuclide'),state:v('rowState'),Z:v('rowZ'),N:v('rowN'),value:v('rowValue'),sigma:v('rowSigma'),unit:v('rowUnit'),reference:v('rowReference'),kind:v('rowKind'),annotation:v('rowAnnotation')};}
-function chosenRow(){if(selected?.row)return selected.row;if(selectedBin?.single_id)return prepared[active]?.prep.points.find(p=>p.row.id===selectedBin.single_id)?.row;return null;}
+function chosenRow(){if(selected?.row)return selected.row;if(selectedBin&&selectedBinRow&&prepared[active]?.prep.points.some(p=>p.row===selectedBinRow))return selectedBinRow;return null;}
 button('row-from-selection',words('Use selected nuclide/state','使用所选核素/核态'),rowFields,()=>{const r=chosenRow();if(!r)throw Error('Select one point or single-record bin');if(!ta.value)copyInput();const t=W.parse(ta.value),hits=t.rows.filter(x=>x.nuclide===r.label&&x.state===r.state);if(hits.length!==1)throw Error('Use an unambiguous editable input row');const a=hits[0];for(const [k,val] of Object.entries({rowNuclide:a.nuclide,rowState:a.state,rowZ:a.Z,rowN:a.N,rowValue:a.value,rowSigma:a.sigma||'',rowUnit:a.unit||'',rowReference:'',rowAnnotation:a.annotation||''}))set(k,val);});
 for(const [operation,id,label] of [['update','update-input-row',words('Update row in local draft','更新本地草稿行')],['add','add-input-row',words('Add row to local draft','添加本地草稿行')],['remove','delete-input-row',words('Delete row from local draft','从本地草稿删除行')]])button(id,label,rowFields,()=>{if(!ta.value)copyInput();ta.value=W.edit(ta.value,rowInput(),operation);editStatus.textContent=words('Draft changed — Apply to plot or save. Evaluated data unchanged.','草稿已修改；应用或保存。原评价不变。');syncDataHub();});
 button('set-row-annotation',words('Add / change / clear row label note','添加 / 修改 / 清除行标签文字'),rowFields,()=>{if(!ta.value)copyInput();ta.value=W.annotate(ta.value,rowInput());editStatus.textContent=words('Label note edited; Apply to plot. Blank note removes it.','标签文字已编辑；应用。空白删除文字。');syncDataHub();});
@@ -1390,7 +1390,7 @@ function showDetail(){
  }else{detail.append(mk('p',{text:words('Select a point or occupied bin.','请选择数据点或非空分箱。')}));openCard.disabled=true;}
 }
 function selectPick(canvas,i,e,view='main'){const scene=view==='main'?scenes[i]:projectionScenes[i]?.[view];if(!scene)return;const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*scene.width/b.width,y=(e.clientY-b.top)*scene.height/b.height,p=R.hitTest(scene,x,y,18),hitView=scene.composition?(p?.view||'main'):view;
- active=i;selectedView=hitView;set('active',i);set('exportView',scene.composition?'main':view);selected=p?.point?(prepared[i].prep.points.find(x=>x.row===p.point.row)||null):null;selectedBin=p?.bin||null;showDetail();scheduleRender();}
+ active=i;selectedView=hitView;set('active',i);set('exportView',scene.composition?'main':view);selected=p?.point?(prepared[i].prep.points.find(x=>x.row===p.point.row)||null):null;selectedBin=p?.bin||null;selectedBinRow=p?.sourceRow||null;showDetail();scheduleRender();}
 function studioKey(k){
  if(chainActive()||!ready||!prepared.length)return false;
  const low=String(k).toLowerCase(),view={x:'xy',y:'xz',z:'yz',v:'3d'}[low];
