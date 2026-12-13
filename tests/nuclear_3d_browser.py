@@ -831,6 +831,50 @@ with sync_playwright() as pw:
             assert loc("chainColourEdges").input_value()=="25,75" and loc("chainFont").input_value()=="14"
             cv.screenshot(path=str(evdir/(stem+"-r128-chain.png")),animations="disabled")
             print("PASS R12.8 four true 1D families, colour classes, independent series, exact CSV/XLSX/SVG, format-only and portable session",path,width,flush=True)
+            # R13.0: arbitrary numerical axes, no nuclear identity or spatial Z.
+            action("open-input-editor").click()
+            loc("local-text").fill("label,Flight time [us],Flight time [us]_sigma,Resolving power,Resolving power_sigma,Energy [eV],Unused,measurement_id,source\nA,1.25,.1,100,2,10,7,a,Sim\nB,2.50,0,200,?,,,b,Sim\nC,2.50,.2,300,3,20,9,c,Sim\nD,-1,2,400,4,30,8,d,Sim\nE,,.3,500,5,40,,e,Sim\nF,4,?,,6,50,,f,Sim\n")
+            old=revision(studio);action("apply-local").click()
+            ready(page,source="local",mode="chain1d",after=old)
+            assert loc("chainType").input_value()=="xy"
+            assert loc("chainCoordinate").is_disabled() and loc("chainFixedZ").is_disabled()
+            assert not loc("chainX").is_disabled() and not loc("chainQuantity").is_disabled()
+            loc("chainX").select_option(axis_key("chainX","Flight time [us]"))
+            loc("chainQuantity").select_option(axis_key("chainQuantity","Resolving power"))
+            loc("chainColour").select_option(axis_key("chainColour","Energy [eV]"))
+            ready(page,4,source="local",mode="chain1d")
+            page.wait_for_function("""()=>{const c=document.querySelector('[data-studio-chain-canvas]');return c?.dataset.chainPlotType==='xy'&&c.dataset.chainPoints==='4'&&c.dataset.chainColourMissing==='1'&&c.dataset.chainXErrorBars==='3'&&c.dataset.chainYErrorBars==='3'}""")
+            rr={r["id"]:r for r in chain_rows()};assert set(rr)=={"a","b","c","d"}
+            assert rr["b"]["x_value_raw"]=="2.50" and rr["b"]["x_sigma"]=="0" and rr["b"]["sigma"]=="" and rr["b"]["colour_value"]==""
+            assert rr["a"]["x_unit"]=="us" and rr["a"]["x_column"]=="Flight time" and "z_value" not in rr["a"]
+            vec=receipt(page,action("chain-svg"));assert b"Flight time (us)" in vec and b"Resolving power" in vec
+            loc("chainX").select_option(axis_key("chainX","Resolving power"))
+            loc("chainQuantity").select_option(axis_key("chainQuantity","Flight time [us]"))
+            ready(page,4,source="local",mode="chain1d")
+            rr={r["id"]:r for r in chain_rows()};assert rr["a"]["x_value"]=="100" and rr["a"]["value"]=="1.25"
+            loc("chainX").select_option(axis_key("chainX","Flight time [us]"))
+            loc("chainQuantity").select_option(axis_key("chainQuantity","Resolving power"))
+            loc("chainXScale").select_option("log")
+            ready(page,3,source="local",mode="chain1d")
+            xy_session=receipt(page,action("save-portable-session"))
+            assert b"chainXScale" in xy_session and b"chainX" in xy_session
+            old=revision(studio);loc("workspaceMode").select_option("studio3d")
+            ready(page,source="local",after=old)
+            old=revision(studio);loc("settings-file").set_input_files({"name":"xy-session.txt","mimeType":"text/plain","buffer":xy_session})
+            ready(page,3,source="local",mode="chain1d",after=old)
+            assert loc("chainType").input_value()=="xy" and loc("chainXScale").input_value()=="log"
+            assert loc("chainX").input_value()==axis_key("chainX","Flight time [us]") and loc("chainQuantity").input_value()==axis_key("chainQuantity","Resolving power")
+            cv.screenshot(path=str(evdir/(stem+"-r130-xy.png")),animations="disabled")
+            # A table containing exactly two numeric columns is sufficient.
+            action("open-input-editor").click()
+            loc("local-text").fill("X [eV],Y [us]\n1,2\n2,4\n3,6\n")
+            old=revision(studio);action("apply-local").click()
+            ready(page,3,source="local",mode="chain1d",after=old)
+            loc("chainX").select_option(axis_key("chainX","X [eV]"));loc("chainQuantity").select_option(axis_key("chainQuantity","Y [us]"))
+            ready(page,3,source="local",mode="chain1d")
+            rr=chain_rows();assert len(rr)==3 and all(not r["Z"] and not r["N"] and not r["A"] for r in rr)
+            assert [float(r["x_value"]) for r in rr]==[1,2,3] and [float(r["value"]) for r in rr]==[2,4,6]
+            print("PASS R13.0 independently selected X/Y, optional colour, both error axes, swap, log, portable settings and exactly two columns",path,width,flush=True)
             assert not errors,errors
             assert studio.evaluate("(e)=>e.scrollWidth<=e.clientWidth+4"),"Studio horizontal overflow"
             print("PASS Studio browser case",path,width,"3 reversible format cycles, weighted bins, multi-panel cohort, exports and restored local session",flush=True)

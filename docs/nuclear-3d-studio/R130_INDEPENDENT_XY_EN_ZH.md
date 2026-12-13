@@ -1,0 +1,13 @@
+# R13.0 — true independent X–Y plots / 任意双坐标轴科学绘图
+
+Base: R12.9 bafd65440936b98ece393340cadbf2360a29c77b. Existing isotope/isotone/isobar/N=Z plots and their exact physical coordinates remain available. No original evaluation, nuclear-state or example input files changed.
+
+Choose Lab → Nuclear Data 3D Studio (or CoN_PT) → Plot workspace → 1D / X–Y plots and nuclear chains → General X–Y. X and Y each select any numerical column. They may be swapped, including arbitrary local TXT/CSV without Z/N/A. Each axis has its own linear/log/symmetric-log scale; X and Y uncertainty bars are independently switchable. Log-domain invalid records and error intervals are counted, not clamped. The optional numerical colour field has its own palette, class mapping and colourbar; missing colour remains grey without excluding X/Y. Extrapolation on X or Y uses the open marker; colour extrapolation has a separate amber ring. The physical nuclear-chain families still offer their appropriate N/Z/A horizontal coordinate and independent ordinate.
+
+Generic connections are off by default; enabling them joins only unique X values in each source/state series. Duplicate X values remain distinct points, without arbitrary links through duplicate coordinates. Unknown nuclear identities are not inferred. N/Z gate applies to nuclear data, not a fully non-nuclear table. Selecting an incompatible physical quantity resets the corresponding range and scale. The full portable session preserves both selected axes, scales, uncertainty controls, colour, and original table; inactive 3D axes not available in a portable snapshot are not fabricated. Format-only templates continue to exclude scientific selection and units.
+
+Exports: CSV/TXT/XLSX keep X value, X raw token, X unit, X sigma, X extrapolation flags and basis, and the independent Y quantity/value/sigma/flags. No artificial Z is exported. SVG remains vector. PNG and PDF are raster. Source identity, zero/missing uncertainty and hidden-series visibility remain explicit.
+
+Validation: 3 repeated direct V8 runs of nine exact-source regression files (117 test invocations, 3885 assertions), including old 3D floor guides, independent colour, legend and four physical-chain families. The integrated browser suite now also tests arbitrary X/Y swaps, two uncertainty axes, optional colour, log-domain exclusion, portable session and exactly-two-column input on Lab/Chinese Lab/CoN_PT. This record does not claim that the new exact-head full browser workflow or live deployment has completed.
+
+中文：新增“通用 X–Y”模式，可独立选择任意两个数值列，不需要核坐标或第三空间坐标。保留四种真实核素链。X/Y 各自选择线性、对数、对称对数及误差棒，颜色独立可选；颜色缺失显示灰色而不删除数据点。CSV/TXT/XLSX 保留双轴原始值、单位、误差、外推标记、来源和核态。纯格式模板不改变科学变量或物理范围。三轮直接代码复测共 3885 个断言通过；完整浏览器和跨站点部署仍需独立验收。
