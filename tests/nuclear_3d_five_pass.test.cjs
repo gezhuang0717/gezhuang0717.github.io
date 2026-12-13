@@ -155,3 +155,43 @@ test('Iteration 5: generic paired uncertainties reject invalid values while reta
  assert.equal(t.rows,4);assert.deepEqual(d.rows.map(r=>C.field(r,key).s),[0,null,0.2,null]);assert.equal(C.field(d.rows[2],key).sigmaEstimated,true);
  assert.equal(t.text,raw);assert.equal(d.rows.length,4);
 });
+
+
+test('Follow-up 1: 3D error endpoints participate in projection fit at five rotations',()=>{
+ const d=C.importTable('X,Y,Z,Z_sigma\n1,1,2,20\n2,2,4,0.1'),p=C.prepare(d.rows,{keys:['c0','c1','c2']}),before=JSON.stringify(p);
+ for(const az of [-90,-30,0,45,90]){
+  const o={mode:'scatter',plane:'3d',labels:['X','Y','Z'],errorMode:'z',camera:{az,el:22,zoom:1}},s=R.build(p,o,850,620);
+  assert.equal(s.errorBars,2);assert.equal(s.rendered,2);
+  assert.ok(s.layout.displayDomains[2][0]<=-18&&s.layout.displayDomains[2][1]>=22);
+  const b=s.layout.projectedBounds,f=s.layout.inner;
+  assert.ok(b.x0>=f.x-1e-6&&b.x1<=f.x+f.w+1e-6&&b.y0>=f.y-1e-6&&b.y1<=f.y+f.h+1e-6);
+  finiteScene(s);
+ }assert.equal(JSON.stringify(p),before);
+});
+test('Follow-up 2: compact mobile annotations preserve highlight and exact source cohort',()=>{
+ const d=C.importTable('N,Z,A,nuclide,state,value,sigma\n50,28,78,78Ni,g,2600,33\n48,28,76,76Ni,g,1000,20\n52,30,82,82Zn,g,1200,10\n54,32,86,86Ge,g,1100,12\n56,34,90,90Se,g,900,8');
+ const p=C.prepare(d.rows,{keys:['c0','c1','c5']}),before=JSON.stringify(p);
+ for(const pair of ['nz','na','za']){
+  const q=C.nuclearPlane(p,pair),o={mode:'heat-value',plane:'xy',labels:[...C.nuclearPairs[pair],'Energy'],units:['','','keV'],integerAxes:[true,true,false],binMode:'unit',equalNuclear:true,nuclideLabels:true,labelValues:true,autoLabelDensity:true,highlightNuclide:'78Ni',labelBudget:18};
+  const s=R.build(q,o,320,560),normal=R.build(q,{...o,autoLabelDensity:false},320,560);
+  assert.equal(s.ordinaryLabelBudget,2);assert.ok(s.shapes.filter(x=>x.kind==='nuclideLabel').every(x=>!x.withValue));
+  assert.ok(s.shapes.some(x=>x.kind==='highlight'&&x.withValue&&x.text.includes('2600')&&x.text.includes('33')));
+  assert.deepEqual(s.bins,normal.bins);finiteScene(s);
+ }assert.equal(JSON.stringify(p),before);
+});
+test('Follow-up 3: highlighted endpoint chain label is not lost at the right boundary',()=>{
+ const d=C.importTable('Z,N,A,nuclide,state,value,sigma\n3,5,8,8Li,g,8,0.1\n3,6,9,9Li,g,6,0.2\n3,8,11,11Li,g,1,0.1'),p=C.prepareChain(d.rows,{type:'isotope',fixed:3,quantity:'c5'}),before=JSON.stringify(p);
+ for(const w of [320,390,850,1440]){
+  const s=R.buildChain(p,{highlight:'11Li',labelNames:true,labelValues:true,labelBudget:1},w,460),label=s.shapes.find(x=>x.kind==='chainLabel');
+  assert.ok(label&&label.highlight&&label.text.includes('11Li'));assert.equal(s.pointLabels,1);
+  assert.ok(label.bounds.x0>=s.layout.frame.x&&label.bounds.x1<=s.layout.frame.x+s.layout.frame.w);finiteScene(s);
+ }assert.equal(JSON.stringify(p),before);
+});
+test('Follow-up 4: narrow numeric colour bar keeps both exact range endpoints',()=>{
+ const d=C.importTable('X,Y,Colour\n1,2,-123456789\n2,3,100000000\n3,4,123456789'),p=C.prepareXY(d.rows,{xKey:'c0',quantity:'c1',colourKey:'c2'});
+ for(const w of [320,390,850,1440]){
+  const s=R.buildChain(p,{colourBar:true,colourLabel:'Colour'},w,460),labels=s.shapes.filter(x=>x.kind==='colourTick');
+  assert.ok(labels.some(x=>x.raw===s.colourBar.domain[0]));assert.ok(labels.some(x=>x.raw===s.colourBar.domain[1]));
+  for(const x of labels)assert.ok(x.bounds.x0>=0&&x.bounds.x1<=w);finiteScene(s);
+ }
+});
