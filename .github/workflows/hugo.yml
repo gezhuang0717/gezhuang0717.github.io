@@ -145,11 +145,21 @@ jobs:
           python tools/trap_funs_blog_install.py --build-tree --root public --base-url "$SITE_BASE_URL"
       - name: Final internal HTML, CSS and image links
         run: python tools/publish.py links --base-url "$SITE_BASE_URL"
-      - name: Real browser chart export acceptance
+      - name: Five-pass real browser input and output acceptance (Chromium + WebKit)
         if: github.event_name != 'schedule'
         run: |
           python -m pip install playwright==1.58.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium webkit
+          set +e
+          python tests/nuclear_3d_io_acceptance.py --built public --base-url "$SITE_BASE_URL" --browser chromium --passes 5
+          chromium_status=$?
+          python tests/nuclear_3d_io_acceptance.py --built public --base-url "$SITE_BASE_URL" --browser webkit --passes 5
+          webkit_status=$?
+          set -e
+          test "$chromium_status" -eq 0 && test "$webkit_status" -eq 0
+      - name: Real browser chart export acceptance
+        if: github.event_name != 'schedule'
+        run: |
           python tests/nuclear_3d_browser.py --built public --base-url "$SITE_BASE_URL"
           python tests/chart_exports_browser.py public "$SITE_BASE_URL"
           python tests/CoN_PT_browser.py --built public --base-url "$SITE_BASE_URL"
@@ -161,6 +171,7 @@ jobs:
           path: |
             studio-page-evidence/
             studio-ui-evidence/
+            studio-io-evidence/
           if-no-files-found: warn
           retention-days: 90
       - uses: actions/upload-artifact@v4
