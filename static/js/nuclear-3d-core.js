@@ -105,6 +105,51 @@ function prepare(rows,opts){
 }
 
 
+// Independent 1D nuclear chains: no artificial third axis and no averaged states.
+const chainAxes=Object.freeze({isotope:['N','A'],isotone:['Z','A'],isobar:['Z','N'],nz:['N','Z','A']});
+function chainState(row){
+ const state=String(row.state??'').trim(),s=state.toLowerCase();
+ return ['g','0','ground','ground state'].includes(s)?'ground':!s||['coordinate','unknown','?','unassigned'].includes(s)?'unknown':'excited';
+}
+function prepareChain(rows,opt={}){
+ const type=opt.type||'isotope',axes=chainAxes[type];
+ if(!axes)throw Error('Unknown chain type');
+ const coordinate=opt.coordinate||axes[0],fixed=type==='nz'?null:number(opt.fixed),scale=opt.scale||'linear',state=opt.state||'all',quantity=String(opt.quantity||'');
+ if(!axes.includes(coordinate)||!quantity||!['linear','log','symlog'].includes(scale)||!['all','ground','excited','unknown'].includes(state))throw Error('Invalid 1D chain settings');
+ if(type!=='nz'&&(!Number.isSafeInteger(fixed)||fixed<0||type==='isobar'&&fixed===0))throw Error('Enter a nonnegative integer chain number (A > 0)');
+ const bound=x=>{if(x==null||String(x).trim()==='')return null;const v=number(x);if(v===null)throw Error('Invalid 1D range');return v;};
+ const xMin=bound(opt.xMin),xMax=bound(opt.xMax),yMin=bound(opt.yMin),yMax=bound(opt.yMax);
+ if(xMin!==null&&xMax!==null&&xMin>xMax||yMin!==null&&yMax!==null&&yMin>yMax)throw Error('Minimum must not exceed maximum');
+ const excluded={coordinate:0,chain:0,state:0,missing:0,flag:0,range:0,log:0},points=[],groups=new Map();
+ for(const row of rows){
+  if(!Number.isSafeInteger(row.Z)||!Number.isSafeInteger(row.N)||!Number.isSafeInteger(row.A)||row.Z<0||row.N<0||row.A<=0||row.A!==row.Z+row.N){excluded.coordinate++;continue;}
+  if(!(type==='isotope'?row.Z===fixed:type==='isotone'?row.N===fixed:type==='isobar'?row.A===fixed:row.N===row.Z)){excluded.chain++;continue;}
+  if(state!=='all'&&chainState(row)!==state){excluded.state++;continue;}
+  const d=field(row,quantity);if(!d||!finite(d.v)){excluded.missing++;continue;}
+  if(opt.measured&&(d.estimated||d.sigmaEstimated)){excluded.flag++;continue;}
+  const x=row[coordinate];if(xMin!==null&&x<xMin||xMax!==null&&x>xMax||yMin!==null&&d.v<yMin||yMax!==null&&d.v>yMax){excluded.range++;continue;}
+  const y=transform(d.v,scale);if(!finite(y)){excluded.log++;continue;}
+  const source=String(row.source||''),rawState=String(row.state??''),seriesState=chainState(row)==='ground'?'g':rawState,seriesId=JSON.stringify([source,seriesState]);
+  const p={row,x,y,datum:d,seriesId};points.push(p);
+  if(!groups.has(seriesId))groups.set(seriesId,{id:seriesId,source,state:seriesState,label:(source||'Source not supplied')+' · '+(seriesState||'State not supplied'),points:[],segments:[],ambiguous:0});
+  groups.get(seriesId).points.push(p);
+ }
+ const series=[...groups.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),step=type==='nz'&&coordinate==='A'?2:1;
+ let ambiguous=0;
+ for(const s of series){
+  s.points.sort((a,b)=>a.x-b.x||String(a.row.id).localeCompare(String(b.row.id)));
+  const byX=new Map();for(const p of s.points){if(!byX.has(p.x))byX.set(p.x,[]);byX.get(p.x).push(p);}
+  const xs=[...byX.keys()].sort((a,b)=>a-b);s.ambiguous=xs.filter(x=>byX.get(x).length!==1).length;ambiguous+=s.ambiguous;
+  for(let i=1;i<xs.length;i++){const a=byX.get(xs[i-1]),b=byX.get(xs[i]);if(a.length===1&&b.length===1&&chainState(a[0].row)!=='unknown'&&(opt.connectGaps||xs[i]-xs[i-1]===step))s.segments.push([a[0],b[0]]);}
+ }
+ return {type,fixed,coordinate,quantity,scale,state,points,series,excluded,total:rows.length,ambiguous,domains:[extent(points.map(p=>p.x)),extent(points.map(p=>p.y))]};
+}
+function chainExportRows(chain,label='',unit=''){
+ const headers=['source','id','nuclide','state','Z','N','A','source_line','reference','source_kind','chain_type','chain_fixed','x_column','x_value','quantity','unit','value','sigma','value_raw','sigma_raw','value_extrapolated','sigma_extrapolated','uncertainty_basis','display_scale','series_id'];
+ const rows=chain.series.flatMap(s=>s.points.map(p=>{const r=p.row,d=p.datum;return [r.source,r.id,r.label,r.state,r.Z,r.N,r.A,r.sourceLine||'',r.reference||'',r.sourceKind||'',chain.type,chain.fixed,chain.coordinate,p.x,label||chain.quantity,unit,d.v,d.s,d.rawV??String(d.v)+(d.estimated?'#':''),d.rawS??(d.s===null?'':String(d.s)+(d.sigmaEstimated?'#':'')),!!d.estimated,!!d.sigmaEstimated,d.basis,chain.scale,p.seriesId];}));
+ return {headers,rows};
+}
+
 function project(v,domains,camera,w,h,plane='3d'){
  const p=v.map((x,i)=>2*normalize(x,domains[i])-1),zoom=Math.min(5,Math.max(.25,camera.zoom||1)),scale=Math.min(w,h)*.31*zoom,cx=w*.50+(camera.panX||0),cy=h*.49+(camera.panY||0),map={xy:[0,1],xz:[0,2],yz:[1,2]};
  if(map[plane])return {x:cx+p[map[plane][0]]*scale,y:cy-p[map[plane][1]]*scale,depth:0};
@@ -494,5 +539,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({chainAxes,chainState,prepareChain,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
