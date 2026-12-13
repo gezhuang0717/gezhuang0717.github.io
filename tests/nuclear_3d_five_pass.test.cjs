@@ -71,3 +71,27 @@ test('Complete catalogue source census: all declared example files and exact row
  const t=C.readTable(read('catalogue.csv')),seen=new Set();assert.equal(t.rows.length,100);
  for(const row of t.rows){const [name,,,,,,count]=row;assert.ok(!seen.has(name),name);seen.add(name);const source=C.readTable(read(name));assert.equal(source.rows.length,Number(count),name);}
 });
+
+test('Cartesian imports preserve X/Y/Z axes, weighted bins and decimal Z coordinates',()=>{
+ const raw='X,Y,Z,w,comment\n0,0,-2,1,synthetic\n0,0,2,3,synthetic\n1,1,4,-1,negative\n2,2,6,,missing';
+ const d=C.importTable(raw),nuclear=d.rows.some(C.validNuclearIdentity),keys=C.defaultPlotAxes(d.columns,nuclear);
+ assert.equal(nuclear,false);assert.deepEqual(keys,['c0','c1','c2']);
+ assert.equal(C.plotIntegerColumn('c2','Z',nuclear),false);
+ const p=C.prepare(d.rows,{keys}),o={mode:'heat-weighted',plane:'xy',labels:['X','Y','Z'],binMode:'uniform'};
+ for(let pass=0;pass<5;pass++)for(const [weightKey,expected] of [['c3',1],['',0]]){
+  const scene=R.build(p,{...o,weightKey},850,620);assert.equal(total(scene.bins),4);
+  const target=scene.bins.find(b=>b.count===2);assert.ok(target);assert.equal(target.weightedMean,expected);
+  assert.equal(target.weightCount,2);finiteScene(scene);
+ }
+ const frac=C.importTable('X [eV],Y [us],Z [fm]\n1,2,-0.5\n2,3,0.125');
+ assert.deepEqual(C.defaultPlotAxes(frac.columns,frac.rows.some(C.validNuclearIdentity)),['c0','c1','c2']);
+ const q=C.prepare(frac.rows,{keys:['c0','c1','c2']});
+ const s=R.build(q,{mode:'scatter',plane:'xz',labels:['X','Y','Z']},850,620);
+ assert.ok(s.shapes.filter(a=>a.kind==='axisTick'&&a.axis===2).some(a=>!Number.isInteger(a.raw)));
+ assert.ok(s.shapes.filter(a=>a.kind==='axisTick'&&a.axis===2).some(a=>a.raw<0));
+ const n=C.importTable('Z,N,A,value,sigma\n50,50,100,1,0.1\n50,51,101,2,0.2');
+ assert.deepEqual(C.defaultPlotAxes(n.columns,n.rows.some(C.validNuclearIdentity)),['c1','c0','c3']);
+ assert.equal(C.plotIntegerColumn('c0','Z',true),true);
+ assert.deepEqual(C.defaultPlotAxes([{key:'N',label:'N'},{key:'Z',label:'Z'},{key:'A',label:'A'},{key:'me',label:'Mass excess'}],true),['N','Z','me']);
+ assert.deepEqual(C.defaultPlotAxes(C.importTable('Time [us],Time [us]_sigma,Signal [mV],Signal [mV]_sigma\n1,0.1,2,0.2').columns,false),['c0','c2','c2']);
+});
