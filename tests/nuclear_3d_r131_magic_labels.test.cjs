@@ -23,3 +23,5 @@ test('N and Z flags remain separate; numeric planes are not mislabeled',()=>{
  const c=R.build(p,{...o,mode:'scatter',labels:['X','Y','Energy']});assert.equal(c.magicGuideCount,0);assert.deepEqual(c.magicLabelsByAxis,{N:[],Z:[]});
  const d=R.build(C.prepare(data.rows,{keys:['c2','c1','c0']}),{...o,mode:'scatter',labels:['Energy','Z','N'],units:['keV','',''],integerAxes:[false,true,true]});assert.ok(d.magicLabelsByAxis.N.includes(126));assert.ok(d.magicLabelsByAxis.Z.includes(82));
 });
+
+test('independent scientific legend never moves the magic key or clips large localized captions',()=>{for(const mode of ['hist3d','scatter']){const opt={...o,mode,font:24,magicNCaption:'N:n maagiset luvut',magicZCaption:'Nombres magiques Z',symbolLegend:true,legendQuantity:true},a=R.build(p,opt,320,500),b=R.build(p,{...opt,symbolLegend:false},320,500);const key=s=>s.shapes.filter(x=>['magicKeyHeading','magicKeyLabel'].includes(x.kind));assert.deepEqual(key(a),key(b));assert.ok(key(a).every(x=>x.bounds.x0>=0&&x.bounds.x1<=a.width&&x.bounds.y1<=b.height));assert.ok(a.shapes.filter(x=>x.kind==='symbolLegend').every(x=>x.bounds.y0>=b.height));}});
