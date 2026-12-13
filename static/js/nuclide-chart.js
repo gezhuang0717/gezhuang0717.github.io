@@ -2438,7 +2438,7 @@
         const {header,rows}=UD.table(text);
         if(!header?.includes('filename')||!header.includes('unit'))throw Error('Invalid example catalogue');
         const groups=new Map(),next=new Map();
-        for(const row of rows){const p=Object.fromEntries(header.map((h,i)=>[h,row[i]??'']));presetURL(p.filename);if(p.group==='Synthetic demonstration')continue; // Generic examples belong to Studio, not the nuclear-coordinate importer.
+        for(const row of rows){const p=Object.fromEntries(header.map((h,i)=>[h,row[i]??'']));presetURL(p.filename);if(['Synthetic demonstration','Complete evaluated inputs (Studio)'].includes(p.group))continue; // Generic examples belong to Studio, not the nuclear-coordinate importer.
           if(next.has(p.filename))throw Error('Duplicate example');next.set(p.filename,p);
           if(!groups.has(p.group)){const g=document.createElement('optgroup');g.label=p.group;groups.set(p.group,g);}
           groups.get(p.group).append(option(p.filename,p.label));}
