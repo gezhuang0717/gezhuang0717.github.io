@@ -262,6 +262,24 @@ function integerColumn(key,label=''){
  const canon=x=>String(x??'').trim().toLowerCase().replace(/[\s_-]+/g,'');
  return ['n','z','a','nz','neutronnumber','protonnumber','massnumber','neutronexcess'].includes(canon(key))||['n','z','a','neutronnumber','protonnumber','massnumber','neutronexcess'].includes(canon(label));
 }
+// Generic Cartesian X/Y/Z columns are not nuclear N/Z/A coordinates.
+// The caller supplies evidence of a nuclear identity, not merely a header Z.
+function validNuclearIdentity(r){return !!r&&Number.isSafeInteger(r.Z)&&Number.isSafeInteger(r.N)&&Number.isSafeInteger(r.A)&&r.Z>=0&&r.N>=0&&r.A>0&&r.A===r.Z+r.N;}
+function plotIntegerColumn(key,label,nuclear){return !!nuclear&&integerColumn(key,label);}
+function defaultPlotAxes(columns,nuclear=false){
+ if(!columns.length)throw Error('No columns available');
+ const names=columns.filter(c=>!/(?:_sigma|_uncertainty)$/i.test(c.label)&&!/^(?:sigma|uncertainty|measurement_id|source_line|record_id|state_index|source_state_index)$/i.test(c.label));
+ const preferred=names.length?names:columns,has=k=>columns.some(c=>c.key===k);
+ const named=name=>columns.find(c=>columnParts(c.label,c.unit).name.toLowerCase()===name)?.key;
+ const distinct=(candidate,used)=>candidate&&!used.includes(candidate)?candidate:null;
+ const firstOther=used=>preferred.find(c=>!used.includes(c.key))?.key;
+ const x=(nuclear?(has('N')?'N':named('n')):named('x'))||preferred[0].key;
+ const y=distinct(nuclear?(has('Z')?'Z':named('z')):named('y'),[x])||firstOther([x])||x;
+ const value=['delta','me','ex','value'].find(has)||named('value');
+ const z=distinct(nuclear?value:named('z'),[x,y])||distinct(value,[x,y])||
+  preferred.find(c=>!plotIntegerColumn(c.key,c.label,nuclear)&&![x,y].includes(c.key))?.key||firstOther([x,y])||y;
+ return [x,y,z];
+}
 function niceStep(span,count=5,integer=false){
  if(!finite(span)||span<=0)return integer?1:0;
  const r=span/Math.max(1,count-1),p=10**Math.floor(Math.log10(r)),x=r/p,d=(x<=1?1:x<=2?2:x<=2.5?2.5:x<=5?5:10)*p;
@@ -735,5 +753,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
