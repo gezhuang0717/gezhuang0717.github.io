@@ -1,6 +1,6 @@
 /* Five independent replay sequences, on real checked-in examples and explicit synthetic fixtures. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const C=require('../static/js/nuclear-3d-core.js'),R=require('../static/js/nuclear-3d-render.js');
+const C=require('../static/js/nuclear-3d-core.js'),R=require('../static/js/nuclear-3d-render.js'),W=require('../static/js/nuclear-studio-workspace.js');
 const folder=path.join(__dirname,'../static/data/examples/nudat3'),read=name=>fs.readFileSync(path.join(folder,name),'utf8');
 const modes=['scatter','lines','stems','surface','wireframe','hist3d','heat-count','heat-value','heat-mean','heat-weighted','heat-median','heat-min','heat-max','heat-std','heat-sum','hist1d'];
 const cases=[
@@ -94,4 +94,64 @@ test('Cartesian imports preserve X/Y/Z axes, weighted bins and decimal Z coordin
  assert.equal(C.plotIntegerColumn('c0','Z',true),true);
  assert.deepEqual(C.defaultPlotAxes([{key:'N',label:'N'},{key:'Z',label:'Z'},{key:'A',label:'A'},{key:'me',label:'Mass excess'}],true),['N','Z','me']);
  assert.deepEqual(C.defaultPlotAxes(C.importTable('Time [us],Time [us]_sigma,Signal [mV],Signal [mV]_sigma\n1,0.1,2,0.2').columns,false),['c0','c2','c2']);
+});
+
+test('Iteration 1: padded plots do not invent a negative sign; real signed errors remain visible',()=>{
+ const d=C.importTable(read('Li6_11_AMe2026_halo_charge_radii.csv')),k=n=>d.columns.find(c=>c.label===n).key;
+ const p=C.prepare(d.rows,{keys:[k('A'),k('Z'),k('value')]}),o={mode:'scatter',plane:'xz',labels:['A','Z','S₂ₙ'],units:['','','keV'],integerAxes:[true,true,false],errorMode:'z',legend:false};
+ for(const width of [320,390,850,1440]){
+  const s=R.build(p,o,width,420),ticks=s.shapes.filter(a=>a.kind==='axisTick'&&a.axis===2);
+  assert.ok(ticks.length>0&&ticks.every(t=>t.raw>=0));assert.equal(s.rendered,6);finiteScene(s);
+ }
+ const q=C.importTable('X,Y,Z,Z_sigma\n0,1,0.1,0.5\n1,2,2,0.1'),p2=C.prepare(q.rows,{keys:['c0','c1','c2']});
+ const s=R.build(p2,{mode:'scatter',plane:'xz',labels:['X','Y','Z'],errorMode:'z'},850,620);
+ assert.ok(s.shapes.some(a=>a.kind==='axisTick'&&a.axis===2&&a.raw<0));assert.equal(s.errorBars,2);
+ const a=C.importTable('X,Y,Y_sigma\n1,0.01,0.001\n2,10,0.1'),xy=C.prepareXY(a.rows,{xKey:'c0',quantity:'c1'});
+ const chain=R.buildChain(xy,{},390,460);assert.ok(chain.shapes.filter(a=>a.kind==='axisTick'&&a.axis==='y').every(t=>Number(t.text)>=0));finiteScene(chain);
+});
+
+test('Iteration 2: repeated coordinates interrupt line segments without choosing a measurement',()=>{
+ const d=C.importTable('Z,N,A,state,source,measurement_id,value\n50,50,100,g,AME,a,1\n50,51,101,g,AME,b,2\n50,51,101,g,AME,c,9\n50,52,102,g,AME,d,3\n50,53,103,g,AME,e,4\n50,55,105,g,AME,f,5\n50,51,101,m,AME,g,8\n50,52,102,m,AME,h,9');
+ const p=C.prepare(d.rows,{keys:['c1','c0','c6']}),before=JSON.stringify(p.points);
+ const links=(points,adjacent)=>C.segments(points,'Z','N',adjacent).map(a=>a.map(x=>x.row.id).join('-')).sort();
+ for(const points of [p.points,p.points.slice().reverse(),p.points.slice(3).concat(p.points.slice(0,3))]){
+  assert.deepEqual(links(points,true),['d-e','g-h']);assert.deepEqual(links(points,false),['d-e','e-f','g-h']);
+ }
+ assert.equal(JSON.stringify(p.points),before);assert.equal(p.points.length,8);
+ finiteScene(R.build(p,{mode:'lines',plane:'3d',labels:['N','Z','value']},850,620));
+});
+
+test('Iteration 3: single-cell and histogram identity survives repeated measurement IDs',()=>{
+ const d=C.importTable('Z,N,A,nuclide,state,measurement_id,value,sigma\n50,50,100,100Sn,g,reused,10,0.1\n50,51,101,101Sn,g,reused,20#,0.2\n51,52,103,103Sb,g,other,30,0.3');
+ const p=C.prepare(d.rows,{keys:['c1','c0','c6']}),before=JSON.stringify(p);
+ const options={labels:['N','Z','value'],integerAxes:[true,true,false],binMode:'unit',highlightNuclide:'101Sn',labelValues:true,highlightLabel:true};
+ for(const mode of ['hist3d','heat-value','hist1d']){
+  const s=R.build(p,{...options,mode,plane:mode==='hist3d'?'3d':'xy',histMetric:'value',histAxis:2},850,620);
+  assert.equal(s.bins.reduce((n,b)=>n+b.count,0),3);
+  const a=s.picks.find(x=>x.bin?.single_point_index===1);assert.ok(a);assert.equal(a.sourceRow.label,'101Sn');assert.equal(a.sourceRow.id,'reused');
+  if(mode==='hist3d'){assert.equal(s.highlightMarks,1);assert.equal(a.bin.height_sigma,0.2);}
+  finiteScene(s);
+ }
+ assert.equal(JSON.stringify(p),before);
+ const repeated=C.importTable('X,Y,Z\n0,0,1\n0,0,2\n1,1,3'),q=C.prepare(repeated.rows,{keys:['c0','c1','c2']});
+ const s=R.build(q,{mode:'heat-value',plane:'xy',labels:['X','Y','Z']},850,620),cell=s.picks.find(x=>x.bin.count===2);
+ assert.equal(cell.bin.single_point_index,null);assert.equal(cell.sourceRow,null);assert.equal(cell.bin.value,null);
+});
+
+test('Iteration 4: row update rejects identity and unit changes instead of silently ignoring them',()=>{
+ const raw='Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,1.00,0.10,MeV\n50,51,101,101Sn,g,2,0.2,MeV';
+ const row={nuclide:'100Sn',state:'g',value:'8.5',sigma:'',kind:'hypothetical'};
+ for(const bad of [{Z:51},{N:51},{unit:'keV'},{Z:'invalid'}])assert.throws(()=>W.edit(raw,{...row,...bad}),/identity|unit/);
+ const t=W.parse(W.edit(raw,{...row,Z:50,N:50,unit:'MeV'})),a=t.rows[0];
+ assert.equal(a.value,'8.5');assert.equal(a.sigma,'');assert.equal(a.unit,'MeV');assert.equal(a.baseline_value,'1.00');assert.equal(a.baseline_sigma,'0.10');
+ assert.equal(a.Z,'50');assert.equal(a.N,'50');assert.equal(W.parse(raw).rows[0].value,'1.00');
+});
+
+test('Iteration 5: generic paired uncertainties reject invalid values while retaining zero and missing sigma',()=>{
+ const bad=['X,Y,Y_sigma\n1,2,-0.1','X,Y,Y_uncertainty\n1,2,invalid','X,Y [mV],Y [mV]_sigma\n1,2 ± 0.1,0.2','X,Signal,Signal_SIGMA\n1,2,-1'];
+ for(const raw of bad)assert.throws(()=>W.normalizeInput(raw),/Invalid paired uncertainty/);
+ const raw='X,Y,Y_sigma\n1,2,0\n2,3,?\n3,4,0.2#\n4,5,';
+ const t=W.normalizeInput(raw),d=C.importTable(t.text),key=d.columns.find(c=>c.label==='Y').key;
+ assert.equal(t.rows,4);assert.deepEqual(d.rows.map(r=>C.field(r,key).s),[0,null,0.2,null]);assert.equal(C.field(d.rows[2],key).sigmaEstimated,true);
+ assert.equal(t.text,raw);assert.equal(d.rows.length,4);
 });
