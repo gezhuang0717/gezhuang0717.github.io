@@ -297,3 +297,25 @@ test('WebKit correction 4: mass draft control state distinguishes pending, inval
  api.setMassDraft('X,Y\n1,2','');assert.equal(massEditor.dataset.massDraftState,'invalid');assert.ok(Object.values(buttons).every(b=>b.disabled));
  api.setMassDraft(W.inputExamples.masses,'restored');assert.equal(massStatus.textContent,'restored');assert.equal(massText.value,W.inputExamples.masses);
 });
+
+
+test('WebKit correction 5: obsolete mass file reads cannot replace newer manual drafts',async()=>{
+ const src=fs.readFileSync(path.join(__dirname,'../static/js/nuclear-3d-ui.js'),'utf8'),start=src.indexOf('let massEpoch=0,massReading=false'),end=src.indexOf("button('mass-demo-100sn'",start);
+ assert.ok(start>=0&&end>start);
+ let onInput,readA,readB;const messages=[],massText={value:'',addEventListener:(type,fn)=>{assert.equal(type,'input');onInput=fn}},massFile={value:'',files:[]},massStatus={textContent:''},buttons=Object.fromEntries(['save-mass-csv','save-mass-txt','recalculate-mass-inputs'].map(k=>[k,{disabled:false}]));
+ const massEditor={dataset:{},querySelector:s=>buttons[s.split('"')[1]]};
+ const api=new Function('W','massText','massFile','massStatus','massEditor','words','loading','clearActionError','actionError',src.slice(start,end)+'\nreturn {syncMassDraft,setMassDraft};')(W,massText,massFile,massStatus,massEditor,x=>x,false,()=>{},e=>messages.push(String(e.message||e)));
+ const first=W.inputExamples.masses,second=first.replace('-57247.859','-57147.859'),third=first.replace('-57247.859','-57047.859');
+ api.setMassDraft(first);
+ const bytes=s=>new TextEncoder().encode(s).buffer;
+ massFile.files=[{name:'old.csv',size:100,arrayBuffer:()=>new Promise(resolve=>{readA=resolve})}];
+ const pending=massFile.onchange();assert.equal(massEditor.dataset.massDraftState,'reading');assert.ok(buttons['save-mass-csv'].disabled);
+ massText.value=second;onInput();assert.equal(massEditor.dataset.massDraftState,'draft');assert.ok(!buttons['save-mass-csv'].disabled);
+ readA(bytes(first));await pending;assert.equal(massText.value,second);
+ massFile.files=[{name:'slow.csv',size:100,arrayBuffer:()=>new Promise(resolve=>{readB=resolve})}];
+ const slow=massFile.onchange();
+ massFile.files=[{name:'new.csv',size:100,arrayBuffer:async()=>bytes(third)}];await massFile.onchange();assert.equal(massText.value,third);
+ readB(bytes(first));await slow;assert.equal(massText.value,third);assert.equal(massEditor.dataset.massDraftRows,'1');
+ massFile.files=[{name:'invalid.csv',size:100,arrayBuffer:async()=>bytes('X,Y\n1,2')}];await massFile.onchange();
+ assert.equal(massText.value,third);assert.equal(massEditor.dataset.massDraftState,'draft');assert.ok(!buttons['save-mass-csv'].disabled);assert.ok(messages.some(x=>x.includes('Mass draft requires')));
+});
