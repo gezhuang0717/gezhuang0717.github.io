@@ -82,3 +82,5 @@
 
 /* R13.2 explicit local file receipts and draft table. */
 [data-nc-studio] .ns-file-options{flex:1 1 100%;min-width:0}[data-nc-studio] .ns-file-options [hidden]{display:none!important}[data-studio-file-receipt]{flex:1 1 100%;overflow-wrap:anywhere}[data-studio-file-receipt][data-state=error]{color:#b45309;font-weight:600}[data-studio-draft-table]{flex:1 1 100%;min-width:0}[data-studio-draft-table] .ns-data-scroll{max-height:250px}
+
+[data-nc-studio] .ns-record-card{flex:1 1 100%;min-width:0;border:1px solid var(--zg-border,#8795a744);border-radius:.35rem;padding:.45rem}.ns-record-filters>.ns-grid{align-items:center}.ns-record-filters small{display:block;overflow-wrap:anywhere}.ns-record-card .ns-grid{align-items:end}.ns-record-filters .ns-field{min-width:0}.ns-range-area[data-studio-weight-controls] .ns-grid{align-items:center}

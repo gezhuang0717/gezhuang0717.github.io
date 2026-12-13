@@ -15,9 +15,9 @@ function scalar(s,name,blank=false){if(blank&&!trim(s))return null;const d=C.mea
 function mark(v,f){return finite(v)?str(v)+(f?'#':''):'';}
 function rawToken(d,sigma=false){if(!d)return '';const v=sigma?d.s:d.v,f=sigma?d.sigmaEstimated:d.estimated,raw=sigma?d.rawS:d.rawV,a=C.measurement(raw);return finite(v)?a&&a.v===v&&a.estimated===!!f?str(raw):mark(v,f):'';}
 function validate(raw){const t=parse(raw);if(t.header.includes('value'))for(const [i,r] of t.rows.entries()){
- const v=trim(r.value),s=trim(r.sigma);if(!v||['?','*','NaN'].includes(v))continue;
+ const v=trim(r.value),s=trim(r.sigma);if(!v||/^(?:\?|\*|nan|n\/a|na|null|none|unknown|[—–-])$/i.test(v))continue;
  const d=C.measurement(v,s||null);if(!d)throw Error('Invalid value/sigma at row '+(i+2));
- if(s&&!['?','*'].includes(s)&&scalar(s,'uncertainty').v<0)throw Error('Negative uncertainty at row '+(i+2));
+ if(s&&!/^(?:\?|\*|nan|n\/a|na|null|none|unknown|[—–-])$/i.test(s)&&scalar(s,'uncertainty').v<0)throw Error('Negative uncertainty at row '+(i+2));
  for(const [k,q] of [['value_raw',d.v],['sigma_raw',d.s]])if(trim(r[k])&&!['?','*'].includes(trim(r[k]))){const a=C.measurement(r[k]);if(!a||q===null||Math.abs(a.v-q)>Math.max(1e-10,Math.abs(q)*1e-11))throw Error(k+' disagrees with value/sigma at row '+(i+2)+'; update raw fields or use row editor');}
  }C.importTable(raw);return t;}
 function coords(r){const Z=num(r.Z),N=num(r.N),A=num(r.A);if(!Number.isInteger(Z)||!Number.isInteger(N)||Z<0||N<0||Z+N<1||A!==null&&A!==Z+N)throw Error('Invalid Z,N,A identity');return [Z,N,Z+N];}
