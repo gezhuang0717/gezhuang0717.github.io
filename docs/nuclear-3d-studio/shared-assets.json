@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "2de393dd855c73b39589db3dfb06c1cc06cd763c",
-  "release": "20261213-r12.7-colour-flag-qualification",
+  "canonical_source_commit": "697ae1f2bc35be1f6aea9495294bc635a15ada2a",
+  "release": "20261213-r12.7-legend-layout",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
     "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
@@ -13,14 +13,14 @@
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "4ecbeca8221574a9f0401e6aae7241d8039f764c",
     "static/js/nuclear-3d-core.js": "1c29700f1f3676be9508bfc2e72167100d01341b",
-    "static/js/nuclear-3d-render.js": "2fe0fb77ccdbc38f0bbf0204c9d0203eea555a00",
-    "static/js/nuclear-3d-ui.js": "5835f9958cc7e8f116f8216bfc22445f75590535",
+    "static/js/nuclear-3d-render.js": "c89c08f55dadd812e8cbfbe1192eca2702d78783",
+    "static/js/nuclear-3d-ui.js": "554c2dbbe3924147d21befe27c210b0547e2805c",
     "static/css/nuclear-3d-studio.css": "1eb45698d14cf7ff4b0e6da85d9610f45d03ac27",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
     "static/data/nuclear-references2026-reviewed.json": "67e723ac4e92fe3d6b9307a5cb17016cd19ee9e8",
     "tools/CoN_PT_install.py": "475a011da53c41a396daab25e056816e8361c592",
-    "tests/nuclear_3d_browser.py": "78be00726653421468707548b02eb154dda9c9a5",
+    "tests/nuclear_3d_browser.py": "62695464d1979d0400461ca03c1f6434d48d36aa",
     "tests/nuclear_3d_core.test.cjs": "86f2f6d92b183fefa6099a8d1feca0011687129c",
     "tests/nuclear_3d_render.test.cjs": "089c20cde48a190bb335940eb8ce20d98e9add43",
     "tests/nuclear_3d_weighted.test.cjs": "74ef317a90a3182f3f40e92db1cb05885fefabe1",
@@ -210,6 +210,9 @@
     "tools/build_studio_complete_inputs.cjs": "010cdb568f4292904cee5d72cc42b6bf0bc477a7",
     "tests/nuclear_3d_r127_colour_flags.test.cjs": "bc0a1579c8fdcbc7f0e1f2f90c0684145250cbdc",
     "docs/nuclear-3d-studio/R127_COLOUR_FLAGS_EN_ZH.md": "f6355cda88b930dd407344ae4ab777f93cdc343b",
-    "docs/nuclear-3d-studio/R127_COLOUR_FLAGS_REPLAY.json": "f4e61f6e9a638c5ff5a4aec487972658d21ea61a"
+    "docs/nuclear-3d-studio/R127_COLOUR_FLAGS_REPLAY.json": "f4e61f6e9a638c5ff5a4aec487972658d21ea61a",
+    "tests/nuclear_3d_r127_legend_layout.test.cjs": "3cf04819ed3a52f1b5efb0be362e622befb95633",
+    "docs/nuclear-3d-studio/R127_LEGEND_LAYOUT_EN_ZH.md": "28839241a777739f4cab97cb48c4c5c49d1b72f0",
+    "docs/nuclear-3d-studio/R127_LEGEND_LAYOUT_REPLAY.json": "edc599df928af1c08c02f4b9e2c0809190c1fdac"
   }
 }
