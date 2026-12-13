@@ -474,12 +474,28 @@ function filterRecords(rows,opt={}){
 // Pairing availability means a finite value of the named mass-derived
 // observable; never calculate it from unrelated imported columns.
 const pairingRequirements=Object.freeze({p3n:['d3n'],p3p:['d3p'],p5n:['d5n'],p5p:['d5p'],p5both:['d5n','d5p']});
-function physicalColumn(columns,id){
- const exact=columns.find(c=>c.key===id||String(c.label).trim().toLowerCase()===id||columnParts(c.label,c.unit).name.toLowerCase()===id);
- if(exact)return exact.key;
- const p=/^d([35])([np])$/.exec(id);if(!p)return '';
+// Match only actual pairing observables, never their uncertainty, residual,
+// reference difference, or another column merely sharing a Unicode prefix.
+function pairingLabelMatches(label,unit,id){
+ const p=/^d([35])([np])$/.exec(id);if(!p)return false;
  const sub=p[2]==='n'?'ₙ':'ₚ',sup=p[1]==='3'?'³':'⁵',tag='Δ'+sub+'⁽'+sup+'⁾';
- return columns.find(c=>String(c.label).trim().startsWith(tag))?.key||'';
+ const q=columnParts(label,unit),name=q.name.toLowerCase();
+ if(q.unit&&!/^(?:eV|keV|MeV)$/.test(q.unit))return false;
+ return [id,tag,tag+' (pairing)',tag+' (pairing, '+p[1]+'-point)'].some(x=>x.toLowerCase()===name);
+}
+function physicalColumn(columns,id,observableLabel=''){
+ if(!/^d[35][np]$/.test(id))return '';
+ const exact=columns.filter(c=>c.key===id);
+ if(exact.length===1)return exact[0].key;
+ if(exact.length>1)return '';
+ const candidates=columns.filter(c=>pairingLabelMatches(c.label,c.unit,id));
+ if(candidates.length)return candidates.length===1?candidates[0].key:'';
+ // An explicitly identified one-observable snapshot may use a generic value
+ // column. Do not infer the physical identity of an arbitrary local table.
+ if(!pairingLabelMatches(observableLabel,'',id))return '';
+ const values=columns.filter(c=>{const q=columnParts(c.label,c.unit);
+  return q.name.toLowerCase()==='value'&&(!q.unit||/^(?:eV|keV|MeV)$/.test(q.unit));});
+ return values.length===1?values[0].key:'';
 }
 function weightSummary(rows,key=''){
  const counts={positive:0,missing:0,nonpositive:0,unit:0,total:rows.length};
