@@ -756,7 +756,12 @@ with sync_playwright() as pw:
             action("open-input-editor").click()
             loc("local-text").fill("Z,N,A,nuclide,state,source,measurement_id,Observable [keV],Observable [keV]_sigma,Other [eV],Colour [fm],Colour [fm]_sigma\n3,3,6,6Li,g,Eval,a,-1.250#,0,5,100,2\n3,4,7,7Li,g,Eval,b,2,.2,,10,1\n3,5,8,8Li,g,Eval,c,3,?,8,,\n3,5,8,8Li,g,Eval,d,4,.4,9,50,3\n3,6,9,9Li,g,Eval,e,5,.5,10,60#,4\n3,4,7,7mLi,m,Eval,f,6,.6,12,20,2\n3,4,7,7Li,g,EXPT,g,2.1,.1,13,30,1\n4,4,8,8Be,g,Eval,h,7,.7,15,40,4\n4,3,7,7Be,g,Eval,i,8,.8,17,70,7\n2,4,6,6He,g,Eval,j,9,.9,19,80,8\n5,5,10,10B,g,Eval,k,10,1,20,90,9\n")
             old=revision(studio);action("apply-local").click()
-            ready(page,source="local",after=old)
+            ready(page,11,source="local",after=old)
+            # Replacing the complete editor table invalidates copied-input maps.
+            for k in ("xmin","xmax","ymin","ymax","zmin","zmax"):
+                assert loc(k).input_value()=="",(k,loc(k).input_value())
+            assert loc("parity").input_value()=="all" and not loc("measured").is_checked()
+            assert loc("classMethod").input_value()=="continuous"
             loc("multi").uncheck();loc("measured").uncheck();loc("composite").uncheck()
             loc("x").select_option(axis_key("x","N"));loc("y").select_option(axis_key("y","Z"))
             loc("z").select_option(axis_key("z","Other [eV]"))

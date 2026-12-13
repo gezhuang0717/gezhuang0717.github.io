@@ -335,12 +335,12 @@ const file=mk('input',{type:'file',accept:'.csv,.tsv,.txt','data-studio':'local-
 const ta=mk('textarea',{rows:8,placeholder:'Z,N,A,nuclide,state,value,sigma,unit\n50,50,100,100Sn,g,32100,32,keV','aria-label':t(36),'data-studio':'local-text'});
 const editStatus=mk('p',{class:'zg-small ns-editor-status','data-studio-input-status':'',role:'status'});
 local.append(mk('small',{text:WL('Download the immutable example, or copy all currently loaded numeric input rows (not just visible points). Edit the local copy. Save inputs and the settings TXT separately or use the self-contained session. Raw CSV/TXT is for scientific re-import; open spreadsheet text fields as text.','下载原始示例，或复制全部已载入记录（不仅可见点）；编辑本地副本，分别保存数据和设置，或保存自包含会话。CSV/TXT 原始字段请按文本导入表格。','Lataa alkuperäinen tai kopioi kaikki ladatut rivit; muokkaa paikallista kopiota. Tallenna tiedot ja asetukset.','Original herunterladen oder alle geladenen Zeilen kopieren; lokale Kopie bearbeiten, Daten und Einstellungen speichern.','元データまたは全読み込み行をコピーし、ローカル編集。データと設定を保存。','Télécharger la source ou copier toutes les lignes; modifier la copie locale et enregistrer les données et réglages.')}),file,ta,editStatus);
-let draftOriginal='',draftMap=null,draftLabel='',draftName='Local table',massInputRaw='';
+let draftOriginal='',draftMap=null,draftMapSource=null,draftLabel='',draftName='Local table',massInputRaw='';
 const axisKeys=['x','y','z','colour','sizecol','weight','extra1','extra2','extra3','chainQuantity','chainColour'];
 const localText=(raw,name,label='')=>({...C.importTable(raw,name),inputRaw:raw,observableLabel:label,edition:'local',availability:'local copy',precision:'source',note:words('Local values; original evaluations are unchanged. Numeric columns can be X/Y/Z independently. Check provenance, units, state and uncertainty.','本地数据，原评价不变；检查来源、单位、核态和误差。')});
 function openEditor(){local.parentElement.open=true;local.parentElement.scrollIntoView({block:'nearest'});}
 function setDraft(raw,name,label='',map=null){
- ta.value=raw;draftOriginal=raw;draftMap=map;draftLabel=label;draftName=name;editStatus.textContent=words('Local draft loaded; Apply to plot.','本地草稿已载入；应用到绘图。')+' '+W.parse(raw).rows.length+' '+words('rows','行');}
+ ta.value=raw;draftOriginal=raw;draftMap=map;draftMapSource=map?dataset?.selectionId||values():null;draftLabel=label;draftName=name;editStatus.textContent=words('Local draft loaded; Apply to plot.','本地草稿已载入；应用到绘图。')+' '+W.parse(raw).rows.length+' '+words('rows','行');}
 function inputSnapshot(){if(!W)throw Error('Input workbench unavailable');return W.snapshot(dataset);}
 function copyInput(){const s=inputSnapshot();setDraft(s.text,sourceLabel()+' — local copy',dataset?.observableLabel||'',s.map);openEditor();}
  // The normal adapter loads only the active plotting columns. An explicit
@@ -369,18 +369,20 @@ function updateAxisFromName(before){
  for(const [k,a] of Object.entries(before)){if(!a)continue;const candidate=dataset.columns.find(c=>c.label===a.label&&c.unit===a.unit);if(candidate)set(k,candidate.key);}
 }
 async function applyDraft({mark=true,axisName='',mass=false}={}){
- let raw=ta.value;if(mark)raw=W.markEdits(draftOriginal,raw);else W.validate(raw);
+ let raw=ta.value;
+ const context=W.draftContext(draftOriginal,raw,dataset?.inputRaw||'',draftMap,draftMapSource,dataset?.selectionId||values());
+ if(mark){if(draftOriginal&&!context.compatible){draftName='Local table';draftLabel='';}raw=W.markEdits(context.compatible?draftOriginal:'',raw);}else W.validate(raw);
  const before=Object.fromEntries(axisKeys.map(k=>[k,dataset?.columns?.find(c=>c.key===v(k))]));
  const remembered=Object.fromEntries(axisKeys.map(k=>[k,v(k)]));
  const filters=Object.fromEntries(['xmin','xmax','ymin','ymax','zmin','zmax','parity','measured','xscale','yscale','zscale'].map(k=>[k,control[k].type==='checkbox'?on(k):v(k)]));
- const map=draftMap,oldTable=dataset?.inputRaw||'',sameSchema=oldTable&&JSON.stringify(W.parse(oldTable).header)===JSON.stringify(W.parse(raw).header),preserve=!!map||sameSchema;
- localData=localText(raw,draftName,draftLabel);localRaw=raw;ta.value=raw;draftOriginal=raw;draftMap=null;
+ const {map,preserve}=context;
+ localData=localText(raw,draftName,draftLabel);localRaw=raw;ta.value=raw;draftOriginal=raw;draftMap=null;draftMapSource=null;
  set('source','local');await changeSource(true);if(dataset?.selectionId!=='local'||host.dataset.studioState==='error')return;
  if(!mass){
-  updateAxisFromName(before);
+  if(preserve)updateAxisFromName(before);
   if(map)for(const k of axisKeys){const value=map[remembered[k]];if(value&&dataset.columns.some(c=>c.key===value))set(k,value);}
   if(preserve)for(const [k,x] of Object.entries(filters))set(k,x);
-  else{clearFilters();for(const k of ['xscale','yscale','zscale'])set(k,'linear');set('multi',false);}
+  else{clearFilters();resetColourConfig();for(const k of ['xscale','yscale','zscale'])set(k,'linear');set('multi',false);for(const k of ['extra1','extra2','extra3'])set(k,'');}
   if(!dataset.rows.some(r=>Number.isInteger(r.N)&&Number.isInteger(r.Z)&&r.A===r.N+r.Z)){set('parity','all');set('sideBasis','axes');set('magicGuides',false);set('magicPoints',false);set('referenceNZ',false);set('mode','scatter');set('plane','3d');set('binMode','uniform');set('equalNuclear',false);set('composite',false);}
  }else{
   const k=name=>dataset.columns.find(c=>c.label===name)?.key;
@@ -403,7 +405,7 @@ button('copy-all-input',WL('Copy all source columns','复制全部源列','Kopio
 button('save-input-csv',WL('Save input CSV','保存输入 CSV','Tallenna CSV','CSV speichern','入力CSVを保存','Enregistrer CSV'),local,()=>saveInput('csv'));
 button('save-input-txt',WL('Save input TXT','保存输入 TXT','Tallenna TXT','TXT speichern','入力TXTを保存','Enregistrer TXT'),local,()=>saveInput('txt'));
 button('restore-draft',words('Undo unapplied edits','撤销未应用编辑'),local,()=>{if(draftOriginal)ta.value=draftOriginal;});
-button('clear-local',words('Clear local Studio data','清除本工作台本地数据'),local,()=>{ta.value='';file.value='';draftOriginal='';draftMap=null;draftLabel='';localData=null;localRaw='';if(values()==='local'){set('source','ame');return changeSource(true);}});
+button('clear-local',words('Clear local Studio data','清除本工作台本地数据'),local,()=>{ta.value='';file.value='';draftOriginal='';draftMap=null;draftMapSource=null;draftLabel='';localData=null;localRaw='';if(values()==='local'){set('source','ame');return changeSource(true);}});
 const rowEditor=mk('details',{class:'ns-row-editor'});rowEditor.append(mk('summary',{text:words('Edit / add / delete one input row','编辑 / 添加 / 删除一行输入')}));
 const rowFields=mk('div',{class:'ns-grid'});rowEditor.append(rowFields);local.append(rowEditor);
 function textField(where,name,label,value='',limit=120){const e=mk('input',{type:'text',value,maxlength:limit,'data-studio':name});control[name]=e;where.append(mk('label',{class:'ns-field'},[mk('span',{text:label}),e]));return e;}
@@ -1391,7 +1393,7 @@ async function restoreSettings(text){
  syncWorkspaceUI();applyColourConfig(false);root.zgSetUncertaintyDisplay?.(map.get('showSigma')!=='false',map.get('notation')==='parentheses'?'parentheses':'plusminus');await refresh();const i=Number(map.get('active'));if(Number.isInteger(i)&&i>=0&&i<prepared.length){active=i;set('active',i);}
  if(map.has('selected_point')){try{const id=JSON.parse(map.get('selected_point')),hits=prepared[active]?.prep.points.filter(p=>['id','source','state','Z','N','A'].every(k=>p.row[k]===id[k]))||[];if(hits.length===1)selected=hits[0];}catch(_){/* Invalid or absent original identity: do not substitute a different record. */}}
  if(map.get('mass_input_table')?.startsWith('TABLE\n'))massText.value=map.get('mass_input_table').slice(6);else massText.value='';massInputRaw=map.get('applied_mass_input_table')?.startsWith('TABLE\n')?map.get('applied_mass_input_table').slice(6):'';
- if(map.get('unapplied_draft')?.startsWith('TABLE\n')){ta.value=map.get('unapplied_draft').slice(6);draftOriginal=map.get('draft_original')?.startsWith('TABLE\n')?map.get('draft_original').slice(6):'';draftName=map.get('draft_name')||'Local draft';draftLabel=map.get('draft_label')||'';draftMap=null;}
+ if(map.get('unapplied_draft')?.startsWith('TABLE\n')){ta.value=map.get('unapplied_draft').slice(6);draftOriginal=map.get('draft_original')?.startsWith('TABLE\n')?map.get('draft_original').slice(6):'';draftName=map.get('draft_name')||'Local draft';draftLabel=map.get('draft_label')||'';draftMap=null;draftMapSource=null;}
  const guide=map.get('example_guide')?.match(/^(scientific|visual):([A-Za-z0-9_-]+)$/);if(guide)setGuide(guide[1],guide[2]);else setGuide(null,null);
  selectedView=v('exportView')||'main';showDetail();scheduleRender();
 }
@@ -1440,7 +1442,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r12.8-chain-colour-format';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();host.dataset.studioVersion='20261213-r12.9-draft-isolation';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
