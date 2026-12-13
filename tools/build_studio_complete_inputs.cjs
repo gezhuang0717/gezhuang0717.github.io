@@ -11,10 +11,11 @@ const STEMS={ame:'AME2026_full_evaluation',nubase:'NUBASE2026_all_states'};
 const FOLDER='static/data/examples/nudat3/';
 const PIN={mass:'599310803ed9103db03ebd3c133d8b5320ded417',rct1:'a7065bc1a215556b1a1219d6f0d51c51ceefc120',rct2:'bc7e994f732b4f0e30bb6c2a17e6e9c465b455cc',nubase:'e8f6a92a8668543a1a2fcd92d9ed6f4d04056dbf'};
 const FACTORS={ys:'0.000000000000000000000001',zs:'0.000000000000000000001',as:'0.000000000000000001',fs:'0.000000000000001',ps:'0.000000000001',ns:'0.000000001',us:'0.000001',ms:'0.001',s:'1',m:'60',h:'3600',d:'86400',y:'31556926.08',ky:'31556926080',My:'31556926080000',Gy:'31556926080000000',Ty:'31556926080000000000',Py:'31556926080000000000000',Ey:'31556926080000000000000000',Zy:'31556926080000000000000000000',Yy:'31556926080000000000000000000000'};
-const token=s=>/^[+-]?\d+(?:[.#]\d*)?$/.test(String(s??'').trim());
+const token=s=>/^[+-]?\d+(?:(?:\.\d*)?#?|#\d+)$/.test(String(s??'').trim());
 const clean=s=>String(s??'').trim();
-const numeric=s=>token(s)?Number(clean(s).replace('#','.')):null;
-function parts(raw){if(!token(raw))throw Error('Not a decimal token: '+raw);const s=clean(raw).replace('#','.'),m=/^([+-]?)(\d+)(?:\.(\d*))?$/.exec(s);return {n:BigInt((m[1]==='-'?'-':'')+m[2]+(m[3]||'')),scale:(m[3]||'').length,flag:clean(raw).includes('#')};}
+const unflag=s=>clean(s).endsWith('#')?clean(s).slice(0,-1):clean(s).replace('#','.');
+const numeric=s=>token(s)?Number(unflag(s)):null;
+function parts(raw){if(!token(raw))throw Error('Not a decimal token: '+raw);const s=unflag(raw),m=/^([+-]?)(\d+)(?:\.(\d*))?$/.exec(s);return {n:BigInt((m[1]==='-'?'-':'')+m[2]+(m[3]||'')),scale:(m[3]||'').length,flag:clean(raw).includes('#')};}
 function decimal(n,scale,flag=false){const sign=n<0n?'-':'',d=(n<0n?-n:n).toString().padStart(scale+1,'0');return sign+(scale?d.slice(0,-scale)+'.'+d.slice(-scale):d)+(flag?'#':'');}
 function multiply(a,b){const x=parts(a),y=parts(b);return decimal(x.n*y.n,x.scale+y.scale,x.flag||y.flag);}
 function shift(a,exp){const x=parts(a);let scale=x.scale-exp,n=x.n;if(scale<0){n*=10n**BigInt(-scale);scale=0;}return decimal(n,scale,x.flag);}
@@ -75,7 +76,7 @@ function generate(input){
  const summary=Object.fromEntries(Object.entries(sets).map(([k,d])=>[k,{rows:d.rows.length,columns:d.headers.length,numeric:Object.fromEntries(d.quantities.map(q=>[q,{values:d.rows.filter(r=>token(r[q])).length,uncertainties:d.rows.filter(r=>token(r[q+'_sigma'])).length,value_flags:d.rows.filter(r=>token(r[q])&&r[q].includes('#')).length,uncertainty_flags:d.rows.filter(r=>token(r[q+'_sigma'])&&r[q+'_sigma'].includes('#')).length}]))}]));
  return {files,summary,sets};
 }
-module.exports={generate,delimited,SOURCES,PIN,FOLDER,STEMS,MASS_KEYS,REACTION_KEYS,NUBASE_KEYS,token};
+module.exports={generate,delimited,SOURCES,PIN,FOLDER,STEMS,MASS_KEYS,REACTION_KEYS,NUBASE_KEYS,token,numeric};
 if(require.main===module){
  const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),root=path.resolve(__dirname,'..'),check=process.argv.includes('--check'),input={};
  for(const [key,p] of Object.entries(SOURCES)){const b=fs.readFileSync(path.join(root,p)),sha=crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');if(sha!==PIN[key])throw Error('Source Git blob mismatch: '+p);input[key]=b.toString('utf8');}
