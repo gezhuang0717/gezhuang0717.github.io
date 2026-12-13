@@ -1,7 +1,7 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "82de737bc045a9ad561bece27127dc445627aa82",
+  "canonical_source_commit": "d36ec430025e515327e0d31cad9bb9217c9f8f9b",
   "release": "20261213-r13.2-webkit-compatibility",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
@@ -266,10 +266,11 @@
     "static/js/chart-user-data.js": "625b141988b082fed06b2226196933714c2cd51d",
     "docs/nuclear-3d-studio/R132_PAIRING_COLUMN_IDENTITY_EN_ZH.md": "3cacae945cb7feae7e74959b2f7518fa21453126",
     "tests/nuclear_3d_action_browser.py": "adb5946a300b97bbc76a8f0305ea690367d71aa8",
-    "tests/nuclear_3d_five_pass.test.cjs": "9e4a610e85e3cd04d21ea87710a51a223176b1e5",
+    "tests/nuclear_3d_five_pass.test.cjs": "ed6debe24c44d4c939f5e9d8e3a53a0b9dc93911",
     "docs/nuclear-3d-studio/R132_FIVE_PASS_ACTION_ACCEPTANCE_EN_ZH.md": "150ec20b1064c84511971c7c8cf432ac93b7b50e",
     "docs/nuclear-3d-studio/R132_FURTHER_FIVE_ITERATIONS_EN_ZH.md": "f507b4876d4dced94048e9fbd44bca93dddda8e2",
     "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45",
-    "static/js/zg-export.js": "4d1f5aad3f75db81ad21de96b93cdb370419f526"
+    "static/js/zg-export.js": "4d1f5aad3f75db81ad21de96b93cdb370419f526",
+    "docs/nuclear-3d-studio/R132_WEBKIT_COMPATIBILITY_EN_ZH.md": "583717919ffa6b4427fa7db84bbb21a3f57ad3f0"
   }
 }
