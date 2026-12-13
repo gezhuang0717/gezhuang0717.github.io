@@ -161,6 +161,15 @@ function compareAME(raw,quantity,reference,edition){
  return {text:table([...new Set(result.flatMap(Object.keys))],result),matched:result.length,skipped};
 }
 
+// Small, explicitly synthetic, editable training inputs. No evaluation values.
+const inputExamples=Object.freeze({
+ xy:'Time [us],Time [us]_sigma,Signal [mV],Signal [mV]_sigma,comment\n1.00,0.02,10,1,synthetic demonstration\n2.00,0.02,15,1,synthetic demonstration\n3.00,?,21,2,synthetic demonstration\n4.00,0.02,25,2,synthetic demonstration\n',
+ xyz:'X,Y,Z,colour,weight,comment\n0,0,1,10,1,synthetic demonstration\n1,0,2,20,2,synthetic demonstration\n0,1,3,30,3,synthetic demonstration\n1,1,4,40,4,synthetic demonstration\n',
+ weighted:'X,Y,Z,w,comment\n0,0,-2,1,synthetic demonstration\n0,0,2,3,synthetic demonstration\n1,1,4,-1,invalid negative weight\n2,2,6,,missing weight\n',
+ nuclear:'Z,N,A,nuclide,state,value,sigma,unit,d3n,d3p,d5n,d5p,source_kind\n50,50,100,100Sn,g,1.00,0.10,MeV,1,2,3,4,Synthetic demonstration not measured\n50,51,101,101Sn,g,2.00#,?,MeV,1,,5,,Synthetic demonstration not measured\n50,52,102,102Sn,g,3.00,0.20,MeV,1,2,,4,Synthetic demonstration not measured\n50,53,103,103Sn,m,4.00,0.30,MeV,1,2,6,7,Synthetic demonstration not measured\n',
+ masses:'Z,N,A,nuclide,state,quantity,value,sigma,unit,input_kind,reference\n50,50,100,100Sn,g,me,-57247.859,32,keV,hypothetical,Synthetic tutorial not a measurement\n'
+});
+
 // R13.2: local file decoding; source text stays in the browser.
 const fileLimit=16000000,xmlLimit=32000000,workbookLimit=64000000;
 function normalizeInput(raw){
@@ -340,5 +349,5 @@ function tablePage(t,flags,{query='',usedOnly=false,page=0,pageSize=25}={}){
  return {indices:matches.slice(index*size,(index+1)*size),total:t.rows.length,matched:matches.length,page:index,pages,size};
 }
 
-return Object.freeze({normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+return Object.freeze({inputExamples,normalizeInput,decodeInputText,zipDirectory,zipPart,readWorkbook,readInputFile,chartInputColumns,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });

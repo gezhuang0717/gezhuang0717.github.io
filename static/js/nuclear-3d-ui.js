@@ -314,7 +314,7 @@ const set=(k,x)=>{const a=control[k];if(!a)return;if(a.type==='checkbox')a.check
 const rangeFor=flag=>C.rangeLimits(on(flag),...C.axisRangeGroups[flag].map(v));
 const cap=(k,d,lo,hi)=>{const x=C.number(v(k));return x===null?d:Math.max(lo,Math.min(hi,x));};
 function state(kind,msg=''){host.dataset.studioState=kind;if(kind==='error')host.dataset.studioError=String(msg);else delete host.dataset.studioError;status.textContent=t({ready:45,loading:46,empty:47,error:48}[kind]??48)+(msg?' · '+msg:'');syncDataHub();}
-function actionError(e){console.warn('Studio action:',e);host.dataset.studioActionError=String(e?.message||e);status.textContent=t(48)+' · '+host.dataset.studioActionError;}
+function actionError(e){console.warn('Studio action:',e);host.dataset.studioActionError=String(e?.message||e);status.textContent=t(48)+' · '+host.dataset.studioActionError;recordAction('error',host.dataset.studioActionError);}
 function fail(e){console.error('Nuclear Studio:',e);loading=false;dirty=true;prepared=[];scenes=[];selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('error',String(e?.message||e));}
 function invalidate(){seq++;loading=false;dirty=true;prepared=[];scenes=[];selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('loading',words('Update required','需要更新'));}
 function sourceLabel(){return values()==='local'&&localData?localData.source||draftName:control.source.selectedOptions[0]?.textContent||values();}
@@ -349,7 +349,7 @@ function copyInput(){const s=inputSnapshot();setDraft(s.text,sourceLabel()+' —
  // full-source request reads every available column, without changing axes.
  async function fullSourceDataset(d0=dataset){
   const id=values();if(!d0||d0.selectionId!==id||loading||!d0.rows?.length)throw Error('Load a nonempty source first');
-  if(d0.inputRaw||id==='local'||id.startsWith('example:')||id.startsWith('compare:'))return d0;
+  if(d0.inputRaw||id==='local'||id==='mine'||id.startsWith('example:')||id.startsWith('compare:'))return d0;
   const d=await api.read(id,d0.columns.map(c=>c.key),activeOverlays());
   if(values()!==id||dataset!==d0||loading)throw Error('Source changed during full input read; retry');
   return d;
@@ -1045,7 +1045,7 @@ function exportChain(format){
  if(format==='bar-csv'||format==='bar-svg'){if(!scene.colourBar)throw Error('Select a finite independent colour field');if(format==='bar-csv'){const t=R.colourBarTable(scene.colourBar);save(new Blob([C.delimited(t.headers,t.rows)],{type:'text/csv;charset=utf-8'}),'chain-colour-bar.csv');}else save(new Blob([R.svg(R.standaloneColourBar(scene.colourBar,false))],{type:'image/svg+xml;charset=utf-8'}),'chain-colour-bar.svg');return;}
  if(format==='svg'){save(new Blob([R.svg(scene)],{type:'image/svg+xml;charset=utf-8'}),'chain-1d.svg');return;}
  const cv=document.createElement('canvas'),scale=Math.min(3,16384/scene.height,Math.sqrt(64000000/(scene.width*scene.height)));cv.width=Math.round(scene.width*scale);cv.height=Math.round(scene.height*scale);R.canvas(scene,cv.getContext('2d'),scale);
- if(format==='pdf'){window.zgExport.pdf(cv,'nuclide-studio-chain-1d');return;}
+ if(format==='pdf'){window.zgExport.pdf(cv,'nuclide-studio-chain-1d');recordAction('output',words('PDF export requested','已请求 PDF 导出'));return;}
  cv.toBlob(b=>{if(b)save(b,'chain-1d.png');else actionError(Error('PNG export failed'));},'image/png');
 }
 control.workspaceMode.onchange=()=>{if(chainActive()&&dataset?.rows?.length&&!dataset.rows.some(validChainNucleus)){set('chainType','xy');set('chainState','all');}syncWorkspaceUI();chainPickIndex=-1;requestRefresh();};
@@ -1427,7 +1427,7 @@ function attachPointer(canvas,i,view='main'){
  canvas.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;if(view==='main'){if(studioKey(e.key))e.preventDefault();}else if(canMove()&&viewKey(view,e.key,is3D()))e.preventDefault();});
 }
 
-function save(blob,name){window.zgExport.save(blob,'nuclide-studio-'+name);}
+function save(blob,name){window.zgExport.save(blob,'nuclide-studio-'+name);recordAction('output',words('Download requested: ','已请求下载：')+'nuclide-studio-'+name);}
 function exportedScene(){
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;render();}
  const p=prepared[active];if(!p||dirty||loading)throw Error('No prepared panel');
@@ -1447,7 +1447,7 @@ function exportPanel(format){
  const output=suffix+(view==='main'?'':'-'+view);
  if(format==='svg'){let svg=R.svg(scene);if(widthMm)svg=svg.replace('<svg xmlns="http://www.w3.org/2000/svg" width="'+scene.width+'" height="'+scene.height+'"','<svg xmlns="http://www.w3.org/2000/svg" width="'+widthMm+'mm" height="'+(widthMm*scene.height/scene.width).toFixed(3)+'mm"');save(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),output+'.svg');return;}
  const canvas=document.createElement('canvas'),requested=w/scene.width,scale=Math.min(requested,16384/scene.width,16384/scene.height,Math.sqrt(64000000/(scene.width*scene.height)));canvas.width=Math.max(1,Math.floor(scene.width*scale));canvas.height=Math.max(1,Math.floor(scene.height*scale));if(scale<requested)status.textContent=localized('Raster export limited to safe canvas size; use SVG for full vector detail.')+' '+canvas.width+' × '+canvas.height;R.canvas(scene,canvas.getContext('2d'),scale);
- if(format==='pdf'){window.zgExport.pdf(canvas,'nuclide-studio-'+output);return;}
+ if(format==='pdf'){window.zgExport.pdf(canvas,'nuclide-studio-'+output);recordAction('output',words('PDF export requested','已请求 PDF 导出'));return;}
  canvas.toBlob(b=>{if(!b)fail(Error('PNG export failed'));else save(b,output+'.png');},'image/png');
 }
 
@@ -1640,7 +1640,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  function dataLoaded(){return !!(dataset&&dataset.selectionId===values()&&values()!=='empty'&&!loading&&dataset.rows?.length);}
  function dataCohort(){return chainActive()?chainData?.points:prepared[active]?.prep.points;}
  function syncDataHub(){
-  syncDraftPreview();const loaded=dataLoaded(),rows=loaded?dataset.rows?.length||0:0,points=loaded&&!dirty?(dataCohort()?.length||0):0;
+  syncDraftPreview();syncOutputAvailability();const loaded=dataLoaded(),rows=loaded?dataset.rows?.length||0:0,points=loaded&&!dirty?(dataCohort()?.length||0):0;
   activeCheck.checked=loaded;activeName.textContent=loaded?DH.active+': '+sourceLabel():loading?DH.loading:DH.inactive;
   activeStatus.textContent=loaded?rows+' '+DH.count+' · '+points+' '+DH.selected+(dirty?' · '+words('plot update required','绘图需要更新'):''):!loading&&values()==='mine'?WL('No applied chart My Data. Open chart input or load a Studio file.','没有已应用的核图我的数据；请打开核图输入或载入工作台文件。','Ei käytettyä kartan omaa aineistoa.','Keine angewandten Kartendaten.','核図表の適用データなし。','Aucune donnée de carte appliquée.'):'';
   draftStatus.textContent=ta.value.trim()?(loaded&&values()==='local'&&ta.value===localRaw?DH.applied:DH.pending):DH.blank;
@@ -1693,6 +1693,138 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  for(const [k,axis,caption] of [['magicN','N',WL('Neutron N · gold','中子 N · 金色','Neutroni N · kulta','Neutron N · Gold','中性子 N・金','Neutron N · or')],['magicZ','Z',WL('Proton Z · blue','质子 Z · 蓝色','Protoni Z · sininen','Proton Z · Blau','陽子 Z・青','Proton Z · bleu')]]){const box=control[k].closest('label');box.replaceChildren(control[k],mk('span',{class:'ns-magic-swatch','data-magic-axis':axis}),document.createTextNode(caption));}
  magicQuick.append(magicSwitches,mk('small',{text:WL('The floor lines are physical shell closures. Both families retain their complete labelled key below the 3D figure when visible in the selected domain.','底面参考线为真实壳闭合；三维图下方独立列出当前坐标域内的 N、Z 幻数。','Kummankin akselin maagiset luvut näkyvät myös kuvan alla.','Beide Familien bleiben unter der 3D-Grafik beschriftet.','両系列の魔法数を図の下にも表示。','Les deux familles restent indiquées sous la figure 3D.')}));rangeArea.after(magicQuick);
 
+
+// Contextual training: examples explain first; changing data/settings or
+// downloading a file always requires an explicit action.
+const learnLabel=WL('Learn how to use','学习如何使用','Opi käyttämään','Bedienung lernen','使い方を学ぶ','Apprendre à utiliser');
+const exampleLabel=WL('Example / help topic','示例 / 帮助主题','Esimerkki / ohje','Beispiel / Hilfe','例・ヘルプ','Exemple / aide');
+const applyExampleLabel=WL('Apply selected example','应用所选示例','Käytä valittua esimerkkiä','Beispiel anwenden','選択例を適用','Appliquer l’exemple');
+const learningPanels=[];
+const locText=(en,zh,fi,de,ja,fr)=>WL(en,zh,fi,de,ja,fr);
+function learningGroup(id,where,topics,run=null,buttonLabel=applyExampleLabel){
+ const box=mk('div',{class:'ns-learning','data-studio-learning':id});
+ const toggle=mk('input',{type:'checkbox','data-studio-learn':id,'aria-label':learnLabel});
+ const menu=mk('select',{'data-studio-example-menu':id,'aria-label':exampleLabel});
+ opts(menu,topics.map(q=>[q.id,q.label]),topics[0].id);
+ const note=mk('p',{'data-studio-example-help':id,class:'zg-small','aria-live':'polite'});note.hidden=true;
+ const top=mk('div',{class:'ns-learning-top'},[mk('label',{class:'ns-check'},[toggle,document.createTextNode(learnLabel)]),mk('label',{class:'ns-field'},[mk('span',{text:exampleLabel}),menu])]);
+ box.append(top,note);where.append(box);
+ function update(){const p=topics.find(q=>q.id===menu.value);note.hidden=!toggle.checked;note.textContent=p?.help||'';box.dataset.learn=String(toggle.checked);}
+ toggle.onchange=update;menu.onchange=()=>{toggle.checked=true;update();};
+ if(run)button('learn-apply-'+id,buttonLabel,top,()=>run(menu.value));
+ learningPanels.push({toggle,update});update();return {box,toggle,menu,note};
+}
+const topic=(id,label,help)=>({id,label,help});
+const learningMaster=mk('input',{type:'checkbox','data-studio-learn-all':'','aria-label':learnLabel});
+hub.insertBefore(mk('label',{class:'ns-check ns-learning-master'},[learningMaster,document.createTextNode(WL('Learn how to use all sections','显示全部分区使用帮助','Näytä kaikkien osioiden ohjeet','Hilfe für alle Bereiche','全セクションの使い方','Aide pour toutes les sections'))]),sourceGrid);
+learningMaster.onchange=()=>{for(const q of learningPanels){q.toggle.checked=learningMaster.checked;q.update();}};
+const fileTopics=[
+ topic('xy',locText('Two-column X–Y with uncertainties','双列 X–Y 与误差','Kaksi saraketta ja virheet','Zwei Spalten mit Fehlern','二列 X–Y と誤差','Deux colonnes X–Y et incertitudes'),locText('Synthetic example: Time and Signal have independent uncertainty columns. Choose X–Y mode, X = Time and Y = Signal. No Z is required.','合成示例：时间与信号各有误差列；选择 X–Y，X=时间，Y=信号，无需 Z。','Valitse X–Y; kolmatta akselia ei tarvita.','X–Y wählen; keine Z-Achse nötig.','X–Y を選択。Z 不要。','Choisir X–Y ; aucun Z requis.')),
+ topic('xyz',locText('Three independent axes + colour','三个独立轴与颜色','Kolme akselia ja väri','Drei Achsen und Farbe','三軸と色','Trois axes et couleur'),locText('Synthetic X/Y/Z data plus colour and weight. Apply, select X/Y/Z and a separate colour column.','合成 X/Y/Z、颜色和权重；应用后分别选择各列。','Valitse X/Y/Z ja väri erikseen.','X/Y/Z und Farbe unabhängig wählen.','X/Y/Z と色を別々に選択。','Sélectionner X/Y/Z et couleur séparément.')),
+ topic('weighted',locText('Weighted bins (with invalid weights)','加权分箱（含无效权重）','Painotetut luokat','Gewichtete Klassen','重み付きビン','Classes pondérées'),locText('At X=Y=0 the values −2 and 2 have weights 1 and 3. Weighted mean = 1; unit-weight mean = 0. Negative/missing weights do not enter weighted means.','X=Y=0 时 −2、2 的权重为 1、3；加权均值=1，单位权重均值=0；负值或缺失权重不参与。','Painotettu keskiarvo 1; yksikköpainoilla 0.','Gewichtetes Mittel 1; mit Einheitsgewichten 0.','重み付き平均1、等重み平均0。','Moyenne pondérée 1 ; poids unitaires 0.')),
+ topic('nuclear',locText('N/Z, nuclear states, flags and pairing fields','N/Z、核态、标记与配对列','N/Z, tilat ja paritus','N/Z, Zustände und Paarung','N/Z・状態・ペアリング','N/Z, états et appariement'),locText('Synthetic values only, not evaluated masses. Choose N/Z/value; the d3n/d3p/d5n/d5p columns demonstrate availability filters. # marks extrapolation and ? denotes unknown uncertainty.','仅合成值，非评价质量；选择 N/Z/value；d3n/d3p/d5n/d5p 演示可用性筛选；# 外推，? 未知误差。','Synteettinen aineisto, ei mittauksia.','Synthetische Daten, keine Messwerte.','合成値であり実測ではありません。','Données synthétiques, non mesurées.'))
+];
+const fileLearn=learningGroup('input',fileOptions,fileTopics,id=>{fileEpoch++;setDraft(W.inputExamples[id],'Synthetic example · '+id);fileReceipt.dataset.state='loaded';fileReceipt.textContent=words('Example placed in draft; press Apply to use it.','示例已进入草稿；点击应用后使用。');local.parentElement.open=true;syncDraftPreview(true);},WL('Load example into input editor','载入示例到输入区','Lataa esimerkki editoriin','Beispiel in Editor laden','例を編集欄へ読込','Charger dans l’éditeur'));
+const demoFormats=mk('select',{'data-studio-example-format':'input','aria-label':words('Example file format','示例文件格式')});opts(demoFormats,[['csv','CSV'],['txt','TXT / TSV'],['xlsx','XLSX']],'csv');
+fileLearn.box.append(mk('label',{class:'ns-field'},[mk('span',{text:words('Download example file','下载示例文件')}),demoFormats]));
+button('download-input-example',words('Download selected example','下载所选示例'),fileLearn.box,()=>saveInput(demoFormats.value,W.inputExamples[fileLearn.menu.value],'synthetic-example-'+fileLearn.menu.value));
+learningGroup('source',sourceState,[
+ topic('mine',words('My Data / files','我的数据 / 文件'),locText('Studio files are local input. Chart My Data is a separate link to the last successfully applied chart table. Its record count appears in the source menu.','工作台文件为本地输入；核图我的数据链接至最近成功应用的核图表，记录数显示于源菜单。','Tiedostot ja kartan oma aineisto ovat erillisiä.','Dateien und Kartendaten sind getrennt.','ファイルと核図表データは別です。','Les fichiers et les données de carte sont distincts.')),
+ topic('empty',words('Start with no data','从空数据开始'),words('Choose None or Clear active data. Upload a file or load an example. The active source checkbox turns on only when records are loaded.','选择无数据或清除当前数据；上传文件或载入示例。数据成功载入后使用状态勾选。')),
+ topic('evaluation',words('Evaluated source vs example','评价源与示例'),words('Select AME/NUBASE, a model or a named example file. The optional scientific recipe also changes figure settings; figure-format-only recipes do not change source data.','选择评价库、模型或示例文件；科学示例也改变图形设置；纯格式示例不改变数据。'))
+]);
+learningGroup('table',dataTable,[
+ topic('all',words('Full source vs plot cohort','完整源与绘图记录'),words('Full table includes every accepted source row. The cohort checkbox is read-only and indicates data passing the filters; it is not a delete control.','完整表包含所有接受的源记录；绘图记录勾选仅表示通过筛选，不删除数据。')),
+ topic('search',words('Search and page','搜索与分页'),words('Search any column, choose a page size, or show the plot cohort only. Full-table CSV/TXT/XLSX downloads ignore the page and search.','可搜索任意列并分页，也可仅显示绘图记录；完整表下载不受分页和搜索限制。'))
+]);
+learningGroup('filters',recordFilterPanel,[
+ topic('p5n',words('5-point neutron pairing','五点中子配对'),words('Requires a finite d5n / Δₙ⁽⁵⁾ value in the selected dataset. Missing neighbours are never fabricated.','要求当前源存在有限 d5n / Δₙ⁽⁵⁾；不捏造缺失邻核。')),
+ topic('p5both',words('Both 5-point pairing quantities','中子和质子五点配对'),words('Keep only records having both d5n and d5p. The original source table remains complete.','仅保留同时具有 d5n 和 d5p 的绘图记录；源表不变。')),
+ topic('sigma',words('Known uncertainty','已知不确定度'),words('Select an observable and retain rows with known σ, including reported zero. Add a maximum σ in that column’s own unit if needed.','选择物理量，保留已知 σ（含报告的零）；可按该列单位另设最大 σ。')),
+ topic('nz2','|N − Z| ≤ 2',words('Requires valid nuclear coordinates. Intersects other active gates.','要求有效核素坐标，并与其他条件取交集。')),
+ topic('reset',words('No additional filters','不启用附加筛选'),words('Turn off the additional filters or reset them; existing X/Y/Z windows are independent.','关闭或重置附加筛选；X/Y/Z 范围独立。'))
+],id=>{if(id==='reset'){resetRecordFilters();requestRefresh();return;}if(!dataset?.rows?.length)throw Error('Load a source first');if(id.startsWith('p5')&&(C.pairingRequirements[id]||[]).some(k=>!C.physicalColumn(cols(),k)))throw Error('This source has no requested pairing column. Choose AME or the synthetic nuclear example.');resetRecordFilters();set('recordFiltersEnabled',true);if(id.startsWith('p5'))set('pairingGate',id);else if(id==='sigma'){set('qualityKey',chainActive()?v('chainQuantity'):v('z'));set('qualityFilter','known_sigma');}else set('nuclearCategory','nz2');requestRefresh();});
+learningGroup('weights',weightQuick,[
+ topic('column',words('Weighted mean using w','使用 w 列加权平均'),words('With the synthetic weighted example, select w and check Use a weight column. Only positive finite weights contribute.','使用合成加权示例时选择 w 并勾选权重；仅正有限权重参与。')),
+ topic('unit',words('Unit weights','单位权重'),words('Uncheck Use a weight column to retain the selected column but use weight 1 for every record.','取消勾选，保留所选列，但每条记录使用权重 1。'))
+],id=>{if(id==='unit'){set('weightEnabled',false);requestRefresh();return;}const k=cols().find(c=>/^(?:w|weight)(?:\\s*\\[.*\\])?$/i.test(c.label))?.key;if(!k)throw Error('No w or weight column. Load the synthetic weighted example or choose your own weight column.');set('weight',k);set('weightEnabled',true);if(chainActive())set('workspaceMode','studio3d');syncWorkspaceUI();set('mode','heat-weighted');set('plane','xy');set('binMode','uniform');requestRefresh();});
+const rangeTopics=[
+ topic('auto',words('Automatic range','自动范围'),words('Unchecked means automatic; old entered limits are retained but ignored.','未勾选为自动；保留但忽略旧边界。')),
+ topic('manual',words('Manual lower / upper limit','手动上下限'),words('Enter a limit in the original physical unit to activate the axis. Blank endpoints are unrestricted; range gates do not edit the source.','按原物理单位输入边界启用；空边界不限；不修改源数据。'))
+];
+learningGroup('xyz-ranges',rangeArea,rangeTopics);
+learningGroup('xy-ranges',chainRangeArea,rangeTopics);
+learningGroup('plot',quickGrid,[
+ topic('scatter',words('Raw scatter / surface','原始散点 / 曲面'),words('Select independent numerical axes. Surface connects observed grid facets only; missing cells are not interpolated.','选择独立数值轴；曲面仅连接已有网格，不插补缺失。')),
+ topic('hist3d',words('3D value columns','三维数值柱'),words('For N/Z with one value per cell use unit bins and Single cell value. Count measures record frequency; mean aggregates duplicates.','N/Z 单值格点用单位分箱和单格数值；计数是记录数，均值聚合重复记录。')),
+ topic('heat',words('2D heatmap and projections','二维热图与投影'),words('Choose XY/XZ/YZ; set the aggregate and independent colour mapping. Projection walls are displayed separately.','选择投影面、聚合和独立颜色；投影壁另行控制。'))
+]);
+learningGroup('chain',chainPanel,[
+ topic('xy',words('Independent X–Y','独立 X–Y'),words('General X–Y needs exactly two numerical columns; X and Y error bars and log scales are independent.','通用 X–Y 只需两个数值列；X/Y 误差棒和对数标度独立。')),
+ topic('isotope',words('Isotopic chain','同位素链'),words('Choose fixed Z, coordinate N or A and an observable. Duplicate measurements and states stay separate.','选择固定 Z、N 或 A 坐标与物理量；重复测量和核态保持独立。')),
+ topic('isobar',words('Isobaric / isotonic / N=Z','同量异位素 / 同中子素 / N=Z'),words('Choose the physical family and its fixed coordinate. Do not select an arbitrary Z axis in 1D.','选择物理链类型与固定坐标；一维无需任意 Z 轴。'))
+]);
+learningGroup('colour',colourControls,[
+ topic('continuous',words('Continuous colour','连续色标'),words('Select a colour column independently from height. Missing colour is grey, not zero.','颜色列与柱高独立；缺失颜色显示灰色而非零。')),
+ topic('manual',words('Manual colour classes','手动色标分级'),words('Enter strictly increasing boundaries in the colour quantity’s units and Apply. Boundary inclusion controls values exactly on an edge.','输入按物理单位严格递增的边界后应用；边界归属控制恰好等于边界的数值。'))
+]);
+learningGroup('magic',magicQuick,[
+ topic('nz',words('Neutron and proton magic labels','中子与质子幻数标签'),words('Gold N and blue Z guides are separate. Their full axis-specific key remains under the rotated 3D figure.','金色 N、蓝色 Z 独立；旋转图下保留两个完整幻数列表。')),
+ topic('off',words('Turn off one family','关闭一个系列'),words('Uncheck N or Z independently; the other family remains visible.','分别取消 N 或 Z；另一系列仍显示。'))
+]);
+learningGroup('projections',projectionControls,[
+ topic('walls',words('Projection walls','投影壁'),words('Enable individual XY/XZ/YZ walls and adjust their offsets, opacity and markers. Walls show projections, not new measurements.','分别启用投影壁并调位置、透明度和点；投影不是新测量。')),
+ topic('side',words('Independent 2D views','独立二维视图'),words('Side plots have independent camera, marker and colour-bar controls.','侧图相机、点和色标独立。'))
+]);
+learningGroup('layout',compositeControls,[
+ topic('arranged',words('Composite layout','组合布局'),words('Choose arranged main and side figures or free overlay. Each layer has its own display geometry; the source cohort is shared.','选择自动排列或自由叠加；图层显示几何独立、源记录共享。'))
+]);
+learningGroup('format',formatGrid,[
+ topic('paper',words('Publication format only','仅出版图格式'),words('Apply a format recipe to the current dataset. It never replaces your data or changes physical axes.','把格式应用到当前数据，不替换数据或改变物理轴。')),
+ topic('session',words('Format vs portable session','格式与可移植会话'),words('Format saves appearance only. Portable session stores plotting data and settings; use the proper file input when restoring.','格式只保存外观；可移植会话保存绘图数据与设置，请使用相应载入控件。'))
+]);
+learningGroup('row-edit',rowFields,[
+ topic('edit',words('Edit one record','编辑单条记录'),words('Use a unique nuclide/state or measurement identity. Edit the local draft, then Apply. Do not silently overwrite an ambiguous measurement.','使用唯一核素/核态或测量身份；编辑草稿后应用；不覆盖有歧义的记录。'))
+]);
+learningGroup('mass',massEditor,[
+ topic('masses',words('Hypothetical new mass input','假设新质量输入'),words('The tutorial is synthetic, not a measured mass. Use neutral ground-state mass excess with units and uncertainty; only an explicit recalculation makes a scenario.','教程为合成假设，非实测质量；输入中性基态质量过剩、单位、误差；明确重算后生成场景。'))
+],()=>{massText.value=W.inputExamples.masses;massStatus.textContent=words('Synthetic tutorial loaded; no recalculation or adoption has occurred.','已载入合成教程；尚未重算或采用。');},words('Load mass tutorial','载入质量教程'));
+const actionReceipt=mk('p',{'data-studio-action-receipt':'',class:'zg-small ns-action-receipt','aria-live':'polite'});sourceState.append(actionReceipt);
+function recordAction(kind,message){actionReceipt.dataset.kind=kind;actionReceipt.textContent=String(message||'');}
+const outputTopics=[
+ topic('full-csv','CSV · '+words('full source table','完整源表'),words('Exports every accepted source row, independent of filters.','导出全部接受的源记录，不受筛选影响。')),
+ topic('full-txt','TXT · '+words('full source table','完整源表'),words('Tab-separated scientific table for re-import.','制表符分隔科研表，可重新导入。')),
+ topic('full-xlsx','XLSX · '+words('full source table','完整源表'),words('Excel workbook preserving source text tokens.','保留源字符串的 Excel 表。')),
+ topic('plot-csv','CSV · '+words('plot data','绘图数据'),words('Exports the current selected plot cohort, not all source rows.','导出当前绘图记录，不是完整源表。')),
+ topic('svg','SVG · '+words('vector figure','矢量图'),words('Vector output is preferred for scalable figures.','矢量图适合高质量缩放。')),
+ topic('png','PNG · '+words('raster figure','位图'),words('Uses the selected figure size; very large raster output is limited.','使用所选尺寸；超大位图受限制。')),
+ topic('pdf','PDF · '+words('figure','图形'),words('Exports the current figure with its labels and guides.','导出当前图形、标签与参考线。')),
+ topic('bins','CSV · '+words('bin statistics','分箱统计'),words('Requires a histogram or heatmap. Exports occupied bins and their explicit statistic, not individual measurements.','需直方图或热图；导出分箱及统计量，不是单独测量。')),
+ topic('bar','CSV · '+words('colour scale','色标'),words('Exports the defined colour mapping even if the visible colour bar is hidden.','导出已定义色标，即使图中色标隐藏。')),
+ topic('session','TXT · '+words('portable session','可移植会话'),words('Saves data and settings for restoration. The dataset remains local.','保存数据和设置供恢复；数据保留在本地。'))
+];
+const runOutput=id=>{if(id.startsWith('full-'))return exportFullSource(id.slice(5));if(id==='session')return saveSettings(true);if(id==='bins'){if(chainActive())throw Error('Bin export is a histogram / heatmap feature, not a two-column XY plot');return exportBins();}if(id==='bar')return chainActive()?exportChain('bar-csv'):exportBarOnly('csv');const fmt=id==='plot-csv'?'csv':id;return chainActive()?exportChain(fmt):exportPanel(fmt);};
+const outputLearn=learningGroup('output',exportBar,outputTopics,runOutput,WL('Export selected output','导出所选输出','Vie valittu tulos','Gewählte Ausgabe exportieren','選択した出力を保存','Exporter la sortie choisie'));
+const sharedOutput=mk('div',{class:'ns-bar','data-studio-output-shortcuts':''});sharedOutput.append(mk('strong',{text:WL('Input / output','输入 / 输出','Tulo / lähtö','Eingabe / Ausgabe','入力 / 出力','Entrée / sortie')}));hub.append(sharedOutput);
+const quickOutput=learningGroup('quick-output',sharedOutput,outputTopics,runOutput,WL('Export selected output','导出所选输出','Vie valittu tulos','Gewählte Ausgabe exportieren','選択した出力を保存','Exporter la sortie choisie'));
+function syncOutputAvailability(){
+ const loaded=dataLoaded(),valid=loaded&&!loading&&!dirty,one=chainActive(),p=prepared[active],s=scenes[active],view=v('exportView')||'main';
+ const plot=one?!!chainData?.points.length:!!p?.prep.points.length,figure=one?!!chainScene?.rendered:!!s?.rendered;
+ const viewScene=view==='main'?s:projectionScenes[active]?.[view]||null;
+ const hasBins=!!viewScene?.bins?.length,hasBar=one?!!chainScene?.colourBar:!!viewScene?.colourBar;
+ const toggle=(id,on)=>{const b=content.querySelector('[data-studio-action="'+id+'"]');if(b)b.disabled=!on;};
+ for(const f of ['csv','txt','xlsx']){toggle(f,valid&&!one&&plot);toggle('chain-'+f,valid&&one&&plot);toggle('full-table-'+f,loaded);}
+ for(const f of ['svg','png','pdf']){toggle(f,valid&&!one&&figure);toggle('chain-'+f,valid&&one&&figure);}
+ // A hidden projection remains an exportable view; only prohibit bin exports
+ // for non-binned selected view modes, not because its screen panel is hidden.
+ const vm=view==='main'?v('mode'):sideModeFor(view),binned=vm==='hist3d'||vm==='hist1d'||vm?.startsWith('heat-');
+ toggle('bins-csv',valid&&!one&&plot&&(hasBins||binned));for(const f of ['svg','png','csv'])toggle('bar-'+f,valid&&!one&&plot);for(const f of ['svg','csv'])toggle('chain-bar-'+f,valid&&one&&hasBar);
+ const canOutput=id=>id.startsWith('full-')?loaded:id==='session'?!loading:id==='bins'?valid&&!one&&plot&&binned:id==='bar'?valid&&plot&&(one?hasBar:true):id==='plot-csv'?valid&&plot:valid&&figure;
+ toggle('learn-apply-output',canOutput(outputLearn.menu.value));toggle('learn-apply-quick-output',canOutput(quickOutput.menu.value));
+ const draft=!!draftPreviewTable;for(const f of ['csv','txt','xlsx'])toggle('save-input-'+f,draft);toggle('apply-local',draft&&!loading);
+}
+for(const a of [outputLearn.menu,quickOutput.menu])a.addEventListener('change',syncOutputAvailability);
+
 let optionalSourcesJob=null,optionalExamplesJob=null;
 function updateSourceOptions(){
  const current=values(),s=control.source;const mine=api.myDataStatus?.();
@@ -1724,7 +1856,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.2-input-controls';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();host.dataset.studioVersion='20261213-r13.2-input-controls-learning';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
