@@ -221,5 +221,72 @@ function chartInputDataset(parsed,typed,all){
  return {...d,inputRaw,preferredObservable,legacyAxisMap,edition:'local',availability:'chart-applied input',precision:'source',note:'Accepted chart input records, all states and original columns; chart-adapted observable separately identified. No mass adoption.'};
 }
 
-return Object.freeze({decodeInputText,inputDraft,inputExamples,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
+
+// Import the browser's own XLSX exports and ordinary value-only worksheets.
+// Bounded decompression and CRC checks prevent silent corrupted data.
+async function zipInputEntries(input,inflate){
+ const b=input instanceof Uint8Array?input:new Uint8Array(input),v=new DataView(b.buffer,b.byteOffset,b.byteLength),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true),max=32*1024*1024;
+ if(b.length<22||b.length>16000000)throw Error('XLSX archive size invalid or exceeds 16 MB');
+ let end=-1;for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===b.length){end=i;break;}
+ if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))throw Error('Invalid or multi-volume XLSX archive');
+ const n=u16(end+10),start=u32(end+16),size=u32(end+12);if(!n||n>2048||start+size>end)throw Error('Invalid XLSX central directory');
+ const result=new Map(),utf=new TextDecoder('utf-8',{fatal:true});let i=start,total=0;
+ for(let j=0;j<n;j++){
+  if(i+46>start+size||u32(i)!==0x02014b50)throw Error('Invalid XLSX directory record');
+  const flag=u16(i+8),method=u16(i+10),crc=u32(i+16),compressed=u32(i+20),length=u32(i+24),nl=u16(i+28),xl=u16(i+30),cl=u16(i+32),off=u32(i+42);
+  if(i+46+nl+xl+cl>start+size||flag&1||![0,8].includes(method))throw Error('Unsupported or encrypted XLSX archive');
+  const name=utf.decode(b.subarray(i+46,i+46+nl));i+=46+nl+xl+cl;
+  if(name.startsWith('/')||name.includes('\\')||name.split('/').includes('..')||result.has(name))throw Error('Unsafe or duplicate XLSX path');
+  if(name.endsWith('/'))continue;
+  total+=length;if(total>max||length>max)throw Error('Uncompressed XLSX exceeds 32 MB');
+  if(off+30>start||u32(off)!==0x04034b50)throw Error('Invalid XLSX local header');
+  const p=off+30+u16(off+26)+u16(off+28);if(p+compressed>start)throw Error('Truncated XLSX entry');
+  const raw=b.subarray(p,p+compressed);let data;
+  if(method===0)data=raw;else if(inflate)data=await inflate(raw,length);else{
+   if(typeof DecompressionStream!=='function')throw Error('Compressed XLSX needs a current browser; use CSV/TXT');
+   const reader=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),chunks=[];let count=0;
+   try{while(true){const q=await reader.read();if(q.done)break;count+=q.value.length;if(count>length||count>max)throw Error('XLSX inflated size exceeds declared size');chunks.push(q.value);}}finally{await reader.cancel().catch(()=>{});}
+   data=new Uint8Array(count);let at=0;for(const x of chunks){data.set(x,at);at+=x.length;}
+  }
+  if(data.length!==length||C.crc32(data)!==crc)throw Error('XLSX CRC or size mismatch: '+name);
+  result.set(name,data);
+ }
+ if(i!==start+size)throw Error('XLSX directory size mismatch');return result;
+}
+const xmlAll=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
+function xmlDocument(entries,name){
+ const b=entries.get(name);if(!b)throw Error('Missing XLSX part: '+name);
+ const raw=new TextDecoder('utf-8',{fatal:true}).decode(b);
+ if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error('Unsafe XLSX XML declaration');
+ const doc=new DOMParser().parseFromString(raw,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw Error('Invalid XLSX XML: '+name);return doc;
+}
+async function openWorkbook(input,inflate){
+ const entries=await zipInputEntries(input,inflate),book=xmlDocument(entries,'xl/workbook.xml'),rels=xmlDocument(entries,'xl/_rels/workbook.xml.rels'),target=new Map();
+ for(const r of xmlAll(rels,'Relationship')){if(r.getAttribute('TargetMode')==='External')continue;const path=r.getAttribute('Target')||'',parts=(path.startsWith('/')?path.slice(1):'xl/'+path).split('/'),clean=[];for(const x of parts){if(x==='..'){if(!clean.length)throw Error('Invalid XLSX relationship');clean.pop();}else if(x&&x!=='.')clean.push(x);}target.set(r.getAttribute('Id'),clean.join('/'));}
+ const sheets=xmlAll(book,'sheet').map(s=>({name:s.getAttribute('name')||'Sheet',path:target.get(s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id'))})).filter(s=>s.path&&s.path.startsWith('xl/worksheets/')&&entries.has(s.path));
+ if(!sheets.length)throw Error('No readable XLSX worksheets');
+ const strings=entries.has('xl/sharedStrings.xml')?xmlAll(xmlDocument(entries,'xl/sharedStrings.xml'),'si').map(s=>xmlAll(s,'t').map(t=>t.textContent).join('')):[];
+ return {sheets,read(index=0){
+  const sheet=sheets[index];if(!sheet)throw Error('Choose a worksheet');const rows=[];let width=0;
+  for(const row of xmlAll(xmlDocument(entries,sheet.path),'row')){
+   const cells=[];let next=0;
+   for(const c of xmlAll(row,'c')){
+    const ref=c.getAttribute('r')||'',letters=/^([A-Z]+)\d+$/i.exec(ref)?.[1]?.toUpperCase(),col=letters?Array.from(letters).reduce((a,x)=>a*26+x.charCodeAt(0)-64,0)-1:next;next=col+1;
+    if(col<0||col>=256)throw Error('XLSX input supports up to 256 columns');
+    if(xmlAll(c,'f').length)throw Error('Formula cells are not imported; save calculated values as values or CSV first');
+    const type=c.getAttribute('t')||'n',v=xmlAll(c,'v')[0]?.textContent??'';
+    if(type==='e')throw Error('Excel error cell '+ref+'; correct or leave blank');
+    if(type==='s'){const j=Number(v);if(!Number.isSafeInteger(j)||j<0||j>=strings.length)throw Error('Invalid XLSX shared string');cells[col]=strings[j];}
+    else if(type==='inlineStr')cells[col]=xmlAll(c,'t').map(t=>t.textContent).join('');
+    else if(type==='b')cells[col]=v==='1'?'TRUE':'FALSE';else cells[col]=v;
+   }
+   if(cells.some(x=>x!==undefined&&String(x).trim()!=='')){rows.push(cells);width=Math.max(width,cells.length);if(rows.length>50001||rows.length*width>1000000)throw Error('XLSX input exceeds row/cell limits');}
+  }
+  if(!rows.length)throw Error('Worksheet is empty');const header=Array.from({length:width},(_,i)=>String(rows[0][i]??'').trim());
+  if(header.some(x=>!x)||new Set(header).size!==header.length)throw Error('First nonempty worksheet row must contain unique nonempty column names');
+  return table(header,rows.slice(1).map(r=>Array.from({length:width},(_,i)=>r[i]??'')),'\t');
+ }};
+}
+
+return Object.freeze({zipInputEntries,openWorkbook,decodeInputText,inputDraft,inputExamples,chartInputDataset,sourceRowIdentity,cohortFlags,sourceTable,tablePage,compatibleInputColumns,draftContext,quantities,unit,qValue,table,parse,validate,edit,annotate,markEdits,compareOriginal,snapshot,massInputs,massSurface,compareAME});
 });
