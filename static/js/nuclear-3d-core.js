@@ -8,9 +8,15 @@ function datum(value,sigma=null,estimated=false,sigmaEstimated=false,basis=''){c
 function field(row,key){return row?.values?.[key]??null;}
 
 
+// Delimiter detection ignores quoted headers (including commas in units).
+function tableDelimiter(line){
+ let quote=false;const n={',':0,';':0,'\t':0};
+ for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(quote&&line[i+1]==='"'){i++;continue;}quote=!quote;}else if(!quote&&Object.hasOwn(n,c))n[c]++;}
+ return n['\t']>0?'\t':n[';']>n[',']?';':',';
+}
 function readTable(text){
  const raw=String(text).replace(/^\uFEFF/,'');if(raw.length>16000000)throw Error('Table exceeds 16 MB');
- const first=raw.split(/\r?\n/,1)[0],sep=first.includes('\t')?'\t':',';
+ const first=raw.split(/\r?\n/,1)[0],sep=tableDelimiter(first);
  let rows=[],row=[],cell='',quoted=false;
  const push=()=>{row.push(cell);cell='';};
  const line=()=>{push();if(row.some(s=>s.trim()!==''))rows.push(row);row=[];if(rows.length>50001)throw Error('More than 50,000 rows');};
@@ -33,11 +39,11 @@ function measurement(raw,sigmaRaw=null,basis=''){
   s={value:m[3]==='?'?null:number(m[3]+'e'+(exponent-decimals)),flag:!!m[4],text:m[3]==='?'?'?':String(number(m[3]+'e'+(exponent-decimals)))+(m[4]||'')};
  }
  const separate=token(sigText);
- if(sigText&&separate.value!==null){
+ if(sigText&&separate.value!==null){if(separate.value<0)return null;
    if(s.value!==null&&Math.abs(s.value-separate.value)>Math.max(Math.abs(s.value),Math.abs(separate.value),1e-300)*1e-12)return null;
    s=separate;
- }else if(sigText&&sigText!=='?'&&sigText!=='*')return null;
- const d=datum(v.value,s.value,v.flag,s.flag,basis);if(!d)return null;
+ }else if(sigText&&!/^(?:\?|\*|nan|n\/a|na|null|none|unknown|[—–-])$/i.test(sigText))return null;
+ if(s.value!==null&&s.value<0)return null;const d=datum(v.value,s.value,v.flag,s.flag,basis);if(!d)return null;
  d.rawV=v.text;d.rawS=s.text;return d;
 }
 
@@ -662,5 +668,5 @@ function popupSettingsURL(route,base,settings){
  u.searchParams.set('evaluation',safe.settings.edition);u.searchParams.set('studioSettings',JSON.stringify(safe.settings));return {url:u.href,privateSource:safe.privateSource};
 }
 
-return Object.freeze({axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
