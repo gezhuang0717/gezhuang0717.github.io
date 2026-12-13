@@ -277,10 +277,20 @@ function axisTicks(domain,scale='linear',integer=false,count=5){
    if(a<=b&&step>0){const first=Math.ceil(a/step-1e-11),last=Math.floor(b/step+1e-11);for(let i=first;i<=last&&out.length<100;i++){const x=i*step;push(integer?Math.round(x):inverse(x,scale),x);}}
    if(!out.length&&a<=b){const x=integer?Math.round((a+b)/2):(a+b)/2;push(integer?x:inverse(x,scale),x);}
  }
+ // A signed physical domain must not lose one sign merely because the
+ // rounded tick step is wider than that half of the interval.
+ if(scale!=='log'&&lo<0&&hi>0){
+   const addSign=(sign,edge)=>{if(out.some(t=>sign*t.raw>0))return;const span=Math.abs(edge),step=niceStep(span,3,integer);
+     const x=sign*(step>0?Math.floor(span/step+1e-12)*step:0);
+     if(sign*x>0)push(integer?Math.round(x):inverse(x,scale),x);
+     if(!integer&&!out.some(t=>sign*t.raw>0))push(inverse(edge,scale),edge);
+   };
+   addSign(-1,lo);addSign(1,hi);if(!out.some(t=>t.raw===0))push(0);
+ }
  out.sort((a,b)=>a.value-b.value);
  const unique=out.filter((x,i)=>i===0||x.label!==out[i-1].label);
  if(unique.length<=count+1)return unique;
- const stride=Math.ceil((unique.length-1)/(count-1));return unique.filter((x,i)=>i===0||i===unique.length-1||i%stride===0);
+ const stride=Math.ceil((unique.length-1)/(count-1));return unique.filter((x,i)=>i===0||i===unique.length-1||i%stride===0||(lo<0&&hi>0&&x.raw===0));
 }
 function binAxis(points,domain,n,axis,opt={}){
  const max=opt.max||80,requested=Math.max(2,Math.min(max,Math.round(n)||24));if(!domain)return null;
