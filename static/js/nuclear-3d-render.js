@@ -630,7 +630,7 @@ function build(prep,opt={},width=960,height=560){
    poly([a,b,c,d].map(v=>coords(project(v))),'none',grid,weight,.65);
    Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
    if(!histogram){const mode=opt.wallConnect?.[q]||'inherit',effective=mode==='inherit'?(opt.lineMode||'none'):mode,group=opt.wallGroup?.[q]||'inherit';
-    for(const e of C.projectionSegments(entries.filter(p=>p.row),lineOptions(group==='inherit'?(opt.group||'Z'):group,effective)))drawConnection(e.a,e.b,project,e.a.colour,weight,alpha,e.gap,'wallChainLine',{wall:q});}
+    for(const e of C.projectionSegments(entries.filter(p=>p.row),lineOptions(group==='inherit'?(opt.group||'Z'):group,effective)))drawConnection(e.a,e.b,project,opt.groupColour===true?groupColour(e.a):e.a.colour,weight,alpha,e.gap,'wallChainLine',{wall:q});}
    for(const entry of entries){const xy=project(entry.v);
     if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=entry.colourExtrapolated?colourWarning:opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size,colourExtrapolated:!!entry.colourExtrapolated,...(entry.binId?{binId:entry.binId}:{})});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
     if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,size+Math.min(1,Math.max(.2,size*.25))*Math.min(2,i+1)*safe(opt.overlayScale,.3,2,1),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
@@ -697,7 +697,7 @@ function build(prep,opt={},width=960,height=560){
   r.referenceLayers.push({id:layer.id,label:layer.label,colour,opacity,points:ps.length,faces,segments});
  }
  let points=pt,limit=Math.max(1,Math.floor(opt.renderLimit||pt.length));if(pt.length>limit){const stride=pt.length/limit;points=Array.from({length:limit},(_,i)=>pt[Math.floor(i*stride)]);r.note='Deterministic display sample; exports include every filtered point';}
- const screen=points.map(point=>({...P(point.v),point})).sort((a,b)=>b.depth-a.depth),mapping=opt.colourMap||mapFor(pt.map(p=>p.colour),prep.colourDomain),colourValue=v=>mapping?C.mappedColor(v,mapping,style.palette):C.color(v,prep.colourDomain,style.palette),clr=p=>opt.groupColour===true?groupColour(p):colourValue(p.colour);
+ const screen=points.map(point=>({...P(point.v),point})).sort((a,b)=>b.depth-a.depth),mapping=opt.colourMap||mapFor(pt.map(p=>p.colour),prep.colourDomain),colourValue=v=>mapping?C.mappedColor(v,mapping,style.palette):C.color(v,prep.colourDomain,style.palette),clr=p=>colourValue(p.colour);
  r.colourFlagged=points.filter(isColourFlagged).length;r.colourMissing=independentColour?points.filter(p=>!finite(p.colour)).length:0;
  drawWalls(screen.map(q=>({v:q.point.v,row:q.point.row,colour:clr(q.point),colourExtrapolated:isColourFlagged(q.point)})));
  if(!is3||opt.mainGeometry!==false){
@@ -706,7 +706,7 @@ function build(prep,opt={},width=960,height=560){
   for(const {q,p} of faces){const vals=q.map(x=>x.colour).filter(finite),colour=vals.length?colourValue(mean(vals)):'#9ca3af',flagged=q.some(isColourFlagged);poly(p.map(coords),mode==='wireframe'?'none':colour,flagged&&mode!=='wireframe'?colourWarning:colour,style.line,mode==='wireframe'?.75:.46);Object.assign(shapes.at(-1),{kind:'surfaceFace',colourExtrapolated:flagged});}
   r.note+=(r.note?' · ':'')+'Observed-grid facets only; no missing lattice cells interpolated';
  }
- if(mode==='lines'||opt.connect===true||opt.lineMode==='all'||opt.lineMode==='selected'){const effective=opt.lineMode||'all';for(const e of C.projectionSegments(points,lineOptions(opt.group||'Z',effective)))drawConnection(e.a,e.b,P,clr(e.a),style.line,.66,e.gap,'projectionChainLine');}
+ if(mode==='lines'||opt.connect===true||opt.lineMode==='all'||opt.lineMode==='selected'){const effective=opt.lineMode||'all';for(const e of C.projectionSegments(points,lineOptions(opt.group||'Z',effective)))drawConnection(e.a,e.b,P,opt.groupColour===true?groupColour(e.a):clr(e.a),style.line,.66,e.gap,'projectionChainLine');}
  if(mode==='stems'&&showPlane==='3d')for(const q of screen){const v=q.point.v.slice();v[2]=low[2];line(p2(v),coords(q),clr(q.point),style.line,.55);}
  for(const q of screen){
   const point=q.point,colour=clr(point),selected=opt.selected===point.row.id,err=opt.errorMode||'none';let visibleError=false;
