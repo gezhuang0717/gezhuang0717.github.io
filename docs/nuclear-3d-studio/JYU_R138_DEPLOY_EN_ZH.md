@@ -1,28 +1,35 @@
-# JYU scientific upgrade — R13.8 candidate, 2026-12-14
+# JYU scientific upgrade — R13.8 follow-up candidate, 2026-12-14
 
-**Use this corrected, compressed ZIP, not the superseded 2.05 MB packaging attempt.**
+**Use the updated 1.494 MB ZIP.** It supersedes the package at a2f29f10107a0b627a6724b3eccaddefe310c27c, whose history is preserved.
 
-Package: JYU-3D-R138.zip; SHA-256 8ffd4075bf3bf978c471c9b5f13636a90b3dd57a9b8bc040be62d3017a43bb4c; bytes 1488854 (1.49 MB).
-Original JYU package: e1b7c6d2225e9a29915d872cd3df4a53105f7414.
-Scientific source: a0dd1befd4aa5e24c9f5cc02d233e2cfbcba3f90.
+- Archive: JYU-3D-R138.zip; bytes: 1,493,852; SHA-256: ae8f99a3e2e08f81e1b6d96851c376cd48911c4de61de811bfebf9cc8a428cbc
+- Scientific source: 2163d4be0d7c4fd2a04181ca3c9aa046f3125607
+- Payload manifest SHA-256: ee395e83220fe05f023b0e9da001f54e6a2532aa6afa12b527e550dbb10ba139
+- 28 web files, 61 existing dependency hashes, 35 ZIP entries checked across the outer and inner ZIPs.
+- Compared with the previous R13.8 package, 26 of 28 web payload files are byte-identical. Only the two JS files change (573 decoded bytes of additional payload in total). No new scientific CSV is added in this follow-up.
+- Existing bundled and prior R13.8 baselines remain accepted, with unrecognized content refused. Reuse the earlier 49-dataset, 84,130-record inventory; not a new server count.
+- Historical NuDat/AME2026 reference and external columns carry independent quality classifications. A missing historical systematics flag does not imply a measured value. The comparison difference has its own quality classification. G toggles the grid.
+- 24 packaged scientific unit checks passed in an ECMAScript isolate; all payload SHA-256 hashes and ZIP CRCs checked. Native Node, browser and live JYU validation have not been performed. Cross-source covariance import remains outstanding.
 
-28 web payload files, 24 byte-identical to previous bundled package; only 4 JS differ.
-Existing 61 dependency hashes enforced. No full website upload, no duplicate full AME/NUBASE datasets, no force overwrites. The three example CSVs are identical to the earlier bundle. The final package accepts original or previous bundled file checksums and will refuse unrecognized baselines.
-The four decoded JS size changes total 35,263 bytes; actual disk usage depends on compression and quota. The earlier 49-dataset, 84,130-record inventory is reused, not freshly measured on the server.
+## Mac / JYU installation
 
-Validation: 23 scientific assertions passed against packaged JS in an ECMAScript isolate; all 28 payload SHA-256 hashes and all 35 archive entry CRCs checked. The installer manifest SHA-256 is now correctly pinned to f5163b364781a6daa64990581307716ce472c19653918bb4ba5c1bc6346141e6. Native Node/browser/JYU tests remain outstanding.
-The comparison CSV reports 12 observable pairs (39,310 matched quantity records, not unique nuclei) against pinned repository inputs. Counts of flags are recorded flags, not proof of measured status. Blank historical NuDat systematics flags are unknown; no cross-edition significance assigned without covariance.
+Download the ZIP and its checksum from this branch. In Terminal:
 
-## Mac / JYU
-
-Unzip the outer ZIP. Keep site.zip intact. Node.js is required for the local scientific tests.
 ```bash
-cd ~/Downloads/JYU-3D-R138
+cd ~/Downloads
+shasum -a 256 JYU-3D-R138.zip
+# Must equal ae8f99a3e2e08f81e1b6d96851c376cd48911c4de61de811bfebf9cc8a428cbc
+unzip JYU-3D-R138.zip
+cd JYU-3D-R138
 python3 verify_science.py && python3 jyu_sync.py --preview
 ```
-Only after both commands succeed:
+
+Use a clean extraction folder (do not mix with older releases). Node.js and Python 3 are needed. Connect to JYU VPN when SSH requires it. Review quota and dependency output; apply only if the preview succeeds.
+
 ```bash
 python3 jyu_sync.py --apply && python3 jyu_sync.py --verify
 ```
-Connect JYU VPN; password only in terminal. Backups and rollback remain enabled. Do not retry blindly on a mismatch.
-中文：保留原始数据库、现有网页和压缩方式，只有四个 JavaScript 文件的内容发生变化。先本地测试、预览，再上传；若校验失败，不要强行覆盖。真实浏览器和服务器仍需验证。
+
+The installer retains private backups; use its printed exact backup name for rollback. Do not bypass unrecognized-baseline or dependency checks. Inspect the scientific controls and figure exports in a real browser after installation.
+
+中文：此次继续更新仅修改两个 JavaScript 文件，其他 26 个网站文件保持原样，未新增核数据 CSV。保留现有 JYU 数据及依赖文件，检查各列独立的质量标记，恢复 G 键网格切换。24 项打包科学测试通过，仍须在本地 Node、实际浏览器和 JYU 服务器验证。先校验下载文件并预览，再执行上传；如依赖或基线检查失败，不要强制覆盖。
