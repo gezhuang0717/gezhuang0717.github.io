@@ -674,7 +674,7 @@ axes.append(mk('small',{text:words('Only positive finite weights contribute. Inv
 select('parity',t(67),[['all',t(12)],['ee',t(13)],['eo',t(14)],['oe',t(15)],['oo',t(16)]],'all',axes);
 check('measured',t(17),false,axes).title=localized('Excludes rows with an extrapolated selected-axis value or uncertainty (#).');
  axes.append(mk('small',{text:localized('Log axes require positive values. Use symmetric log for signed quantities. Column-height scaling leaves physical statistics and bin counts unchanged.')}));
-const recordDefaults={recordFiltersEnabled:false,gate1Enabled:false,gate1Key:'',gate1Kind:'value',gate1Min:'',gate1Max:'',gate2Enabled:false,gate2Key:'',gate2Kind:'value',gate2Min:'',gate2Max:'',qualityFilter:'all',qualityKey:'',sigmaKey:'',sigmaMax:'',stateGate:'all',localNZ:false,nMin:'',nMax:'',zMin:'',zMax:'',aMin:'',aMax:'',pairingGate:'all',nuclearCategory:'all'};
+const recordDefaults={scienceNonExtrapolated:true,scienceExtrapolated:true,scienceOther:true,scienceMissing:true,scienceSigmaFlag:'all',scienceStateGate:'all',scienceAssignmentGate:'all',scienceLifeGate:'all',recordFiltersEnabled:false,gate1Enabled:false,gate1Key:'',gate1Kind:'value',gate1Min:'',gate1Max:'',gate2Enabled:false,gate2Key:'',gate2Kind:'value',gate2Min:'',gate2Max:'',qualityFilter:'all',qualityKey:'',sigmaKey:'',sigmaMax:'',stateGate:'all',localNZ:false,nMin:'',nMax:'',zMin:'',zMax:'',aMin:'',aMax:'',pairingGate:'all',nuclearCategory:'all'};
 const recordFilterKeys=Object.keys(recordDefaults);
 const recordFilterPanel=mk('section',{class:'ns-range-area ns-record-filters','data-studio-record-filters':''});
 const recordGrid=mk('div',{class:'ns-grid'});
@@ -699,6 +699,39 @@ select('nuclearCategory',words('Nuclear category','核素类别'),[['all',t(12)]
 const localNZCard=mk('div',{class:'ns-record-card'});check('localNZ',words('Use Studio-only N/Z/A window','启用工作台独立 N/Z/A 范围'),false,localNZCard);
 const localNZGrid=mk('div',{class:'ns-grid'});for(const k of ['n','z','a'])for(const end of ['Min','Max'])num(k+end,k.toUpperCase()+' '+(end==='Min'?t(10):t(11)),'','0','','1',localNZGrid);
 localNZCard.append(localNZGrid);recordGrid.append(localNZCard);
+
+const scientificReview=mk('section',{class:'ns-record-card','data-studio-scientific-review':''});
+scientificReview.append(mk('h4',{text:words('Scientific qualification (before plotting)','科学数据质量检查（绘图前）')}));
+check('scienceNonExtrapolated',words('Include evaluated non-extrapolated values','包含评价非外推值'),true,scientificReview);
+check('scienceExtrapolated',words('Include extrapolated values (#)','包含外推数值（#）'),true,scientificReview);
+check('scienceOther',words('Include model / hypothetical / unknown evidence','包含模型 / 假设 / 未知证据'),true,scientificReview);
+check('scienceMissing',words('Include missing values in source selection','源数据筛选保留缺失值'),true,scientificReview);
+select('scienceSigmaFlag',words('Independent uncertainty flag','独立误差标记'),[['all','All'],['unflagged','Known, not extrapolated'],['extrapolated','Extrapolated σ (#)'],['unknown','Unknown σ']],'all',scientificReview);
+select('scienceStateGate',words('Explicit nuclear-state kind','明确核态类型'),[['all','All'],['ground','Ground'],['isomer','Isomer'],['coordinate','Coordinate only'],['other','Other / unspecified']],'all',scientificReview);
+select('scienceAssignmentGate',words('Independent state assignment','独立核态归属'),[['all','All'],['confirmed','Confirmed'],['questioned','Questioned'],['unspecified','Unspecified'],['withdrawn','Withdrawn']],'all',scientificReview);
+select('scienceLifeGate',words('Lifetime status','寿命状态'),[['all','All'],['stable','Stable'],['finite','Finite'],['qualified','Qualified / limit'],['unknown','Unknown']],'all',scientificReview);
+const scienceSummary=mk('p',{'data-science-summary':'','aria-live':'polite',class:'zg-small'});
+scientificReview.append(scienceSummary,mk('small',{text:words('Choose the quality column in the additional filters. Non-extrapolated does not prove direct measurement. Availability and lifetime codes are categorical, never physical zero or infinite half-life.','在附加筛选中选择质量列；非外推不等于直接测量。可用性和寿命编码仅为类别，不代表物理零值或无限寿命。')}));
+for(const [id,title,mode] of [['science-sigma',words('Absolute σ map','绝对误差图'),'sigma'],['science-relative',words('Relative σ/|q| (%) map','相对误差图'),'relative'],['science-missing',words('Missing-data map','缺失数据图'),'present'],['science-stable',words('Lifetime status map','寿命状态图'),'life'],['science-physical',words('Selected nuclear observable map','核物理量图'),'physical']]){
+ button(id,title,scientificReview,()=>{const key=v('qualityKey')||v('z'),k=mode==='life'?'__science:life':mode==='physical'?key:'__science:'+key.replace(/^__science:(?:sigma|relative|present):/,'');
+  const target=mode==='life'||mode==='physical'?k:'__science:'+mode+':'+key.replace(/^__science:(?:sigma|relative|present):/,'');
+  const z=cols().find(c=>c.key===target),n=cols().find(c=>c.key==='N'||c.label==='N'),p=cols().find(c=>c.key==='Z'||c.label==='Z');
+  if(!z||!n||!p)throw Error('Select a physical quality column and nuclear coordinates first');
+  set('workspaceMode','studio3d');syncWorkspaceUI();set('x',n.key);set('y',p.key);set('z',z.key);set('colour','');set('mode','heat-value');set('plane','xy');set('binMode','unit');set('equalNuclear',true);set('xscale','linear');set('yscale','linear');set('zscale','linear');set('measured',false);set('common',false);requestRefresh();
+ });
+}
+recordFilterPanel.append(scientificReview);
+function reviewScientificRows(rows,keys){
+ const selected=[...new Set(keys.filter(Boolean))],q=C.scienceAudit(rows,selected);
+ host.dataset.scienceAudit=JSON.stringify(q);
+ const c=Object.entries(q.columns).map(([k,a])=>col(k).label+': '+a.finite+'/'+rows.length+' finite, '+a.extrapolated+' #, '+a.sigmaUnknown+' unknown σ').join(' · ');
+ scienceSummary.textContent=q.rows+' source records · '+q.coordinateInvalid+' invalid N/Z/A · '+q.duplicateStateRows+' repeated state IDs (review; not automatically deduplicated) · '+q.states.ground+' ground · '+q.states.isomer+' isomer · '+q.assignments.questioned+' questioned · '+q.lifetime.stable+' stable · '+q.lifetime.unknown+' lifetime unknown'+(c?' · '+c:'');
+}
+function provenanceScene(scene){
+ const references=[...new Set((dataset?.rows||[]).map(r=>r.referenceEdition).filter(Boolean))];
+ return C.scienceProvenance(scene,['Dataset: '+sourceLabel()+' | edition: '+(dataset?.edition||'not specified'),'Reference: '+(dataset?.reference||references.join(', ')||'row-level provenance in data export'),'Uncertainty: '+(dataset?.note||'Source marginal uncertainties; missing correlations are not assumed.')]);
+}
+
 const recordStatus=mk('p',{'data-studio-record-filter-status':'',class:'zg-small','aria-live':'polite'});recordFilterPanel.append(recordStatus);
 button('reset-record-filters',words('Reset additional filters','重置附加筛选'),recordFilterPanel,()=>{resetRecordFilters();requestRefresh();});
 recordFilterPanel.append(mk('small',{text:WL('All filters intersect. Missing data are not zero. Pairing availability requires a finite named 3-/5-point observable in this source; it does not calculate a new mass stencil. The complete source table is retained.','所有筛选取交集；缺失不为零。配对可用性要求当前源存在有限的三点/五点物理量，不重新推导质量组合。完整源表保留。','Suodattimet yhdistetään; puuttuva ei ole nolla.','Alle Filter gelten gemeinsam; fehlend ist nicht null.','全条件の積集合。欠損はゼロではありません。','Intersection des filtres ; une valeur manquante n’est pas zéro.')}));content.append(recordFilterPanel);
@@ -710,11 +743,13 @@ function recordFilterPlan(){
  let coordinates=null;if(on('localNZ')){coordinates={enabled:true};for(const a of ['n','z','a']){const [lo,hi]=C.rangeLimits(true,v(a+'Min'),v(a+'Max'));coordinates[a+'Min']=lo;coordinates[a+'Max']=hi;}}
  const pairingKeys=(C.pairingRequirements[v('pairingGate')]||[]).map(k=>C.physicalColumn(cols(),k,dataset?.pairingQuantity||dataset?.observableLabel));
  if(pairingKeys.some(k=>!k))throw Error('Selected pairing observable is unavailable in this source');
- return {gates,coordinates,state:v('stateGate'),quality:v('qualityFilter'),qualityKey:v('qualityKey'),pairingKeys,nuclearCategory:v('nuclearCategory')};
+ const flags=[['scienceNonExtrapolated','nonextrapolated'],['scienceExtrapolated','extrapolated'],['scienceOther','other'],['scienceMissing','missing']].filter(([k])=>on(k)).map(([,s])=>s),sf=v('scienceSigmaFlag');
+ if((flags.length!==4||sf!=='all')&&!v('qualityKey'))throw Error('Select a quality column for independent value / uncertainty flags');
+ return {gates,coordinates,state:v('stateGate'),quality:v('qualityFilter'),qualityKey:v('qualityKey'),pairingKeys,nuclearCategory:v('nuclearCategory'),valueFlags:flags.length===4?null:flags,sigmaFlags:sf==='all'?null:[sf],strictState:v('scienceStateGate'),assignment:v('scienceAssignmentGate'),life:v('scienceLifeGate')};
 }
 function filterSourceRows(rows){
  const plan=recordFilterPlan();if(!plan){recordStatus.textContent=words('Additional filters off — all source rows retained.','附加筛选已关闭 — 保留全部源记录。');return {rows,excluded:{},total:rows.length};}
- const q=C.scientificCohort(rows,plan);recordStatus.textContent=q.rows.length+' / '+rows.length+' '+words('pass additional filters','通过附加筛选')+' · '+Object.entries(q.excluded).filter(([,n])=>n).map(([k,n])=>k+': '+n).join(' · ');
+ const base=C.scientificCohort(rows,plan),sci=C.scienceSelection(base.rows,plan),q={rows:sci.rows,total:rows.length,excluded:{...base.excluded,...sci.excluded}};recordStatus.textContent=q.rows.length+' / '+rows.length+' '+words('pass additional filters','通过附加筛选')+' · '+Object.entries(q.excluded).filter(([,n])=>n).map(([k,n])=>k+': '+n).join(' · ');
  return q;
 }
 function populateRecordColumns(choices,previous,resetAxes){
@@ -1410,7 +1445,7 @@ function exportChain(format){
  const o=chainOptions(),table=C.chainExportRows(chainData,o.quantityLabel,o.unit,hiddenChainSeries,{label:o.colourLabel,unit:o.colourUnit});
  if(format==='csv'||format==='txt'){save(new Blob([C.chainDelimited(table,format==='csv'?',':'\t')],{type:'text/plain;charset=utf-8'}),'chain-1d.'+format);return;}
  if(format==='xlsx'){save(new Blob([C.xlsx([table.headers,...table.rows])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'chain-1d.xlsx');return;}
- o.referenceChains=chainReferenceLayers(o);const scene=R.buildChain(chainData,o,960,560);
+ o.referenceChains=chainReferenceLayers(o);const scene=provenanceScene(R.buildChain(chainData,o,960,560));
  if(format==='bar-csv'||format==='bar-svg'){if(!scene.colourBar)throw Error('Select a finite independent colour field');if(format==='bar-csv'){const t=R.colourBarTable(scene.colourBar);save(new Blob([C.delimited(t.headers,t.rows)],{type:'text/csv;charset=utf-8'}),'chain-colour-bar.csv');}else save(new Blob([R.svg(R.standaloneColourBar(scene.colourBar,false))],{type:'image/svg+xml;charset=utf-8'}),'chain-colour-bar.svg');return;}
  if(format==='svg'){save(new Blob([R.svg(scene)],{type:'image/svg+xml;charset=utf-8'}),'chain-1d.svg');return;}
  const cv=document.createElement('canvas'),scale=Math.min(3,16384/scene.height,Math.sqrt(64000000/(scene.width*scene.height)));cv.width=Math.round(scene.width*scale);cv.height=Math.round(scene.height*scale);R.canvas(scene,cv.getContext('2d'),scale);
@@ -1585,7 +1620,7 @@ async function loadExample(id){
    }
   }catch(e){note+=' · Reference comparison unavailable.';}
  }
- return {...d,edition:'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:(scientificPresets.find(x=>x.mass_filter&&x.file===p.filename)?.observable)|| (p.filename.includes('E2plus')?'E(2₁⁺)':({"AME2026_ground_state_mass_excess.csv":"Mass excess","AME2026_binding_energy_per_nucleon.csv":"Binding energy per nucleon","AME2026_Q_beta_minus.csv":"Q(β⁻)","AME2026_two_proton_separation_energy.csv":"S₂ₚ","AME2026_Q_alpha.csv":"Q(α)","AME2026_Q_double_beta_minus.csv":"Q(2β⁻)","AME2026_Q_EC_proton.csv":"Q(ECp)","AME2026_Q_beta_minus_1n.csv":"Q(β⁻n)","AME2026_neutron_separation_energy.csv":"Sₙ","AME2026_proton_separation_energy.csv":"Sₚ","AME2026_Q_quadruple_beta_minus.csv":"Q(4β⁻)","AME2026_Q_d_alpha.csv":"Q(d,α)","AME2026_Q_p_alpha.csv":"Q(p,α)","AME2026_Q_n_alpha.csv":"Q(n,α)","AME2026_Q_electron_capture.csv":"Q(EC)","AME2026_Q_double_EC.csv":"Q(2EC)","AME2026_Q_beta_plus.csv":"Q(β⁺)","NUBASE2026_ground_state_half_life.csv":"Ground-state half-life",'AME2026_dVpn_94Ag_region.csv':'δVₚₙ · AME2026-derived','Literature_94Ag_dVpn_ft_2026.csv':'δVₚₙ · ft-estimated 94Ag ground-state mass (not directly measured)','UserScenario_100Sn_S2n.csv':'S₂ₙ · user-defined scenario (not measured)','UserScenario_94mAg_Ex.csv':'Eₓ · user-defined scenario (not measured)','Li6_11_AMe2026_halo_charge_radii.csv':'S₂ₙ','AME2026_S2n_scientific_example.csv':'S₂ₙ','NUBASE2026_first_long_lived_isomer.csv':'First eligible isomer Eₓ','LiveChart_ground_state_magnetic_moment.csv':'Magnetic moment μ','LiveChart_ground_state_charge_radius.csv':'RMS charge radius'})[p.filename]||p.label.replace(/^NuDat 3 · /,''))};
+ return {...d,edition:p.filename.startsWith('AME2026_')?'AME2026':p.filename.startsWith('NUBASE2026_')?'NUBASE2026':p.filename.startsWith('NuDat3_')?'NuDat3 historical snapshot (exact evaluation edition not asserted)':'snapshot',availability:'source snapshot',precision:'source',note,reference:p.source||'',observableLabel:(scientificPresets.find(x=>x.mass_filter&&x.file===p.filename)?.observable)|| (p.filename.includes('E2plus')?'E(2₁⁺)':({"AME2026_ground_state_mass_excess.csv":"Mass excess","AME2026_binding_energy_per_nucleon.csv":"Binding energy per nucleon","AME2026_Q_beta_minus.csv":"Q(β⁻)","AME2026_two_proton_separation_energy.csv":"S₂ₚ","AME2026_Q_alpha.csv":"Q(α)","AME2026_Q_double_beta_minus.csv":"Q(2β⁻)","AME2026_Q_EC_proton.csv":"Q(ECp)","AME2026_Q_beta_minus_1n.csv":"Q(β⁻n)","AME2026_neutron_separation_energy.csv":"Sₙ","AME2026_proton_separation_energy.csv":"Sₚ","AME2026_Q_quadruple_beta_minus.csv":"Q(4β⁻)","AME2026_Q_d_alpha.csv":"Q(d,α)","AME2026_Q_p_alpha.csv":"Q(p,α)","AME2026_Q_n_alpha.csv":"Q(n,α)","AME2026_Q_electron_capture.csv":"Q(EC)","AME2026_Q_double_EC.csv":"Q(2EC)","AME2026_Q_beta_plus.csv":"Q(β⁺)","NUBASE2026_ground_state_half_life.csv":"Ground-state half-life",'AME2026_dVpn_94Ag_region.csv':'δVₚₙ · AME2026-derived','Literature_94Ag_dVpn_ft_2026.csv':'δVₚₙ · ft-estimated 94Ag ground-state mass (not directly measured)','UserScenario_100Sn_S2n.csv':'S₂ₙ · user-defined scenario (not measured)','UserScenario_94mAg_Ex.csv':'Eₓ · user-defined scenario (not measured)','Li6_11_AMe2026_halo_charge_radii.csv':'S₂ₙ','AME2026_S2n_scientific_example.csv':'S₂ₙ','NUBASE2026_first_long_lived_isomer.csv':'First eligible isomer Eₓ','LiveChart_ground_state_magnetic_moment.csv':'Magnetic moment μ','LiveChart_ground_state_charge_radius.csv':'RMS charge radius'})[p.filename]||p.label.replace(/^NuDat 3 · /,''))};
 }
 
 const comparisonSpec={
@@ -1614,7 +1649,7 @@ async function loadComparison(id){
  const referenceColumn=ref.columns.find(c=>c.key===k);
  if(!referenceColumn||referenceColumn.unit!==(unit==='keV/nucleon'?'MeV/nucleon':'MeV'))throw Error('Reference quantity unit mismatch');
  const edition=ref.edition,joined=C.compareRows(ref.rows,external.rows,{referenceKey:k,externalKey:col.key,referenceFactor:factor,edition,externalLabel:p.label,unit,allowCoordinate:name.startsWith('NuDat3_')});
- return {...joined,source:id,edition,precision:'full source values',availability:'matched ground-state coordinates',note:'External − reference. Cross-source covariance unavailable; marginal uncertainties remain separate.'+(name.startsWith('JYFLTRAP_2021_2026')?' Selected measurement compilation includes provisional entries.':''),reference:p.source||''};
+ return {...joined,source:id,edition,precision:'full source values',availability:'matched ground-state coordinates',note:'Both signed differences available: External − reference and reference − external. Cross-source covariance unavailable; marginal uncertainties remain separate.'+(name.startsWith('JYFLTRAP_2021_2026')?' Selected measurement compilation includes provisional entries.':''),reference:p.source||''};
 }
 
 async function changeSource(resetAxes=true,renderNow=true){
@@ -1625,17 +1660,18 @@ async function changeSource(resetAxes=true,renderNow=true){
   else if(id.startsWith('example:')||id.startsWith('compare:')){const d=await (id.startsWith('compare:')?loadComparison(id):loadExample(id));if(token!==seq)return;dataset=d;}
   else dataset={columns:api.columns(id),rows:[],source:id};
   if(token!==seq)return;
-  dataset={...dataset,selectionId:id};if(resetAxes)for(const q of layerIds)for(const a of ['x','y','z'])set('axis-caption-'+q+'-'+a,'');populateColumns(dataset.columns,resetAxes,priorChainColumn,priorChainColour,priorChainX);if(resetAxes&&dataset.rows?.length&&!dataset.rows.some(validChainNucleus)){set('chainType','xy');set('chainState','all');}loading=false;if(renderNow)await refresh();
+  dataset=C.scienceData({...dataset,selectionId:id});if(resetAxes)for(const q of layerIds)for(const a of ['x','y','z'])set('axis-caption-'+q+'-'+a,'');populateColumns(dataset.columns,resetAxes,priorChainColumn,priorChainColour,priorChainX);if(resetAxes&&dataset.rows?.length&&!dataset.rows.some(validChainNucleus)){set('chainType','xy');set('chainState','all');}loading=false;if(renderNow)await refresh();
  }catch(e){if(token===seq)fail(e);}
 }
 async function refresh(){
  if(!ready||!dataset||values()==='empty'||loading)return;
  const token=++seq,id=values();
  try{const keys=allKeys();if(!keys.length){loading=false;state('empty',words('Choose data columns','选择数据列'));return;}loading=true;host.dataset.studioPhase='read';state('loading',sourceLabel());
-  if(id!=='local'&&!id.startsWith('example:')&&!id.startsWith('compare:')){const d=await api.read(id,keys,activeOverlays());if(token!==seq)return;dataset={...d,selectionId:id};}
+  if(id!=='local'&&!id.startsWith('example:')&&!id.startsWith('compare:')){const d=await api.read(id,C.scienceBaseKeys(keys),activeOverlays());if(token!==seq)return;dataset=C.scienceData({...d,selectionId:id});}
   if(token!==seq)return;
   if(!await loadReferenceLayers(token)||token!==seq)return;
   host.dataset.studioPhase='prepare';
+  reviewScientificRows(dataset.rows||[],[...C.scienceBaseKeys(keys),...keys].filter(k=>(dataset.rows||[]).some(r=>Object.hasOwn(r.values||{},k))));
   if(chainActive()){loading=false;dirty=false;chainPickIndex=-1;sourceInfo.textContent=[t(68)+': '+sourceLabel(),dataset.edition,dataset.precision||'full',dataset.availability,dataset.note,dataset.reference].filter(Boolean).join(' · ');renderChain();return;}
    const limits=['rangeX','rangeY','rangeZ'].map(rangeFor);
   if(limits.some(([a,b])=>a!==null&&b!==null&&a>b))throw Error('Minimum must not exceed maximum');
@@ -1817,7 +1853,7 @@ function exportedScene(){
  let w=cap('width',2400,600,6000),logical=900,style=styleOptions(p,active,view);
  if(widthMm){logical=720;w=Math.max(w,Math.ceil(widthMm/25.4*600));} // A template sets starting parameters; never override later user edits during export.
  const d=plotViewData(p,view),height=Math.max(300,Math.round(logical/ratio)),scene=view==='main'?(on('composite')&&on('exportScreenLayout')&&scenes[active]?.composition?scenes[active]:mainScene(p,active,logical,height)):R.build(d.prep,style,logical,height);
- return {scene,w,h:Math.round(w*scene.height/scene.width),widthMm,view,data:d};
+ const qualified=provenanceScene(scene);return {scene:qualified,w,h:Math.round(w*qualified.height/qualified.width),widthMm,view,data:d};
 }
 function exportPanel(format){
  const p=prepared[active];if(!p||dirty||loading)throw Error('No prepared panel');const rawView=v('exportView')||'main',d=plotViewData(p,rawView),keys=d.labels,units=d.units,suffix='panel-'+(active+1),dataSuffix=suffix+(rawView==='main'?'':'-'+d.title.toLowerCase().replace('–','-'));
