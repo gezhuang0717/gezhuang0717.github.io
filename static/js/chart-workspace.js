@@ -96,7 +96,9 @@ const fallback=mk("a",aux[2],"zg-btn");fallback.target="_blank";fallback.rel="no
 const here=mk('a',({zh:'在当前页面打开',fi:'Avaa tässä',de:'Hier öffnen',ja:'このタブで開く',fr:'Ouvrir ici'})[(doc.documentElement.lang||'en').split('-')[0]]||'Open here','zg-btn');here.hidden=true;here.dataset.workspaceHere='true';
 const btn=(label,fn)=>{const b=mk("button",label,"zg-btn zg-btn-ghost");b.type="button";b.addEventListener("click",fn);return b;};
 const popupNotice=mk("small",aux[3],"zg-muted");popupNotice.hidden=true;
-const hotkeys=q(".nc-hotkeys");if(hotkeys)hotkeys.before(bar);else root.prepend(bar);
+// Mount the independent-window toolbar beside the visible chart stage, not optional help text.
+const hotkeys=q(".nc-hotkeys"),stage=canvas.closest(".nc-stage")||canvas;
+bar.dataset.workspacePlacement="plot";stage.before(bar);
 const unavailable=()=>{status.textContent=aux[4];return false;};
 const click=s=>{const el=q(s);if(!el||el.disabled||el.hidden)return unavailable();el.click();return true;};
 const change=(el,value)=>{if(!el||el.disabled||![...el.options].some(o=>o.value===value&&!o.disabled))return unavailable();el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}));return true;};
