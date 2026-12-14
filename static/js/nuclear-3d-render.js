@@ -615,7 +615,7 @@ function build(prep,opt={},width=960,height=560){
  // bin tops. A count/mean column is not an individual nuclear measurement.
  const lineOptions=(group,mode)=>({group,lineMode:mode,selectedGroups:opt.selectedGroups,connectGaps:opt.adjacent===false});
  const seriesPalette=['#2563eb','#059669','#d97706','#9333ea','#dc2626','#0891b2','#be185d','#4d7c0f','#6366f1','#a16207'];
- const groupColour=p=>{const g=C.projectionGroup(p,opt.group||'Z');if(g===null)return '#9ca3af';let h=2166136261;for(const c of String(g))h=Math.imul(h^c.charCodeAt(0),16777619);return seriesPalette[(h>>>0)%seriesPalette.length];};
+ const groupColour=(p,group=opt.group||'Z')=>{const g=C.projectionGroup(p,group);if(g===null)return '#9ca3af';let h=2166136261;for(const c of String(g))h=Math.imul(h^c.charCodeAt(0),16777619);return seriesPalette[(h>>>0)%seriesPalette.length];};
  const drawConnection=(a,b,project,colour,width,alpha,gap,kind,extra={})=>{
    const u=coords(project(a.v)),v=coords(project(b.v)),len=Math.hypot(v[0]-u[0],v[1]-u[1]);
    if(gap){const n=Math.max(2,Math.ceil(len/8));for(let i=0;i<n;i+=2){const f=i/n,g=Math.min(1,(i+1)/n);line(u.map((x,j)=>x+(v[j]-x)*f),u.map((x,j)=>x+(v[j]-x)*g),colour,width,alpha);Object.assign(shapes.at(-1),{kind,gap:true,...extra});}}
@@ -630,7 +630,7 @@ function build(prep,opt={},width=960,height=560){
    poly([a,b,c,d].map(v=>coords(project(v))),'none',grid,weight,.65);
    Object.assign(shapes.at(-1),{kind:'wallFrame',wall:q});
    if(!histogram){const mode=opt.wallConnect?.[q]||'inherit',effective=mode==='inherit'?(opt.lineMode||'none'):mode,group=opt.wallGroup?.[q]||'inherit';
-    for(const e of C.projectionSegments(entries.filter(p=>p.row),lineOptions(group==='inherit'?(opt.group||'Z'):group,effective)))drawConnection(e.a,e.b,project,opt.groupColour===true?groupColour(e.a):e.a.colour,weight,alpha,e.gap,'wallChainLine',{wall:q});}
+    for(const e of C.projectionSegments(entries.filter(p=>p.row),lineOptions(group==='inherit'?(opt.group||'Z'):group,effective)))drawConnection(e.a,e.b,project,opt.groupColour===true?groupColour(e.a,group==='inherit'?(opt.group||'Z'):group):e.a.colour,weight,alpha,e.gap,'wallChainLine',{wall:q});}
    for(const entry of entries){const xy=project(entry.v);
     if(opt.wallPoints!==false){const x=xy.x,y=xy.y,stroke=entry.colourExtrapolated?colourWarning:opt.wallMarkerOutline?.[q]?bg:'none';if(glyph==='square')rect(x-size,y-size,size*2,size*2,entry.colour,stroke,weight,alpha);else if(glyph==='diamond')poly([[x,y-size],[x+size,y],[x,y+size],[x-size,y]],entry.colour,stroke,weight,alpha);else if(glyph==='triangle')poly([[x,y-size*1.25],[x+size,y+size],[x-size,y+size]],entry.colour,stroke,weight,alpha);else circle(x,y,size,entry.colour,stroke,weight,alpha);Object.assign(shapes.at(-1),{kind:'wallPoint',wall:q,markerRadius:size,colourExtrapolated:!!entry.colourExtrapolated,...(entry.binId?{binId:entry.binId}:{})});r.projectedPoints++;r.projectedPointsByPlane[q]++;}
     if(opt.wallOverlays!==false&&(!Array.isArray(opt.wallOverlayPlanes)||opt.wallOverlayPlanes.includes(q)))(opt.overlayKeys||[]).filter(k=>entry.row?.overlays?.includes(k)).forEach((k,i)=>{circle(xy.x,xy.y,size+Math.min(1,Math.max(.2,size*.25))*Math.min(2,i+1)*safe(opt.overlayScale,.3,2,1),'none',overlayPalette[k]||ink,Math.max(.5,weight),safe(opt.overlayOpacity,.1,1,.75)*alpha);r.wallMarks++;r.wallMarksByPlane[q]++;});
