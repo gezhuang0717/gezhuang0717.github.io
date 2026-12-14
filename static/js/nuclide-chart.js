@@ -3201,7 +3201,7 @@
   function touchShortcuts(canvas,anchor,kind,buttons,execute){
     if(!canvas||!anchor)return;
     const zh=(document.documentElement.lang||'en').startsWith('zh'),bar=document.createElement('div');
-    bar.className='ns-shortcut-bar';bar.dataset.mobileShortcuts=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label',zh?'图形快捷键':'Figure shortcuts');
+    bar.className='ns-shortcut-bar';bar.dataset.mobileShortcuts=kind;bar.dataset.shortcutPlacement='plot';bar.setAttribute('role','group');bar.setAttribute('aria-label',zh?'图形快捷键':'Figure shortcuts');
     const field=document.createElement('input');field.type='text';field.inputMode='text';field.autocomplete='off';field.autocapitalize='off';field.spellcheck=false;field.hidden=true;field.dataset.shortcutInput=kind;field.setAttribute('aria-label',zh?'输入字母快捷键':'Type a letter shortcut');field.placeholder=zh?'输入快捷键':'Type a shortcut';
     const status=document.createElement('span');status.className='zg-small';status.setAttribute('aria-live','polite');
     const run=k=>{if(!chartReady)return false;const ok=execute(k);if(ok){bar.dataset.lastKey=k;status.textContent=(zh?'快捷键：':'Shortcut: ')+k;}return ok;};
@@ -3212,7 +3212,10 @@
     for(const [key,name] of buttons)add(name,key,()=>run(key));
     add(zh?'关闭':'Close','close',()=>{field.blur();field.hidden=true;});
     const note=document.createElement('small');note.className='zg-small';note.textContent=zh?'触屏：双击图形打开字母输入；也可直接使用按钮。':'Touch: double tap the figure to open the letter input, or use these buttons.';
-    bar.append(field,status,note);anchor.insertAdjacentElement('afterend',bar);
+    bar.append(field,status,note);
+    // Mount beside the actual plot, not in an optional explanatory/control group.
+    // Keep the keyboard and fold buttons usable whenever the corresponding plot is visible.
+    anchor.insertAdjacentElement('beforebegin',bar);
     field.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;if(e.key==='Escape'){field.blur();field.hidden=true;return;}if(run(e.key)){e.preventDefault();field.value='';}});
     const consume=()=>{const keys=Array.from(field.value);field.value='';for(const k of keys)run(k);};
     field.addEventListener('input',e=>{if(!e.isComposing)consume();});field.addEventListener('compositionend',consume);
@@ -3222,7 +3225,7 @@
     canvas.addEventListener('pointercancel',()=>{touch=null;previous=null;});
     canvas.addEventListener('pointerup',e=>{if(!touch||touch.id!==e.pointerId)return;const now=performance.now();if(!touch.moved&&now-touch.time<450){if(previous&&now-previous.time<380&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<24){canvas.dataset.lastShortcutTap=String(now);previous=null;open();}else previous={time:now,x:e.clientX,y:e.clientY};}else previous=null;touch=null;});
   }
-  touchShortcuts(cv,root.querySelector('.nc-hotkeys'),'chart',[
+  touchShortcuts(cv,cv.closest('.nc-stage')||cv,'chart',[
     ['m','M · magic'],['p','P · Z parity'],['n','N · N parity'],['i','I · isomers'],['l','L · legend'],['d','D · colour'],['c','C · classes'],['s','S · search'],['g','G · fit'],['+','+'],['-','−'],['ArrowLeft','←'],['ArrowRight','→'],['ArrowUp','↑'],['ArrowDown','↓']
   ],key=>{
     const k=String(key).toLowerCase();
@@ -3230,7 +3233,7 @@
     if(k==='+'||k==='='||k==='-'||k==='−'){root.querySelector('[data-nc='+(k==='-'||k==='−'?'out':'in')+']')?.click();return true;}
     const direction={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,0],ArrowDown:[-1,0]}[key];return direction?!!root.zgWorkspaceStep?.(...direction):false;
   });
-  touchShortcuts(pc,root.querySelector('.nc-plot-toolbar'),'chain',[
+  touchShortcuts(pc,pc,'chain',[
     ['+','+'],['-','−'],['g','G · fit'],['ArrowLeft','←'],['ArrowRight','→'],['ArrowUp','↑'],['ArrowDown','↓'],['e','E · errors'],['l','L · lines'],['r','R · residuals'],['u','U · uncertainty'],['p','P · ± / ( )']
   ],key=>{
     const k=String(key).toLowerCase();

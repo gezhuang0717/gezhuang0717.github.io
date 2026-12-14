@@ -150,6 +150,94 @@ def con_presentation_acceptance(page, width, target, iteration):
     chart.locator("[data-nc=fit]").click()
     print("CON PRESENTATION PASS",iteration,width,target,flush=True)
 
+
+# Feature parity is intentionally independent of the detailed scientific action suite.
+# Check every language and both published entry-point families, not just HTTP/HTML markers.
+FEATURE_CHART = ["[name=nc-edition]","[data-nc-precision-toggle]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]"]
+FEATURE_STUDIO = ["source","workspaceMode","x","y","z","colour","mode","plane","mainGeometry","classMethod","classCount","recordFiltersEnabled","scienceNonExtrapolated","scienceExtrapolated","scienceOther","scienceMissing","scienceSigmaFlag","scienceStateGate","scienceAssignmentGate","scienceLifeGate","pairingGate","qualityFilter","sigmaMax","projectionLineMode","projectionSelectedGroups","projectionGroupColour","projectionGroupErrors","chainType","chainQuantity","chainXColumn","chainColour","chainColourMethod","chainColourCount","chainXScale","chainScale","massQuantity","comparisonView","diffRho","side-xy","wall-xy","projectionSideGroup-xy","projectionSideLines-xy","projectionWallGroup-xy","projectionWallLines-xy","projectionScale-xy-x","projectionScale-xy-y","projectionScale-xy-z","side-xz","wall-xz","projectionSideGroup-xz","projectionSideLines-xz","projectionWallGroup-xz","projectionWallLines-xz","projectionScale-xz-x","projectionScale-xz-y","projectionScale-xz-z","side-yz","wall-yz","projectionSideGroup-yz","projectionSideLines-yz","projectionWallGroup-yz","projectionWallLines-yz","projectionScale-yz-x","projectionScale-yz-y","projectionScale-yz-z"]
+FEATURE_ACTIONS = ["save-settings","save-portable-session","full-table-csv","full-table-txt","full-table-xlsx","upsert-mass-row","recalculate-mass-inputs","difference-calculate","png","pdf","svg","csv","txt","xlsx","chain-csv","chain-txt","chain-xlsx","chain-bar-csv","chain-bar-svg"]
+
+def feature_inventory(browser):
+    routes=[("en","CoN_PT/"),("zh","CoN_PT/zh.html"),("fi","CoN_PT/fi.html"),("de","CoN_PT/de.html"),("ja","CoN_PT/ja.html"),("fr","CoN_PT/fr.html")]
+    # Candidate mode deliberately substitutes only the six standalone HTML files.
+    # Built and live acceptance must also qualify the integrated Lab pages.
+    if args.candidate is None:
+        routes += [("en","lab/"),("zh","zh-hans/lab/"),("fi","fi/lab/"),("de","de/lab/"),("ja","ja/lab/"),("fr","fr/lab/")]
+    evidence=[]
+    for code,route in routes:
+        ctx=browser.new_context(viewport={"width":1200,"height":920},service_workers="block")
+        route_context(ctx)
+        page=ctx.new_page()
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        rec={"language":code,"route":route}
+        try:
+            resp=page.goto(base+route,wait_until="domcontentloaded",timeout=90000)
+            assert resp and resp.ok,(route,resp.status if resp else None)
+            chart=page.locator("[data-nuclide-chart]")
+            assert chart.count()==1
+            if route.startswith("CoN_PT/"):
+                page.locator("#conpt-tab-chart").click()
+            page.wait_for_function("document.querySelector('[data-nuclide-chart]')?.dataset.chartReady==='true'",timeout=120000)
+            def inventory(root,selectors):
+                counts=root.evaluate("(r,ss)=>ss.map(s=>[s,r.querySelectorAll(s).length])",selectors)
+                bad=[(s,n) for s,n in counts if n!=1]
+                assert not bad,(route,bad)
+                return len(counts)
+            rec["chart_controls"]=inventory(chart,FEATURE_CHART)
+            studio=chart.locator("[data-nc-studio]")
+            assert studio.count()==1
+            page.wait_for_function("document.querySelector('[data-nc-studio]')?.dataset.studioMounted==='true'",timeout=30000)
+            if not studio.evaluate("(e)=>e.open"):
+                studio.locator("summary").first.click()
+            def ready_mode(mode,after=0):
+                page.wait_for_function("""([mode,after])=>{
+                    const h=document.querySelector('[data-nc-studio]');
+                    return h?.dataset.studioState==='ready'&&h.dataset.studioWorkspace===mode&&h.dataset.studioPhase==='complete'&&Number(h.dataset.studioRevision)>after&&Number(h.dataset.studioRendered)>0;
+                }""",arg=[mode,after],timeout=120000)
+            ready_mode("studio3d")
+            rec["studio_controls"]=inventory(studio,["[data-studio="+s+"]" for s in FEATURE_STUDIO])
+            rec["studio_actions"]=inventory(studio,["[data-studio-action="+s+"]" for s in FEATURE_ACTIONS])
+            audit=json.loads(studio.get_attribute("data-science-audit"))
+            assert audit["rows"]>1000 and audit["coordinateInvalid"]==0,(route,audit)
+            rec["source_rows"]=audit["rows"]
+            # The shortcut buttons must stay usable even when the Studio is open.
+            for kind,key,selector in [("chart","m","[data-opt=magic]"),("chain","e","[name=nc-err]")]:
+                bar=chart.locator("[data-mobile-shortcuts="+kind+"]")
+                plot=chart.locator("canvas.nc-canvas" if kind=="chart" else "canvas.nc-plot:not(.nc-residual)")
+                plot.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                assert bar.get_attribute("data-shortcut-placement")=="plot"
+                bar.locator("[data-shortcut=keyboard]").click()
+                field=bar.locator("[data-shortcut-input="+kind+"]")
+                assert field.evaluate("(e)=>document.activeElement===e")
+                control=chart.locator(selector)
+                before=control.is_checked()
+                field.fill(key);assert control.is_checked()!=before
+                field.fill(key);assert control.is_checked()==before
+                bar.locator("[data-shortcut=close]").click()
+                assert not field.is_visible()
+            # Actual 1D/3D round trip, not a feature claim based on DOM presence.
+            mode=studio.locator("[data-studio=workspaceMode]")
+            rev=int(studio.get_attribute("data-studio-revision"))
+            mode.select_option("chain1d");ready_mode("chain1d",rev)
+            rec["chain_points"]=int(studio.get_attribute("data-studio-points"))
+            rev=int(studio.get_attribute("data-studio-revision"))
+            mode.select_option("studio3d");ready_mode("studio3d",rev)
+            rec["studio_points"]=int(studio.get_attribute("data-studio-points"))
+            assert studio.locator("[data-studio=source]").input_value()=="ame"
+            assert not errors,errors
+            rec["ok"]=True
+            print("FEATURE PARITY PASS",json.dumps(rec,ensure_ascii=False),flush=True)
+        except Exception:
+            rec.update(ok=False,error=traceback.format_exc(),page_errors=errors)
+            print("FEATURE PARITY FAIL",json.dumps(rec,ensure_ascii=False),flush=True)
+            page.screenshot(path=str(out/("feature-"+route.strip("/").replace("/","-")+".png")))
+        finally:
+            evidence.append(rec)
+            ctx.close()
+    (out/"feature-parity.json").write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding="utf-8")
+    assert len(evidence)==len(routes) and all(x["ok"] for x in evidence),evidence
+
 cases=[("116Sn","frdm2012",1200,900),("96Ag","ws4",390,844),("208Pb","frdm2012",1024,768)]
 results=[]
 with sync_playwright() as pw:
@@ -303,6 +391,7 @@ with sync_playwright() as pw:
     print("GUARD PASS: genuine input cancel preserves data, accept changes language",flush=True)
     print("SITE ACCEPTANCE",base, "live" if args.live else "built" if args.built else "candidate",flush=True)
     ctx.close()
+    feature_inventory(browser)
     browser.close()
 (out/"results.json").write_text(json.dumps({"science":results,"language_errors":lang_errors,"clean_dialogs":clean_dialogs,"guard":guard},indent=2))
 assert not lang_errors,lang_errors

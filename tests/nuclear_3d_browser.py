@@ -457,13 +457,29 @@ with sync_playwright() as pw:
                 m.tap(position={"x":35,"y":50});m.tap(position={"x":35,"y":50})
                 assert loc("shortcut-input").is_visible()
             action("keyboard-close").click()
-            root.locator("[data-mobile-shortcuts=chart] [data-shortcut=keyboard]").click()
+            def open_plot_keyboard(kind):
+                bar=root.locator("[data-mobile-shortcuts="+kind+"]")
+                button=bar.locator("[data-shortcut=keyboard]")
+                assert bar.count()==1 and button.count()==1
+                plot=root.locator("canvas.nc-canvas" if kind=="chart" else "canvas.nc-plot:not(.nc-residual)")
+                # Navigate normally to the relevant plot. Never force a click or unhide a control.
+                plot.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                try:
+                    button.wait_for(state="visible",timeout=10000)
+                    assert bar.get_attribute("data-shortcut-placement")=="plot"
+                    button.click()
+                except Exception:
+                    print("SHORTCUT VISIBILITY DIAGNOSTICS",kind,json.dumps(button.evaluate("""e=>{
+                      const a=[];for(let p=e;p;p=p.parentElement){const s=getComputedStyle(p),r=p.getBoundingClientRect();a.push({tag:p.tagName,id:p.id,cls:String(p.className),hidden:p.hidden,open:p.tagName==='DETAILS'?p.open:null,display:s.display,visibility:s.visibility,contentVisibility:s.contentVisibility,width:r.width,height:r.height});}return a;
+                    }"""),ensure_ascii=False),flush=True)
+                    raise
+            open_plot_keyboard("chart")
             field=root.locator("[data-shortcut-input=chart]")
             assert field.evaluate("(e)=>document.activeElement===e")
             magic=root.locator("[data-opt=magic]");prior=magic.is_checked();field.fill("m");assert magic.is_checked()!=prior
             field.fill("m");assert magic.is_checked()==prior
             root.locator("[data-mobile-shortcuts=chart] [data-shortcut=close]").click()
-            root.locator("[data-mobile-shortcuts=chain] [data-shortcut=keyboard]").click()
+            open_plot_keyboard("chain")
             chain_field=root.locator("[data-shortcut-input=chain]");err=root.locator("[name=nc-err]")
             prior=err.is_checked();chain_field.fill("e");assert err.is_checked()!=prior
             chain_field.fill("e");assert err.is_checked()==prior
