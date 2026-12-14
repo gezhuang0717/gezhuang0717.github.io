@@ -654,11 +654,17 @@ with sync_playwright() as pw:
             page.wait_for_function("()=>{const a=JSON.parse(document.querySelector('[data-studio-canvas=\"0\"]').dataset.projectedPointsByPlane||'{}');return a.xy===144&&a.xz===144&&a.yz===144;}",timeout=30000)
             walls=json.loads(main_canvas.get_attribute("data-wall-positions"));assert [round(walls[q]["offset"],2) for q in ["xy","xz","yz"]]==[.05,.12,.19]
             main_canvas.screenshot(path=str(evdir/(stem+"_walls.png")),animations="disabled")
+            # The geometry switch must be actionable in wall-only mode, not hidden under composite.
+            assert not loc("composite").is_checked()
+            assert loc("mainGeometry").is_visible() and loc("mainGeometry").is_checked()
             old=revision(studio);loc("wall-size-xy").fill("3");loc("wall-size-xy").press("Tab");loc("wall-shape-xy").select_option("square");loc("wall-front-xy").check();loc("mainGeometry").uncheck();ready(page,144,source=example_id,after=old)
+            assert not loc("mainGeometry").is_checked()
             page.wait_for_function("()=>JSON.parse(document.querySelector(\'[data-studio-canvas=\"0\"]\').dataset.wallPositions||\'{}\').xy?.foreground===true",timeout=30000)
             assert json.loads(main_canvas.get_attribute("data-wall-positions"))["xy"]["markerShape"]=="square"
             assert studio.get_attribute("data-studio-points")=="144"
             main_canvas.screenshot(path=str(evdir/(stem+"_walls_only.png")),animations="disabled")
+            old=revision(studio);loc("mainGeometry").check();ready(page,144,source=example_id,after=old)
+            assert loc("mainGeometry").is_checked()
             print("PASS R11.4 combined one-canvas layers, controls, vector export, session and walls",path,width,flush=True)
             # R11.6: optional scientific selector, verified target values and no-op empty option.
             scientific=json.loads((Path(__file__).resolve().parents[1]/"static/data/examples/nudat3/scientific-presets.json").read_text(encoding="utf-8"))["presets"]

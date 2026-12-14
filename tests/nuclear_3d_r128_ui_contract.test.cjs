@@ -17,3 +17,9 @@ test('chain exports retain hidden rows and make visibility explicit; popup strip
  assert.equal(pub.settings.chain_hidden_series,undefined);assert.equal(pub.settings.chainHighlight,undefined);
  const local=C.sanitizePopupSettings({source:'local',workspaceMode:'chain1d',chainQuantity:'c3'});assert.equal(local.settings.source,'ame');assert.equal(local.settings.chainQuantity,undefined);
 });
+
+test('R13.9.3 geometry switch is not nested inside the composite-only controls',()=>{
+ assert.match(ui,/moveField\('mainGeometry',layoutBox\)/);
+ assert.doesNotMatch(ui,/\['sharedLegend','mainGeometry','dragLayers','dragTarget'\]/);
+ assert.match(ui,/visible\(control\.mainGeometry\.closest\('label'\),comp\|\|v\('mode'\)==='hist3d'/);
+});

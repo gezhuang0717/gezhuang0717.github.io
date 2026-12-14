@@ -1074,7 +1074,9 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
  layoutBox.append(wallBox,sideBox,compositeQuick);
  for(const k of ['sideBasis','sideMode'])moveField(k,sideBox);
  const scatterPreset=button('quick-nuclear-scatter',localized('Three 2D scatter planes'),sideBox,()=>nuclearPreset('scatter'));
- for(const k of ['sharedLegend','mainGeometry','dragLayers','dragTarget'])moveField(k,compositeQuick);
+ // Geometry belongs to the main 3D view, not to the composite-only control group.
+ for(const k of ['sharedLegend','dragLayers','dragTarget'])moveField(k,compositeQuick);
+ moveField('mainGeometry',layoutBox);
  moveField('composite',compositeControls);
  const wallGrid=mk('div',{class:'ns-plane-cards'}),commonWalls=mk('div',{class:'ns-grid'});
  wallBox.append(commonWalls,wallGrid);
@@ -1113,6 +1115,7 @@ button('clear-my-data',t(58),reset,()=>{api.reset('import');if(values()==='mine'
    if(box.parentElement!==dest)dest.insertBefore(box,active?compositeQuick:null);
   }
   visible(compositeQuick,comp);
+  visible(control.mainGeometry.closest('label'),comp||v('mode')==='hist3d'||(v('plane')==='3d'&&!v('mode').startsWith('heat-')&&v('mode')!=='hist1d'));
   const title=k=>control[k].selectedOptions?.[0]?.textContent||v(k);
   const independent=on('wallIndependent');
   for(const k of ['wallOffset','wallOpacity'])visible(control[k].closest('label'),!independent);
@@ -2366,7 +2369,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();syncMassDraft();host.dataset.studioVersion='20261214-r13.9.1-deployment-repair';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();syncMassDraft();host.dataset.studioVersion='20261214-r13.9.3-geometry-repair';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}
