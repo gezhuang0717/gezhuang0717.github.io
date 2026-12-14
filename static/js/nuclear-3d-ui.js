@@ -28,6 +28,8 @@ const E=['Data source','Load / refresh','X column','Y column','Z column','Colour
 const t=i=>L?.[i]||E[i];
 // Control translations only; imported column labels and source records remain verbatim.
 const studioText={
+ 'Jump to plot':['跳至图形','Siirry kuvaajaan','Zum Diagramm','グラフへ','Voir le graphique'],
+ 'Back to data':['返回数据','Takaisin tietoihin','Zurück zu den Daten','データへ戻る','Retour aux données'],
  "Column height scale":["柱高尺度","Pylvään korkeuden asteikko","Säulenhöhenskala","柱の高さのスケール","Échelle de hauteur des colonnes"],
  "Inherit observable axis scale":["继承物理量坐标尺度","Suureen akselin asteikko","Skala der Messgrößenachse übernehmen","物理量の軸スケールを継承","Reprendre l’échelle de l’axe de la grandeur"],
  "Log axes require positive values. Use symmetric log for signed quantities. Column-height scaling leaves physical statistics and bin counts unchanged.":["普通对数要求正值；有符号物理量请用对称对数。柱高尺度不改变物理统计量或分箱计数。","Logaritmiasteikko vaatii positiiviset arvot. Käytä etumerkillisille suureille symmetristä logaritmia. Korkeusasteikko ei muuta tilastoarvoja eikä lukumääriä.","Logarithmische Achsen erfordern positive Werte. Für vorzeichenbehaftete Größen die symmetrische Logarithmusskala verwenden. Die Höhenskala ändert weder Statistikwerte noch Häufigkeiten.","通常の対数軸は正値のみ。符号付きの量には対称対数を使用してください。柱高の尺度は統計量や度数を変えません。","Une échelle logarithmique exige des valeurs positives. Utiliser le logarithme symétrique pour les grandeurs signées. L’échelle de hauteur ne modifie ni les statistiques ni les effectifs."],
@@ -329,7 +331,10 @@ function actionError(e){console.warn('Studio action:',e);host.dataset.studioActi
 function fail(e){console.error('Nuclear Studio:',e);loading=false;dirty=true;prepared=[];scenes=[];projectionScenes=[];chainData=null;chainScene=null;selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('error',String(e?.message||e));}
 function invalidate(){seq++;loading=false;dirty=true;prepared=[];scenes=[];projectionScenes=[];chainData=null;chainScene=null;selected=null;selectedBin=null;plotHost.replaceChildren();host.dataset.studioPoints='0';host.dataset.studioRendered='0';host.dataset.studioBins='0';showDetail();state('loading',words('Update required','需要更新'));}
 function sourceLabel(){return values()==='local'&&localData?localData.source||draftName:control.source.selectedOptions[0]?.textContent||values();}
+function chainView(){return ['chain','residual'].includes(dataset?.selectionId);}
 function formatD(d,descriptor='',detailed=false){
+ if(d && chainView() && !d.rawV && !d.rawS)
+   d={...d,v:Number(C.chainDisplay(d.v)),s:d.s==null?null:Number(C.chainDisplay(d.s))};
  if(!d)return '—';const notation=root.dataset.uncertaintyNotation||'plusminus',visible=root.dataset.uncertaintyVisible!=='false',exact=isPlotInteger(descriptor,descriptor)||/^state index$/i.test(descriptor)||d.basis==='Exact nuclear coordinate',show=visible&&!exact&&d.s!==null&&(d.s>0||d.sigmaEstimated);
  const suffix=detailed&&visible&&!exact?(d.s===null?' · '+words('uncertainty unavailable','不确定度未提供'):d.s===0&&!d.sigmaEstimated?' · '+words('reported σ = 0 (source precision)','原始精度所列 σ = 0'):''):'';
 
@@ -1840,6 +1845,14 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
  const scroll=mk('div',{class:'ns-data-scroll',tabindex:'0','aria-label':DH.table});
  const tableEl=mk('table',{'data-studio-source-table':''});scroll.append(tableEl);
  dataTable.append(tableTitle,tableNote,tableControls,tableStatus,exports,scroll);hub.append(dataTable);
+ const jump=(parent,target,label)=>{
+   const link=mk('button',{type:'button',class:'zg-btn',text:localized(label)});
+   link.onclick=()=>{const dest=target===plotHost && chainActive()?chainCanvas:target;if(dest!==chainCanvas)dest.tabIndex=-1;dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});};
+   parent.prepend(link);
+ };
+ jump(hub,plotHost,'Jump to plot');
+ jump(shortcutBar,hub,'Back to data');
+ jump(chainPanel,hub,'Back to data');
  quick.insertBefore(hub,quick.firstChild);Array.from(quick.children).find(el=>el.tagName==='H4').textContent=DH.plot;
 
  // Preview is independent of the currently applied table; it is never used
@@ -1915,7 +1928,7 @@ const reaction=root.querySelector('[data-nc-reaction-status]');if(reaction)new M
   const t=tableCache.table,flags=tableFlags(),p=W.tablePage(t,flags,{query:tableSearch.value,usedOnly:cohortOnly.checked,page:tablePageIndex,pageSize:pageSize.value});
   tablePageIndex=p.page;lastTableDataset=dataset;lastTableCohort=dataCohort();
   const header=mk('tr',{},[mk('th',{scope:'col',text:'#'}),mk('th',{scope:'col',text:DH.cohort}),...t.header.map(h=>mk('th',{scope:'col',text:h}))]);
-  const body=p.indices.map(i=>{const tick=mk('input',{type:'checkbox',disabled:'disabled',checked:flags[i]===true,'aria-label':DH.cohort});tick.indeterminate=flags[i]===null;return mk('tr',{'data-studio-source-row':i+1,'data-plot-cohort':flags[i]===null?'unknown':String(flags[i])},[mk('td',{text:i+1}),mk('td',{},[tick]),...t.rows[i].map(v=>mk('td',{text:v}))]);});
+  const body=p.indices.map(i=>{const tick=mk('input',{type:'checkbox',disabled:'disabled',checked:flags[i]===true,'aria-label':DH.cohort});tick.indeterminate=flags[i]===null;return mk('tr',{'data-studio-source-row':i+1,'data-plot-cohort':flags[i]===null?'unknown':String(flags[i])},[mk('td',{text:i+1}),mk('td',{},[tick]),...t.rows[i].map((v,j)=>mk('td',{text:chainView() && j>t.header.indexOf('scenario_shift') && t.header.includes('scenario_shift') ? C.chainDisplay(v) : v}))]);});
   tableEl.replaceChildren(mk('thead',{},[header]),mk('tbody',{},body));for(const e of [tableSearch,cohortOnly,pageSize])e.disabled=false;prev.disabled=p.page===0;next.disabled=p.page>=p.pages-1;
   tableStatus.textContent=p.total+' '+DH.count+' · '+t.header.length+' '+DH.columns+' · '+flags.filter(x=>x===true).length+' '+DH.selected+' · '+p.matched+' '+words('matched','匹配')+' · '+(p.page+1)+' / '+p.pages;
   dataTable.dataset.totalRows=String(p.total);dataTable.dataset.plotRows=String(flags.filter(x=>x===true).length);dataTable.dataset.columns=String(t.header.length);dataTable.dataset.page=String(p.page+1);

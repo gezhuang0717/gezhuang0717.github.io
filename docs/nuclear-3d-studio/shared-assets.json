@@ -1,20 +1,20 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "6c906bd928e2cb6fa48273e1c24a449e2c31a886",
-  "release": "20261213-r13.3-reference-layers",
+  "canonical_source_commit": "dd6ad25097d943944e5fa2cd8b505a3dbd488499",
+  "release": "20261214-r13.4-plot-display",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "ef14131f8307a4462d8b91d39c29c381a58a90ed",
-    "data/nuclide_chart_labels.yaml": "a61f104b47c86c0a35ffc0c37647a6f7e2784f30",
+    "data/nuclide_chart_labels.yaml": "495ac4a980f7b80c0be67cbe8ec559b12ccee075",
     "static/js/nuclide-chart.js": "d438c5946b1e51bd31d0fe30471c7620edcf7f8e",
     "static/js/ame-display-precision.js": "f0e17c7dc4287be241fd38380f5670cefc0c804e",
     "static/js/chart-workspace.js": "21f418722121e47532e005ee851df5c917d47a78",
     "static/js/chain-plot.js": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "3a87cfd110d1f5b15c862021793e1ae8f74f5774",
-    "static/js/nuclear-3d-core.js": "32702f418a22ce83df104f7bf20841de5922a134",
+    "static/js/nuclear-3d-core.js": "92fefcd4333001eadeab2e31e28aa528108e78b5",
     "static/js/nuclear-3d-render.js": "1f569fb378d62b1e9ccc5f1901f0ffd91fba38f7",
-    "static/js/nuclear-3d-ui.js": "580c91dbabf63c71eca6e620ada1dff3e7e18f35",
+    "static/js/nuclear-3d-ui.js": "25bf97d1c44bcee5010c752758c73c279a9e2dda",
     "static/css/nuclear-3d-studio.css": "391a03299de5e6f5a7b4c19ba840dcf86124febe",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
@@ -273,6 +273,8 @@
     "static/js/zg-export.js": "4d1f5aad3f75db81ad21de96b93cdb370419f526",
     "docs/nuclear-3d-studio/R132_WEBKIT_COMPATIBILITY_EN_ZH.md": "583717919ffa6b4427fa7db84bbb21a3f57ad3f0",
     "tests/nuclear_3d_reference_layers.test.cjs": "de1016c279f21a156cdc5304f7b7cd86786ba6b7",
-    "docs/nuclear-3d-studio/R133_REFERENCE_LAYERS_EN_ZH.md": "2e21238ca94cf713772ed12787a3beb0d3104f33"
+    "tests/plot_display.test.cjs": "6262e340821cc822637bb418e1a5b3cd36320609",
+    "static/js/talk-filters.js": "e1e836318d6cd9301772dbd691f9a2ff9be9900f",
+    "layouts/_shortcodes/talks.html": "44cb44677b190d78ea8036bb7a2eedc5b8541906"
   }
 }
