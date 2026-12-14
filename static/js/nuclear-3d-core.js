@@ -243,8 +243,8 @@ function projectionLogAudit(rows,keys,scales){
  return keys.map((k,i)=>{const a={axis:i,key:k,scale:scales[i],zero:0,negative:0,missing:0};for(const r of rows){const d=field(r,k);if(!finite(d?.v))a.missing++;else if(scales[i]==='log'){if(d.v===0)a.zero++;else if(d.v<0)a.negative++;}}return a;});
 }
 function projectionRescale(prep,scales){
- const points=[],excluded={...prep.excluded,projectionLog:0};for(const p of prep.points){const v=p.raw.map((x,i)=>transform(x,scales[i]));if(v.some(x=>!finite(x))){excluded.projectionLog++;continue;}points.push({...p,v});}
- return {...prep,points,excluded,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i])))};
+ const points=[],excluded={...prep.excluded,projectionLog:0},projectionAudit=scales.map((scale,axis)=>({axis,scale,zero:0,negative:0,missing:0}));for(const p of prep.points){for(const a of projectionAudit){const x=p.raw[a.axis];if(!finite(x))a.missing++;else if(a.scale==='log'&&x<=0)a[x===0?'zero':'negative']++;}const v=p.raw.map((x,i)=>transform(x,scales[i]));if(v.some(x=>!finite(x))){excluded.projectionLog++;continue;}points.push({...p,v});}
+ return {...prep,points,excluded,projectionAudit,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),colourDomain:extent(points.map(p=>p.colour))};
 }
 function mesh(points){
  const m=new Map(),duplicate=new Set();for(const p of points){const {Z,N}=p.row;if(!Number.isInteger(Z)||!Number.isInteger(N)||p.row.state&&p.row.state!=='g')continue;const k=Z+','+N;if(m.has(k))duplicate.add(k);m.set(k,p);}
@@ -480,6 +480,7 @@ function exportRows(prepared,keys,units,scales,context={}){
    'colour_column','colour_unit','colour_sigma','colour_value_extrapolated','colour_sigma_extrapolated','colour_uncertainty_basis',
    'weight_column','weight_unit','weight_value','weight_status',
    'marker_size_column','marker_size_unit','marker_size_value','overlay_membership','publication_status','assignment_status','source_line','source_spin_parity','source_kind','scenario_id','annotation','evaluated_value_raw','evaluated_sigma_raw','scenario_shift_keV'];
+ if(context.projectionGroup)headers.push('projection_group_by','projection_group_value','projection_line_mode','projection_selected_groups','projection_group_line_colours','projection_selected_group_errors');
  return [headers,...prepared.points.map(p=>{
    const colour=context.colour||{},weight=context.weight||{},size=context.marker_size||{};
    const cd=colour.key?field(p.row,colour.key):null,wd=weight.key?field(p.row,weight.key):null,sd=size.key?field(p.row,size.key):null;
@@ -489,7 +490,7 @@ function exportRows(prepared,keys,units,scales,context={}){
       p.row.catalogueState||'',context.panel??null,...p.ds.flatMap(d=>[token(d.rawV),token(d.rawS)]),
       colour.label||'',colour.unit||'',cd?.s??null,cd?.estimated??null,cd?.sigmaEstimated??null,cd?.basis||'',
       weight.label||'Unit weight',weight.unit||'',wv,wstatus,
-      size.label||'Fixed size',size.unit||'',sd?.v??null,Array.isArray(p.row.overlays)?p.row.overlays.join(';'):'',p.row.publication_status||'',p.row.assignment_status||'',p.row.sourceLine||'',p.row.spinParity||'',p.row.sourceKind||'',p.row.scenarioId||'',p.row.annotation||'',token(p.row.evaluatedValueRaw),token(p.row.evaluatedSigmaRaw),number(p.row.scenarioShift)];
+      size.label||'Fixed size',size.unit||'',sd?.v??null,Array.isArray(p.row.overlays)?p.row.overlays.join(';'):'',p.row.publication_status||'',p.row.assignment_status||'',p.row.sourceLine||'',p.row.spinParity||'',p.row.sourceKind||'',p.row.scenarioId||'',p.row.annotation||'',token(p.row.evaluatedValueRaw),token(p.row.evaluatedSigmaRaw),number(p.row.scenarioShift),...(context.projectionGroup?[context.projectionGroup.group,projectionGroup(p,context.projectionGroup.group),context.projectionGroup.lineMode,context.projectionGroup.selectedGroups,!!context.projectionGroup.groupColour,!!context.projectionGroup.groupErrors]:[])];
  })];
 }
 function exportPoints(prepared,keys,units,scales,sep=',',context={}){const [head,...rows]=exportRows(prepared,keys,units,scales,context);return delimited(head,rows,sep);}
