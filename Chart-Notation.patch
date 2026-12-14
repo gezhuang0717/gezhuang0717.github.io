@@ -1,0 +1,138 @@
+--- a/static/js/nuclide-chart.js
++++ b/static/js/nuclide-chart.js
+@@ -148,13 +148,30 @@
+     const p=officialDisplayPair(r,q,exponent);
+     return p?escape(formatGlobalPair(p))+unit:fallback;
+   }
++  // Drop only floating point tails in display strings. Never reformat source tokens or CSV.
++  function displayNumber(n){
++    if(!Number.isFinite(n))return String(n);
++    const short=Number(n.toPrecision(14));
++    return String(Math.abs(n-short)<=4*Number.EPSILON*Math.abs(n)?short:n);
++  }
+   function displayPlotPoint(p){
+     const q=pq.value;
+     if(p.series==='ame'&&p.panel!=='residual'){
+       const v=officialDisplayPair(p.r,q,['me','bea','qbm','qec'].includes(q)?-3:0);
+       if(v)return {v:v[0],e:v.length===1?'':v[1]||unknown,official:true};
+     }
+-    return {v:String(p.y)+(p.est?'#':''),e:p.e==null?(q==='dme'?'':'?'):String(p.e)+(p.valueObj?.sigmaEst?'#':''),official:false};
++    // Keep official tokens above and directly entered values intact.
++    const derivedPoint=p.panel==='residual'||(['ame','hybrid','loaded'].includes(p.series)&&
++      !['me','dme','hl','beta2','dmod',...EXPQ].includes(q));
++    if(derivedPoint&&Number.isFinite(p.y)&&Number.isFinite(p.e)&&p.e>0){
++      const sigma=Number(p.e.toPrecision(2));
++      const places=1-Number(sigma.toExponential().split('e')[1]);
++      if(places>=-12&&places<=20){
++        const fixed=n=>places>=0?n.toFixed(places):String(Math.sign(n)*Math.round(Math.abs(n)/10**(-places))*10**(-places));
++        return {v:fixed(p.y)+(p.est?'#':''),e:fixed(sigma)+(p.valueObj?.sigmaEst?'#':''),official:false};
++      }
++    }
++    return {v:displayNumber(p.y)+(p.est?'#':''),e:p.e==null?(q==='dme'?'':'?'):displayNumber(p.e)+(p.valueObj?.sigmaEst?'#':''),official:false};
+   }
+   function formatPlotMeasurement(p){
+     const d=displayPlotPoint(p);
+@@ -1612,7 +1629,7 @@
+     const selected=impactInput.value;impactInput.innerHTML='<option value="all">'+escape(T.loaded_all_inputs)+'</option>'+[...inputTable.active.values()].map(r=>'<option value="'+r.id+'">'+escape(r.label)+'</option>').join('');
+     if(selected==='all'||inputTable.active.has(selected))impactInput.value=selected;
+   }
+-  const impactFormat=v=>v?Number(v.v.toFixed(6))+(v.est?'#':'')+' ± '+(v.e==null?'?':Number(v.e.toPrecision(4))):'—';
++  const impactFormat=v=>v?formatGlobalPair([String(Number(v.v.toFixed(6)))+(v.est?'#':''),v.e==null?'?':String(Number(v.e.toPrecision(4)))+(v.sigmaEst?'#':'')]):'—';
+   function impactRender(){
+     if(!impact.open)return;
+     const all=impactFiltered(),models=impactModels(),inputs=[...inputTable.active.values()].filter(r=>impactInput.value==='all'||r.id===impactInput.value);
+@@ -2005,8 +2022,18 @@
+   function endPlotPointer(e){plotPointers.delete(e.pointerId);plotPinch=null;plotDrag=null;}
+   pc.addEventListener('pointerup',endPlotPointer);pc.addEventListener('pointercancel',endPlotPointer);
+   pc.addEventListener('dblclick',e=>{e.preventDefault();if(!e.sourceCapabilities?.firesTouchEvents&&performance.now()-Number(pc.dataset.lastShortcutTap||-1000)>450)fitPlot();});
++  function fitChainKey(e){
++    if(!plotDomain||e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.key.toLowerCase()!=='g')return false;
++    e.preventDefault();
++    if(!e.repeat)fitPlot();
++    return true;
++  }
++  root.querySelector('[data-plot=fit]').setAttribute('aria-keyshortcuts','G Home');
++  root.addEventListener('keydown',e=>{
++    if(e.target.closest('.nc-plot-toolbar button,[data-mobile-shortcuts="chain"] button'))fitChainKey(e);
++  });
+   pc.addEventListener('keydown',e=>{
+-    if(!plotDomain)return;const dx=(plotDomain.x1-plotDomain.x0)*.1,dy=(plotDomain.y1-plotDomain.y0)*.1;
++    if(fitChainKey(e)||!plotDomain)return;const dx=(plotDomain.x1-plotDomain.x0)*.1,dy=(plotDomain.y1-plotDomain.y0)*.1;
+     if(['+','=','-','Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();
+     if(e.key==='+'||e.key==='=')zoomPlot(1/1.5);else if(e.key==='-')zoomPlot(1.5);else if(e.key==='Home')fitPlot();
+     else if(e.key.startsWith('Arrow'))applyPlotView(CP.panExtent(plotDomain,e.key==='ArrowLeft'?-dx:e.key==='ArrowRight'?dx:0,e.key==='ArrowDown'?-dy:e.key==='ArrowUp'?dy:0));
+@@ -2522,7 +2549,7 @@
+       updateImportDisplay(show,notation);
+       if(USER.typed)renderImportPreview(USER.typed);
+       if(!chartReady)return;
+-      draw();drawPlot();drawResidual();pointTable();
++      draw();drawPlot();drawResidual();pointTable();impactRender();
+       if(lastDetailPoint)pointDetail(lastDetailPoint);if(pin)showCard(pin);
+     }
+     if(showSigma)showSigma.onchange=()=>refreshImportDisplay();
+@@ -3087,9 +3114,63 @@
+     ['+','+'],['-','−'],['g','G · fit'],['ArrowLeft','←'],['ArrowRight','→'],['ArrowUp','↑'],['ArrowDown','↓'],['e','E · errors'],['l','L · lines'],['r','R · residuals'],['u','U · uncertainty'],['p','P · ± / ( )']
+   ],key=>{
+     const k=String(key).toLowerCase();
+-    if(['+','=','-','−','g'].includes(k)||key.startsWith('Arrow')){pc.dispatchEvent(new KeyboardEvent('keydown',{key:k==='g'?'Home':k==='−'?'-':key,bubbles:true,cancelable:true}));return true;}
++    if(k==='g'){if(!plotDomain)return false;fitPlot();return true;}
++    if(['+','=','-','−'].includes(k)||key.startsWith('Arrow')){pc.dispatchEvent(new KeyboardEvent('keydown',{key:k==='−'?'-':key,bubbles:true,cancelable:true}));return true;}
+     if(['e','l','r'].includes(k)){const a=chainInput({e:'err',l:'lines',r:'residual'}[k]);if(a&&!a.disabled){a.click();return true;}}
+-    if(k==='u'||k==='p'){root.zgSetUncertaintyDisplay?.(k==='u'?!DISPLAY.show:DISPLAY.show,k==='p'?(DISPLAY.notation==='plusminus'?'parentheses':'plusminus'):DISPLAY.notation);return true;}
++    if(k==='u'||k==='p'){root.zgSetUncertaintyDisplay?.(k==='u'?!DISPLAY.show:true,k==='p'?(DISPLAY.notation==='plusminus'?'parentheses':'plusminus'):DISPLAY.notation);return true;}
+     return false;
+   });
++  // The chain canvas and toolbar share the same actions. Leave chart parity and text entry alone.
++  const keyBar=root.querySelector('[data-mobile-shortcuts=chain]');
++  root.addEventListener('keydown',e=>{
++    if(!chartReady||e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
++    if(e.target!==pc&&!e.target.closest('.nc-plot-toolbar button,[data-mobile-shortcuts=chain] button'))return;
++    const k=e.key.toLowerCase();
++    if(!['e','l','r','u','p'].includes(k))return;
++    const action=keyBar?.querySelector('[data-shortcut="'+k+'"]');
++    if(action){e.preventDefault();if(!e.repeat)action.click();}
++  });
++  const labels=({zh:['核素图快捷键','链图快捷键'],fr:['Touches de la carte','Touches des chaînes'],fi:['Kartan pikanäppäimet','Ketjun pikanäppäimet'],de:['Kartenkürzel','Kettenkürzel'],ja:['核図表のキー','系列のキー']})[document.documentElement.lang.split('-')[0]]||['Chart keys','Chain keys'];
++  const quick=document.createElement('div');
++  quick.className='nc-bar';quick.dataset.chartQuick='';
++  for(const name of ['nc-mine-show-uncertainty','nc-mine-uncertainty-notation']){
++    const label=root.querySelector('[name="'+name+'"]')?.closest('label');
++    if(label)quick.append(label);
++  }
++  // Visible choices share the display state with the chain toolbar and saved sessions.
++  const sourceSelect=quick.querySelector('[name=nc-mine-uncertainty-notation]');
++  const choices=document.createElement('span');
++  choices.setAttribute('role','group');
++  choices.setAttribute('aria-label',sourceSelect.closest('label').firstChild.textContent.trim()||'Uncertainty');
++  choices.style.cssText='display:inline-flex;flex-wrap:wrap;gap:4px;max-width:100%';
++  sourceSelect.closest('label').hidden=true;
++  const syncChoices=()=>{
++    for(const button of choices.children){
++      const on=DISPLAY.show&&DISPLAY.notation===button.dataset.numberFormat;
++      button.setAttribute('aria-pressed',String(on));
++      button.className=on?'zg-btn':'zg-btn zg-btn-ghost';
++      button.textContent=(on?'✓ ':'')+button.dataset.example;
++    }
++  };
++  for(const [notation,example] of [['plusminus','8.123 ± 0.045'],['parentheses','8.123(45)']]){
++    const button=document.createElement('button');
++    button.type='button';button.dataset.numberFormat=notation;button.dataset.example=example;
++    button.onclick=()=>root.zgSetUncertaintyDisplay(true,notation);
++    choices.append(button);
++  }
++  quick.append(choices);syncChoices();
++  new MutationObserver(syncChoices).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
++  for(const [idx,kind] of ['chart','chain'].entries()){
++    const btn=document.createElement('button');btn.type='button';btn.className='zg-btn zg-btn-ghost';btn.textContent=labels[idx]+' ↓';
++    btn.onclick=()=>{
++      const bar=root.querySelector('[data-mobile-shortcuts="'+kind+'"]');
++      if(!bar)return;
++      if(bar.dataset.folded==='true')bar.querySelector('[data-fold-shortcuts]').click();
++      (kind==='chain'?pc:cv).focus({preventScroll:true});
++      (kind==='chain'?root.querySelector('.nc-plot-toolbar'):bar).scrollIntoView({block:'center'});
++    };
++    quick.append(btn);
++  }
++  const heading=root.querySelector('h2');
++  if(heading)heading.after(quick);else root.prepend(quick);
+ })();
