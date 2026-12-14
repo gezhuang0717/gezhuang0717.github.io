@@ -115,7 +115,7 @@ function prepare(rows,opts){
  const raw=ds.map(d=>d.v),v=raw.map((x,i)=>transform(x,scales[i],threshold));if(v.some(x=>x===null||!finite(x))){excluded.log++;continue;}
  if(raw.some((x,i)=>{const [lo,hi]=limits[i]||[];return finite(lo)&&x<lo||finite(hi)&&x>hi;})){excluded.range++;continue;}
  const colourDatum=field(row,colourKey),colour=colourDatum?.v;points.push({row,raw,v,ds,colour:finite(colour)?colour:null,colourDatum:colourDatum||null});}
- return {points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),excluded,total:rows.length,colourDomain:extent(points.map(p=>p.colour))};
+ return {points,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i]))),excluded,total:rows.length,logAudit:projectionLogAudit(rows,keys,scales),colourDomain:extent(points.map(p=>p.colour))};
 }
 
 
@@ -223,6 +223,28 @@ function segments(points,group='Z',order='N',adjacent=true){
  // A repeated coordinate is ambiguous, not permission to choose the first
  // or last measurement. Both neighbouring links stop at that coordinate.
  const out=[];for(const by of m.values()){const xs=[...by.keys()].sort((a,b)=>a-b);for(let i=1;i<xs.length;i++){const a=by.get(xs[i-1]),b=by.get(xs[i]),gap=xs[i]-xs[i-1];if(a.length===1&&b.length===1&&gap>0&&(!adjacent||gap===1))out.push([a[0],b[0]]);}}return out;
+}
+// Projection groups preserve exact state and source identity. No links for ambiguous coordinates.
+function projectionGroup(p,group='Z'){
+ const r=p.row;return group==='N-Z'?validNuclearIdentity(r)?r.N-r.Z:null:group==='dataset'?String(r.source||'unknown'):group==='state'?String(r.state||'unknown'):group==='none'?null:validNuclearIdentity(r)?r[group]:null;
+}
+function projectionSegments(points,opt={}){
+ const group=opt.group||'Z',order=group==='Z'?'N':group==='N'||group==='A'?'Z':group==='N-Z'?'A':null;
+ if(opt.lineMode==='none'||group==='none'||!order)return [];
+ const selected=new Set(String(opt.selectedGroups??'').split(/[ ,;]+/).filter(Boolean));
+ const m=new Map();
+ for(const p of points){const g=projectionGroup(p,group),o=p.row[order];if(g===null||!finite(o)||opt.lineMode==='selected'&&!selected.has(String(g)))continue;
+ const k=JSON.stringify([g,p.row.state||'',p.row.source||'',p.row.scenarioId||'']);if(!m.has(k))m.set(k,new Map());const by=m.get(k);if(!by.has(o))by.set(o,[]);by.get(o).push(p);}
+ const out=[],step=group==='N-Z'?2:1;
+ for(const by of m.values()){const xs=[...by.keys()].sort((a,b)=>a-b);for(let i=1;i<xs.length;i++){const a=by.get(xs[i-1]),b=by.get(xs[i]),gap=xs[i]-xs[i-1];if(a.length===1&&b.length===1&&gap>=step&&(gap===step||opt.connectGaps))out.push({a:a[0],b:b[0],gap:gap!==step});}}
+ return out;
+}
+function projectionLogAudit(rows,keys,scales){
+ return keys.map((k,i)=>{const a={axis:i,key:k,scale:scales[i],zero:0,negative:0,missing:0};for(const r of rows){const d=field(r,k);if(!finite(d?.v))a.missing++;else if(scales[i]==='log'){if(d.v===0)a.zero++;else if(d.v<0)a.negative++;}}return a;});
+}
+function projectionRescale(prep,scales){
+ const points=[],excluded={...prep.excluded,projectionLog:0};for(const p of prep.points){const v=p.raw.map((x,i)=>transform(x,scales[i]));if(v.some(x=>!finite(x))){excluded.projectionLog++;continue;}points.push({...p,v});}
+ return {...prep,points,excluded,domains:[0,1,2].map(i=>extent(points.map(p=>p.v[i])))};
 }
 function mesh(points){
  const m=new Map(),duplicate=new Set();for(const p of points){const {Z,N}=p.row;if(!Number.isInteger(Z)||!Number.isInteger(N)||p.row.state&&p.row.state!=='g')continue;const k=Z+','+N;if(m.has(k))duplicate.add(k);m.set(k,p);}
@@ -932,5 +954,5 @@ function scienceProvenance(scene,lines){
  return {...scene,height:scene.height+h,shapes:[...scene.shapes,...translated]};
 }
 
-return Object.freeze({scienceState,scienceAssignment,scienceLife,scienceFlag,scienceSigma,scienceSelection,scienceAudit,scienceColumns,scienceBaseKeys,scienceData,scienceLinearCombination,scienceProvenance,referenceUnitFactor,referenceAxisMapping,referenceRows,pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,chainDisplay,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
+return Object.freeze({projectionGroup,projectionSegments,projectionLogAudit,projectionRescale,scienceState,scienceAssignment,scienceLife,scienceFlag,scienceSigma,scienceSelection,scienceAudit,scienceColumns,scienceBaseKeys,scienceData,scienceLinearCombination,scienceProvenance,referenceUnitFactor,referenceAxisMapping,referenceRows,pairingRequirements,physicalColumn,weightSummary,scientificCohort,tableDelimiter,axisRangeGroups,rangeLimits,migrateAxisRangeSettings,migrateStudioChainSettings,figureFormatFields,validateFigureFormat,figureFormatText,readFigureFormat,figureRecipe,chainDelimited,chainAxes,chainState,prepareChain,prepareXY,chainExportRows,columnParts,columnCaption,nuclearPairs,nuclearPlane,validNuclearIdentity,plotIntegerColumn,defaultPlotAxes,histogramMetrics,histogramHeight,reorderPrepared,wallPosition,wallDomains,integerColumn,axisTicks,binAxis,numericGate,filterRecords,classIndex,colourMapping,mappedColor,classColour,applyClassGate,enabledPlanes,projectToPlane,publicStudioSource,sanitizePopupSettings,popupSettingsURL,finite,number,datum,field,readTable,importTable,measurement,transform,inverse,extent,normalize,prepare,project,segments,mesh,bins2D,bins1D,compareRows,difference,summarize,palettes,color,cssColourHex,nearest,chainDisplay,uncertainty,compactUncertainty,delimited,joinReference,exportRows,exportPoints,crc32,zipStore,xlsx,validatedSettings});
 });
