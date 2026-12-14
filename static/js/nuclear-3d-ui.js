@@ -1796,6 +1796,7 @@ function studioKey(k){
  else if(k==='-'||k==='−')camera.zoom=Math.max(.25,camera.zoom/1.12);
  else if(k==='ArrowLeft'||k==='ArrowRight'){if(v('plane')==='3d')camera.az=((camera.az+(k==='ArrowLeft'?-5:5)+540)%360)-180;else camera.panX+=k==='ArrowLeft'?-12:12;}
  else if(k==='ArrowUp'||k==='ArrowDown'){if(v('plane')==='3d')camera.el=Math.max(-85,Math.min(85,camera.el+(k==='ArrowUp'?5:-5)));else camera.panY+=k==='ArrowUp'?-12:12;}
+ else if(low==='g')set('grid',!on('grid'));
  else if(low==='b')set('legend',!on('legend'));
  else if(low==='e')set('errorMode',v('errorMode')==='none'?'selected':'none');
  else if(low==='m')set('mark-'+v('plane'),!on('mark-'+v('plane')));
