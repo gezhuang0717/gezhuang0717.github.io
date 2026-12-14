@@ -373,7 +373,7 @@
   /* discrete classes with a fixed legend (ground-state spin, mass precision, model deviation), parity filters and view options */
   const CL = window.ZGChartClasses, WHITE = "#ffffff";
   let emptyColour = "#e5e7eb", zpar = "all", npar = "all", isoMark = false;
-  let classOn = false, classN = 9, classMethod = "manual", classText = "0.1, 1, 2, 5, 10, 50, 100, 200", classScheme = "default", classState = null, isolateMode = "";  /* initial precision scale in physical keV */
+  let classOn = true, classN = 9, classMethod = "manual", classText = "0.1, 1, 2, 5, 10, 50, 100, 200", classScheme = "default", classState = null, isolateMode = "";  /* initial precision scale in physical keV */
   const isolate = new Set();
   let syncClassControls = () => {}, syncRangeControls = () => {};
   const syncColourControls = () => { syncClassControls(); syncRangeControls(); };
@@ -755,11 +755,25 @@
       c.fillText(String(z),28*sc,y);}
     c.restore();
   }
-  let conLegendMode='row', conLegendPosition={x:.55,y:.08}, conLegendRect=null, conLegendDrag=null, conIsomerStyle='triangle', conIsomerFields='both';
+  const conLegendModes=['row','column','inside-row','inside-column','hidden'];
+  const conStyles=['triangle','count','boxes','both'],conFields=['both','energy','life'];
+  const conDefaultPosition={x:.55,y:.08},conClamp=v=>Math.max(0,Math.min(1,v));
+  const conStorageKey='zg-con-presentation-v2';
+  let conSaved={};try{const p=JSON.parse(localStorage.getItem(conStorageKey)||'{}');if(p&&typeof p==='object')conSaved=p;}catch(_){}
+  let conLegendMode=conLegendModes.includes(conSaved.legend)?conSaved.legend:'row',
+    conLastLegend=conLegendModes.slice(0,-1).includes(conSaved.lastLegend)?conSaved.lastLegend:'row',
+    conLegendPosition={x:Number.isFinite(conSaved.x)?conClamp(conSaved.x):conDefaultPosition.x,y:Number.isFinite(conSaved.y)?conClamp(conSaved.y):conDefaultPosition.y},
+    conLegendRect=null,conLegendDrag=null,conIsomerStyle=conStyles.includes(conSaved.style)?conSaved.style:'triangle',
+    conIsomerFields=conFields.includes(conSaved.fields)?conSaved.fields:'both';
+  if(typeof conSaved.isomers==='boolean')isoMark=conSaved.isomers;
+  function conSave(){try{localStorage.setItem(conStorageKey,JSON.stringify({legend:conLegendMode,lastLegend:conLastLegend,x:conLegendPosition.x,y:conLegendPosition.y,style:conIsomerStyle,fields:conIsomerFields,isomers:isoMark}));}catch(_){}}
+  function conUnit(m){return mode==='mine'&&USER.typed?(USER.scale==='log'?'log₁₀('+USER.typed.unit+')':USER.typed.unit):m.rng?'log₁₀('+rngUnit(m)+')':m.u||'';}
+  function conStateNote(){return 'Eₓ (keV) · T½ · g: '+(T.state_kinds?.ground||'ground state')+' · # · ?';}
   function conHalfLife(state,fallback=''){
     const q=state?.half_life;
     if(!q)return String(fallback||'?');
-    if(q.status==='stable'||/^(stable|stbl)$/i.test(String(q.raw||'').trim()))return T.stable;
+    if(q.status==='stable'||[q.raw,q.qualifier,q.unit].some(v=>/^(stable|stbl)$/i.test(String(v||'').trim())))return T.stable;
+    if(q.qualifier&&!String(q.raw||'').includes(q.qualifier))return String(fallback||q.qualifier+(Number.isFinite(q.value)?String(q.value):'')+(q.unit?' '+q.unit:''));
     const value=sourceQuantityText(q,unknown);
     if(value==='—'||value==='?')return String(fallback||'?');
     return value+(q.unit?' '+q.unit:'');
@@ -804,12 +818,12 @@
     c.restore();
   }
   function paintConLegend(c,w,h,sc){
-    if(!conLegendMode.startsWith('inside')||!window.ZGChartExport){if(c===g)conLegendRect=null;return;}
+    if(!conLegendMode.startsWith('inside')||!window.ZGChartExport||(c!==g&&root.querySelector('[name=nc-export-colorbar]')?.checked===false)){if(c===g)conLegendRect=null;return;}
     const k=exportColorKey(),column=conLegendMode==='inside-column',pad=8*sc;
     c.save();c.font=11*sc+'px system-ui';c.textBaseline='middle';c.textAlign='left';
     const items=(k.items||[]).map(([color,label])=>({color,label:String(label)}));
-    const m=MODES[mode],header=m.label+(m.u?' ('+m.u+')':'');
-    const notes=isoMark?['Isomers · Eₓ (keV) · T½ (source unit) · # extrapolated']:[];
+    const m=MODES[mode],unit=conUnit(m),header=m.label+(unit?' ('+unit+')':'');
+    const notes=isoMark?[conStateNote()]:[];
     const inner=Math.max(1,Math.min(w-2*pad,column?Math.max(145*sc,...items.map(i=>c.measureText(i.label).width+24*sc),c.measureText(header).width,c.measureText(notes[0]||'').width):Math.max(220*sc,Math.min(w*.75,620*sc))));
     const lines=[];let line=[],used=0;
     for(const i of items){const iw=Math.min(inner,c.measureText(i.label).width+24*sc);if(line.length&&(column||used+iw>inner)){lines.push(line);line=[];used=0;}line.push({...i,width:iw});used+=iw;}if(line.length)lines.push(line);
@@ -817,7 +831,7 @@
     const x=Math.max(0,Math.min(w-boxW,conLegendPosition.x*w)),y=Math.max(0,Math.min(h-boxH,conLegendPosition.y*h));
     c.beginPath();c.rect(x,y,boxW,boxH);c.clip();c.fillStyle='rgba(255,255,255,.96)';c.fillRect(x,y,boxW,boxH);c.strokeStyle='#64748b';c.strokeRect(x+.5*sc,y+.5*sc,boxW-sc,boxH-sc);
     let yy=y+pad+row/2;c.fillStyle='#111827';c.fillText(header,x+pad,yy,inner);yy+=row;
-    if(bar){const bd=bounds(m),grad=c.createLinearGradient(x+pad,0,x+pad+inner,0);for(let j=0;j<=32;j++)grad.addColorStop(j/32,colourOfValue(m,bd.lo+(bd.hi-bd.lo)*j/32));c.fillStyle=grad;c.fillRect(x+pad,yy-row/2,inner,row*.6);yy+=row;c.fillStyle='#111827';c.fillText(rangeLabel(bd.lo)+' – '+rangeLabel(bd.hi,true)+' '+(m.u||''),x+pad,yy,inner);yy+=row;}
+    if(bar){const grad=c.createLinearGradient(x+pad,0,x+pad+inner,0);for(const [f,col] of bar.stops)grad.addColorStop(f,col);c.fillStyle=grad;c.fillRect(x+pad,yy-row/2,inner,row*.6);yy+=row;c.fillStyle='#111827';c.fillText(bar.low+' – '+bar.high,x+pad,yy,inner);yy+=row;}
     for(const line of lines){let xx=x+pad;for(const i of line){c.fillStyle=i.color;c.fillRect(xx,yy-5*sc,10*sc,10*sc);c.fillStyle='#111827';c.fillText(i.label,xx+14*sc,yy,Math.max(1,i.width-15*sc));xx+=i.width;}yy+=row;}
     for(const note of notes){c.fillStyle='#4c1d95';c.fillText(note,x+pad,yy,inner);yy+=row;}
     c.restore();if(c===g)conLegendRect={x,y,w:boxW,h:boxH};
@@ -863,7 +877,7 @@
         const layout=conBoxLayout(r,s/sc);
         if(layout){
           paintCellLabel(c,identity,x+s/2,y+layout.header*sc*.27,Math.min(14,layout.header*.40),sc,true,s/sc*.84);
-          if(halfLife)paintCellLabel(c,"g: "+halfLife,x+s/2,y+layout.header*sc*.73,Math.min(10,layout.header*.31),sc,false,s/sc*.90);
+          if(halfLife)paintCellLabel(c,"g: "+conHalfLife(catalog?.states.get(r[0]+'-'+r[1]+'-0'),halfLife),x+s/2,y+layout.header*sc*.73,Math.min(10,layout.header*.31),sc,false,s/sc*.90);
         }
         for(const label of layout?[]:cellLabelPlan(s/sc,style,identity,halfLife,property)){
           paintCellLabel(c,label.text,x+s/2,y+s*label.y,label.size,sc,label.bold,s/sc*.88);
@@ -878,7 +892,7 @@
     drawOverlays(c, v, Hd, sc);
     c.restore();
     if(c===g){cv.dataset.visibleCells=String(counts.cells);cv.dataset.visibleImportedOnly=String(counts.importOnly);cv.dataset.visibleEmptyLattice=String(counts.lattice);cv.dataset.visibleImported=String(counts.imported);cv.dataset.visibleBackground=String(counts.background);cv.dataset.visibleMissing=String(counts.missing);cv.dataset.backgroundBoxes=String(background);cv.dataset.missingBoxes=String(showMissing);cv.dataset.dripMaster=String(dripOn());cv.dataset.selectedDrips=[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).join(',');cv.dataset.renderedDrips=dripOn()&&(src==='ame'||MOD[src])?[...ovl?.querySelectorAll('input[data-drip]:checked')||[]].map(b=>b.dataset.drip).filter(q=>dripLine(q).length>0).join(','):'';
-      cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(80,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
+      cv.dataset.chartLayerMode=foreground?"evaluated-foreground":src==="ame"?"evaluated-only":"pure-model";cv.dataset.renderedMassSource=src;cv.dataset.theoryOpacity=String(opacity);const slider=root.querySelector('[name=nc-cell-zoom]');if(slider)slider.value=String(Math.max(.15,Math.min(160,view.s)));chartProvenance();cv.dataset.renderedGeometry=[...ovl?.querySelectorAll('input[data-opt]:checked')||[]].map(b=>b.dataset.opt).join(',');}
     [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover || !gateAllows(r[0],r[1]) || (mode==='mine'&&!USER.map.has(key(r[0],r[1]))&&(!background||!showMissing)) || (!showMissing&&chartCoverageClass(r)==='missing')) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
     drawChartAxes(c,v,Wd,Hd,sc);
@@ -1097,7 +1111,7 @@
 
   // CSS-pixel coordinates; chart y axis has a bottom origin.
   function chartZoomAt(v,scale,x,y,height){
-    const s=Math.max(.15,Math.min(80,scale)),k=s/v.s;
+    const s=Math.max(.15,Math.min(160,scale)),k=s/v.s;
     return {s,x:x-(x-v.x)*k,y:height-y-(height-y-v.y)*k};
   }
   function chartResizeView(v,oldW,oldH,newW,newH){
@@ -2270,7 +2284,7 @@
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   cv.addEventListener("pointerdown",e=>{
     if(!chartReady||e.button>0||chartPointers.size>=2||conLegendDrag)return;
-    const lp=chartPoint(e),lr=conLegendRect;if(lr&&lp.x>=lr.x&&lp.x<=lr.x+lr.w&&lp.y>=lr.y&&lp.y<=lr.y+lr.h){conLegendDrag={id:e.pointerId,dx:lp.x-lr.x,dy:lp.y-lr.y};cv.setPointerCapture(e.pointerId);return;}
+    const lp=chartPoint(e),lr=conLegendRect;if(!chartPointers.size&&lr&&lp.x>=lr.x&&lp.x<=lr.x+lr.w&&lp.y>=lr.y&&lp.y<=lr.y+lr.h){cancelAnimationFrame(anim);conLegendDrag={id:e.pointerId,dx:lp.x-lr.x,dy:lp.y-lr.y};cv.setPointerCapture(e.pointerId);return;}
     cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);
     const p=chartPoint(e);chartPointers.set(e.pointerId,p);
     if(chartPointers.size===1){drag={p,v:{...view}};moved=false;pinch=null;}
@@ -2290,7 +2304,7 @@
     moved=true;chartFitted=false;view={...drag.v,x:drag.v.x+dx,y:drag.v.y-dy};draw();
   });
   function endChartPointer(e,cancelled=false){
-    if(conLegendDrag?.id===e.pointerId){conLegendDrag=null;return;}
+    if(conLegendDrag?.id===e.pointerId){conLegendDrag=null;conSave();return;}
     if(!chartPointers.has(e.pointerId))return;
     const tap=!cancelled&&!moved&&chartPointers.size===1;
     chartPointers.delete(e.pointerId);pinch=null;
@@ -2308,7 +2322,8 @@
   root.querySelector('[name=nc-cell-labels]')?.addEventListener('change',()=>draw());
   root.querySelector('[name=nc-dim-excluded]')?.addEventListener('change',()=>draw());
   root.querySelector('[name=nc-axis-scale]')?.addEventListener('change',()=>draw());
-  root.querySelector('[name=nc-cell-zoom]')?.addEventListener('input',e=>{
+  const conZoomSlider=root.querySelector('[name=nc-cell-zoom]');if(conZoomSlider)conZoomSlider.max='160';
+  conZoomSlider?.addEventListener('input',e=>{
     if(!chartReady)return;const scale=Number(e.target.value);
     cancelAnimationFrame(anim);chartFitted=false;
     if(pin)zoomTo(pin,scale,undefined,true);
@@ -2327,7 +2342,7 @@
     if(mode!==next&&(mode==='precb'||next==='precb')){
       const read=()=>({on:classOn,n:classN,method:classMethod,text:classText,scheme:classScheme});
       if(mode==='precb')changeColourMode.precision=read();else changeColourMode.other=read();
-      const p=next==='precb'?(changeColourMode.precision||{on:false,n:9,method:'manual',text:'0.1, 1, 2, 5, 10, 50, 100, 200',scheme:'default'}):(changeColourMode.other||{on:false,n:9,method:'equal',text:'',scheme:'default'});
+      const p=next==='precb'?(changeColourMode.precision||{on:true,n:9,method:'manual',text:'0.1, 1, 2, 5, 10, 50, 100, 200',scheme:'default'}):(changeColourMode.other||{on:true,n:9,method:'equal',text:'',scheme:'default'});
       classOn=p.on;classN=p.n;classMethod=p.method;classText=p.text;classScheme=p.scheme;
       for(const [name,value] of [['nc-class-n',p.n],['nc-class-method',p.method],['nc-class-edges',p.text],['nc-class-scheme',p.scheme]]){
         const el=root.querySelector('[name="'+name+'"]');if(el)el.value=String(value);
@@ -2358,13 +2373,13 @@
     if (nS) nS.onchange = () => { npar = nS.value; refresh(); };
     const tools=document.createElement('div');tools.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;align-items:center';
     const makeSelect=(title,opts,initial,change)=>{const label=document.createElement('label'),select=document.createElement('select');label.textContent=title+' ';for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}select.value=initial;select.onchange=()=>change(select.value);label.append(select);tools.append(label);return select;};
-    const applyLegend=v=>{conLegendMode=v;legend.hidden=v==='hidden'||v.startsWith('inside');legend.style.display=legend.hidden?'none':v==='column'?'flex':'';legend.style.flexDirection=v==='column'?'column':'';legend.style.alignItems=v==='column'?'flex-start':'';draw();};
+    const applyLegend=(v,redraw=true)=>{if(v!=='hidden')conLastLegend=v;conLegendMode=v;legend.hidden=v==='hidden'||v.startsWith('inside');legend.style.display=legend.hidden?'none':v==='column'?'flex':'';legend.style.flexDirection=v==='column'?'column':'';legend.style.alignItems=v==='column'?'flex-start':'';conSave();if(redraw)draw();};
     const ls=makeSelect('Legend (L)',[['row','Row'],['column','Column'],['inside-row','Inside row · drag'],['inside-column','Inside column · drag'],['hidden','Hidden']],conLegendMode,applyLegend);
-    let lastLegend='row';const reset=document.createElement('button');reset.type='button';reset.textContent='Reset legend position';reset.onclick=()=>{conLegendPosition={x:.55,y:.08};draw();};tools.append(reset);
-    makeSelect('Isomer style (I)',[['triangle','Upper-right triangle'],['count','Count'],['boxes','Energy boxes'],['both','Triangle + boxes']],conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;draw();});
-    makeSelect('Isomer contents',[['both','Eₓ + T½'],['energy','Eₓ only'],['life','T½ only']],conIsomerFields,v=>{conIsomerFields=v;draw();});
+    ls.name='nc-legend-layout';const reset=document.createElement('button');reset.type='button';reset.textContent='Reset legend position';reset.dataset.nc='legend-reset';reset.onclick=()=>{conLegendPosition={...conDefaultPosition};conSave();draw();};tools.append(reset);
+    const isStyle=makeSelect('Isomer style (I)',[['triangle','Upper-right triangle'],['count','Count'],['boxes','Energy boxes'],['both','Triangle + boxes']],conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;conSave();draw();});isStyle.name='nc-isomer-style';
+    const isFields=makeSelect('Isomer contents',[['both','Eₓ + T½'],['energy','Eₓ only'],['life','T½ only']],conIsomerFields,v=>{conIsomerFields=v;conSave();draw();});isFields.name='nc-isomer-fields';
     const note=document.createElement('small');note.textContent='Eₓ in keV; T½ in original units; g = ground state; # extrapolated; ? unknown. Zoom in for state boxes.';tools.append(note);legend.before(tools);
-    if (isoC) isoC.onchange = () => { isoMark = isoC.checked; draw(); };
+    applyLegend(conLegendMode,false);if(isoC){isoC.checked=isoMark;isoC.onchange=()=>{isoMark=isoC.checked;conSave();draw();};}
     if (emC) emC.oninput = () => { emptyColour = emC.value; memo.clear(); draw(); };
     cv.tabIndex = 0; cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
     cv.addEventListener("keydown", e => {
@@ -2373,8 +2388,8 @@
       if (k === "m") { const b = ovl && ovl.querySelector("[data-opt=magic]"); if (b) { b.checked = !b.checked; draw(); say("hk_magic", onoff(b.checked)); } }
       else if (k === "p") { zpar = CL.nextParity(zpar); if (zS) zS.value = zpar; refresh(); say("hk_zpar", T["par_" + zpar]); }
       else if (k === "n") { npar = CL.nextParity(npar); if (nS) nS.value = npar; refresh(); say("hk_npar", T["par_" + npar]); }
-      else if (k === "l") { if(!e.repeat){if(conLegendMode!=="hidden")lastLegend=conLegendMode;ls.value=conLegendMode==="hidden"?lastLegend:"hidden";applyLegend(ls.value);} }
-      else if (k === "i") { if(e.repeat)return;isoMark = !isoMark; if (isoC) isoC.checked = isoMark; draw(); say("hk_iso", onoff(isoMark)); }
+      else if (k === "l") { if(!e.repeat){ls.value=conLegendMode==="hidden"?conLastLegend:"hidden";applyLegend(ls.value);} }
+      else if (k === "i") { if(e.repeat)return;isoMark = !isoMark; if (isoC) isoC.checked = isoMark; conSave();draw(); say("hk_iso", onoff(isoMark)); }
       else if (k === "d") { let i = sel.selectedIndex, n = sel.options.length; do { i = (i + 1) % n; } while (sel.options[i].value === "mine" && !USER.map.size && n > 1); sel.selectedIndex = i; sel.onchange(); say("hk_mode", sel.options[i].text); }
       else if (k === "g") { if(chartReady){pin = null; showCard(null); fit(); revealChart();} }
       else if (k === "s") search.focus();
@@ -2383,7 +2398,7 @@
     });
   }
 
-  /* ---- divided colour bar (default off: the continuous bar) ---- */
+  /* ---- divided colour bar (default on; continuous is optional) ---- */
   {
     const q = n => root.querySelector('[name="' + n + '"]'), cOn = q("nc-classes"), cN = q("nc-class-n"), cM = q("nc-class-method"), cE = q("nc-class-edges"), cS = q("nc-class-scheme"), note = root.querySelector(".nc-class-note");
     if (cOn && cN && cM && cE && cS) {
@@ -2441,7 +2456,7 @@
         if (k === "all") isolate.clear(); else { const key = ["none","extrap"].includes(k) ? k : Number(k); if (isolateMode !== mode) isolate.clear(); isolate.has(key) ? isolate.delete(key) : isolate.add(key); }
         isolateMode = mode; draw(); drawStats();
       });
-      cv.addEventListener("keydown", e => { if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.shiftKey && e.key.toLowerCase() === "c" && !cOn.disabled) { cOn.checked = !cOn.checked; apply(); const h = root.querySelector(".nc-hotkey-status"); if (h) h.textContent = fill(T.hk_class, { v: cOn.checked ? T.hk_on : T.hk_off }); e.preventDefault(); } });
+      cv.addEventListener("keydown", e => { if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !e.shiftKey && !e.repeat && e.key.toLowerCase() === "c" && !cOn.disabled) { cOn.checked = !cOn.checked; apply(); const h = root.querySelector(".nc-hotkey-status"); if (h) h.textContent = fill(T.hk_class, { v: cOn.checked ? T.hk_on : T.hk_off }); e.preventDefault(); } });
       sync();
     }
   }
