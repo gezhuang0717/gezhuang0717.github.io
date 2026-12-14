@@ -757,6 +757,14 @@
   }
   const conLegendModes=['row','column','inside-row','inside-column','hidden'];
   const conStyles=['triangle','count','boxes','both'],conFields=['both','energy','life'];
+  const conWords=({
+    en:['Legend','Row','Column','Inside row · drag','Inside column · drag','Hidden','Reset legend position','Isomer style','Upper-right triangle','Count','State boxes','Triangle + boxes','Isomer contents','Eₓ + T½','Eₓ only','T½ only','Eₓ (keV) · T½ (original units) · g: ground state · # extrapolated · ? unknown/questioned','Zoom in for state boxes.','Reset class selection'],
+    zh:['图例','横排','竖排','图内横排（拖动）','图内竖排（拖动）','隐藏','重置图例位置','同核异能态样式','右上角三角形','数量','核态小框','三角形＋小框','核态显示内容','Eₓ＋T½','仅 Eₓ','仅 T½','Eₓ (keV) · T½ (原始单位) · g: 基态 · # 外推 · ? 未知/存疑','放大后显示核态小框。','清除颜色分类筛选'],
+    fi:['Selite','Rivi','Sarake','Kuvassa rivi · vedä','Kuvassa sarake · vedä','Piilota','Palauta selitteen sijainti','Isomeerien tyyli','Oikean yläkulman kolmio','Lukumäärä','Tilalaatikot','Kolmio + laatikot','Isomeerien tiedot','Eₓ + T½','Vain Eₓ','Vain T½','Eₓ (keV) · T½ (alkuperäinen yksikkö) · g: perustila · # ekstrapoloitu · ? tuntematon/epävarma','Suurenna tilalaatikoita varten.','Poista luokkasuodatus'],
+    de:['Legende','Zeile','Spalte','Im Bild: Zeile · ziehen','Im Bild: Spalte · ziehen','Ausblenden','Legendenposition zurücksetzen','Isomerstil','Dreieck oben rechts','Anzahl','Zustandsfelder','Dreieck + Felder','Isomerdaten','Eₓ + T½','Nur Eₓ','Nur T½','Eₓ (keV) · T½ (Originaleinheit) · g: Grundzustand · # extrapoliert · ? unbekannt/fraglich','Für Zustandsfelder vergrößern.','Klassenfilter zurücksetzen'],
+    ja:['凡例','横並び','縦並び','図内横並び・ドラッグ','図内縦並び・ドラッグ','非表示','凡例位置をリセット','異性体の表示','右上三角形','個数','核状態ボックス','三角形＋ボックス','異性体の項目','Eₓ + T½','Eₓ のみ','T½ のみ','Eₓ (keV) · T½ (原単位) · g: 基底状態 · # 外挿 · ? 不明/疑問','拡大して核状態を表示。','クラス絞り込みを解除'],
+    fr:['Légende','Ligne','Colonne','Dans la figure : ligne · glisser','Dans la figure : colonne · glisser','Masquer','Réinitialiser la position','Style des isomères','Triangle en haut à droite','Nombre','Cases des états','Triangle + cases','Données des isomères','Eₓ + T½','Eₓ seul','T½ seul','Eₓ (keV) · T½ (unité originale) · g: état fondamental · # extrapolé · ? inconnu/incertain','Agrandir pour afficher les cases.','Réinitialiser le filtre de classes']
+  })[(document.documentElement.lang||'en').split('-')[0]]||['Legend','Row','Column','Inside row · drag','Inside column · drag','Hidden','Reset legend position','Isomer style','Upper-right triangle','Count','State boxes','Triangle + boxes','Isomer contents','Eₓ + T½','Eₓ only','T½ only','Eₓ (keV) · T½ (original units) · g: ground state · # extrapolated · ? unknown/questioned','Zoom in for state boxes.','Reset class selection'];
   const conDefaultPosition={x:.55,y:.08},conClamp=v=>Math.max(0,Math.min(1,v));
   const conStorageKey='zg-con-presentation-v2';
   let conSaved={};try{const p=JSON.parse(localStorage.getItem(conStorageKey)||'{}');if(p&&typeof p==='object')conSaved=p;}catch(_){}
@@ -768,7 +776,9 @@
   if(typeof conSaved.isomers==='boolean')isoMark=conSaved.isomers;
   function conSave(){try{localStorage.setItem(conStorageKey,JSON.stringify({legend:conLegendMode,lastLegend:conLastLegend,x:conLegendPosition.x,y:conLegendPosition.y,style:conIsomerStyle,fields:conIsomerFields,isomers:isoMark}));}catch(_){}}
   function conUnit(m){return mode==='mine'&&USER.typed?(USER.scale==='log'?'log₁₀('+USER.typed.unit+')':USER.typed.unit):m.rng?'log₁₀('+rngUnit(m)+')':m.u||'';}
-  function conStateNote(){return 'Eₓ (keV) · T½ · g: '+(T.state_kinds?.ground||'ground state')+' · # · ?';}
+  function conStateNote(){return conWords[16];}
+  function conLegendHeader(){const m=MODES[mode],u=conUnit(m);return m.label+(u?' ('+u+')':'');}
+  function syncConLegend(){let title=legend.querySelector('.nc-con-title');if(!title){title=document.createElement('span');title.className='nc-con-title';title.style.fontWeight='600';legend.prepend(title);}const label=conLegendHeader();if(title.textContent!==label)title.textContent=label;let note=legend.querySelector('.nc-con-state-note');if(!note){note=document.createElement('small');note.className='nc-con-state-note';legend.append(note);}note.hidden=!isoMark;if(note.textContent!==conStateNote())note.textContent=conStateNote();}
   function conHalfLife(state,fallback=''){
     const q=state?.half_life;
     if(!q)return String(fallback||'?');
@@ -821,23 +831,24 @@
     if(!conLegendMode.startsWith('inside')||!window.ZGChartExport||(c!==g&&root.querySelector('[name=nc-export-colorbar]')?.checked===false)){if(c===g)conLegendRect=null;return;}
     const k=exportColorKey(),column=conLegendMode==='inside-column',pad=8*sc;
     c.save();c.font=11*sc+'px system-ui';c.textBaseline='middle';c.textAlign='left';
-    const items=(k.items||[]).map(([color,label])=>({color,label:String(label)}));
-    const m=MODES[mode],unit=conUnit(m),header=m.label+(unit?' ('+unit+')':'');
+    const items=(k.items||[]).map(([color,label,meta])=>({color,label:String(label),key:meta?.classKey}));
+    const header=conLegendHeader();
     const notes=isoMark?[conStateNote()]:[];
     const inner=Math.max(1,Math.min(w-2*pad,column?Math.max(145*sc,...items.map(i=>c.measureText(i.label).width+24*sc),c.measureText(header).width,c.measureText(notes[0]||'').width):Math.max(220*sc,Math.min(w*.75,620*sc))));
     const lines=[];let line=[],used=0;
-    for(const i of items){const iw=Math.min(inner,c.measureText(i.label).width+24*sc);if(line.length&&(column||used+iw>inner)){lines.push(line);line=[];used=0;}line.push({...i,width:iw});used+=iw;}if(line.length)lines.push(line);
-    const bar=k.bar,row=17*sc,boxW=Math.min(w,inner+2*pad),boxH=Math.min(h,2*pad+row*(1+lines.length+notes.length+(bar?2:0)));
+    const useColumn=column&&(items.length+4)*17*sc<h*.94;
+    for(const i of items){const iw=Math.min(inner,c.measureText(i.label).width+24*sc);if(line.length&&(useColumn||used+iw>inner)){lines.push(line);line=[];used=0;}line.push({...i,width:iw});used+=iw;}if(line.length)lines.push(line);
+    const bar=k.bar,row=Math.max(9*sc,Math.min(17*sc,(h-2*pad)/Math.max(1,1+lines.length+notes.length+(bar?2:0)))),boxW=Math.min(w,inner+2*pad),boxH=Math.min(h,2*pad+row*(1+lines.length+notes.length+(bar?2:0)));c.font=Math.min(11*sc,row*.72)+'px system-ui';
     const x=Math.max(0,Math.min(w-boxW,conLegendPosition.x*w)),y=Math.max(0,Math.min(h-boxH,conLegendPosition.y*h));
     c.beginPath();c.rect(x,y,boxW,boxH);c.clip();c.fillStyle='rgba(255,255,255,.96)';c.fillRect(x,y,boxW,boxH);c.strokeStyle='#64748b';c.strokeRect(x+.5*sc,y+.5*sc,boxW-sc,boxH-sc);
     let yy=y+pad+row/2;c.fillStyle='#111827';c.fillText(header,x+pad,yy,inner);yy+=row;
     if(bar){const grad=c.createLinearGradient(x+pad,0,x+pad+inner,0);for(const [f,col] of bar.stops)grad.addColorStop(f,col);c.fillStyle=grad;c.fillRect(x+pad,yy-row/2,inner,row*.6);yy+=row;c.fillStyle='#111827';c.fillText(bar.low+' – '+bar.high,x+pad,yy,inner);yy+=row;}
-    for(const line of lines){let xx=x+pad;for(const i of line){c.fillStyle=i.color;c.fillRect(xx,yy-5*sc,10*sc,10*sc);c.fillStyle='#111827';c.fillText(i.label,xx+14*sc,yy,Math.max(1,i.width-15*sc));xx+=i.width;}yy+=row;}
+    const hits=[];for(const line of lines){let xx=x+pad;for(const i of line){c.fillStyle=i.color;c.fillRect(xx,yy-Math.min(5*sc,row*.3),Math.min(10*sc,row*.6),Math.min(10*sc,row*.6));c.fillStyle='#111827';c.fillText(i.label,xx+14*sc,yy,Math.max(1,i.width-15*sc));if(i.key!=null){hits.push({key:i.key,x:xx,y:yy-row/2,w:i.width,h:row});const selected=activeIso();if(selected?.has(['none','extrap'].includes(i.key)?i.key:Number(i.key))){c.strokeStyle='#111827';c.strokeRect(xx,yy-row/2,i.width,row);}}xx+=i.width;}yy+=row;}
     for(const note of notes){c.fillStyle='#4c1d95';c.fillText(note,x+pad,yy,inner);yy+=row;}
-    c.restore();if(c===g)conLegendRect={x,y,w:boxW,h:boxH};
+    c.restore();if(c===g)conLegendRect={x,y,w:boxW,h:boxH,hits};
   }
   function draw(c = g, Wd = cv._cw, Hd = cv._ch, sc = 1) {
-    if (c === g) g.setTransform(cv.width / cv._cw, 0, 0, cv.height / cv._ch, 0, 0);
+    if (c === g) {g.setTransform(cv.width / cv._cw, 0, 0, cv.height / cv._ch, 0, 0);syncConLegend();}
     const v = { s: view.s * sc, x: view.x * sc, y: view.y * sc }, s = v.s;
     const P = (Z, N) => [v.x + N * s, Hd - v.y - (Z + 1) * s];
     c.clearRect(0, 0, Wd, Hd);
@@ -849,7 +860,7 @@
     const foreground=theoryForeground(),opacity=theoryOpacity();
     const paintRows=(src==='ame'?rows:[...extraRows,...rows]).concat(ownOnlyRows());
     const background=backgroundOn(),showMissing=missingOn();
-    const counts={cells:0,imported:0,background:0,missing:0,importOnly:0,lattice:0};
+    const counts={cells:0,imported:0,background:0,missing:0,importOnly:0,lattice:0,isomerMarkers:0,isomerStates:0};let selectedIsomerLines=[];
     const latticeControl=root.querySelector('[name=nc-empty-lattice]'),latticeOn=latticeControl?.checked===true&&!latticeControl.disabled;
     if(latticeOn){const lattice=CP.emptyLattice(nzGate,new Set(paintRows.map(r=>key(r[0],r[1]))));if(lattice){c.save();c.strokeStyle=emptyColour;c.globalAlpha=.6;c.lineWidth=Math.min(.65*sc,s*.15);for(const [z,n] of lattice){const [x,y]=P(z,n);if(x<-s||y<-s||x>Wd||y>Hd)continue;c.strokeRect(x,y,Math.max(0,s-sc),Math.max(0,s-sc));counts.lattice++;}c.restore();}}
     for (const r of paintRows) {
@@ -883,7 +894,7 @@
           paintCellLabel(c,label.text,x+s/2,y+s*label.y,label.size,sc,label.bold,s/sc*.88);
         }
       }
-      if(ok)paintConIsomers(c,r,x,y,s,sc);
+      if(ok&&isoMark&&r[11].length&&s>=5*sc){paintConIsomers(c,r,x,y,s,sc);counts.isomerMarkers++;const box=conBoxLayout(r,s/sc);if(box){counts.isomerStates+=Math.min(3,r[11].length);if(r===pin)selectedIsomerLines=box.rows;}}
     }
     c.globalAlpha = 1;
     c.save();
@@ -897,6 +908,7 @@
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
     drawChartAxes(c,v,Wd,Hd,sc);
     paintConLegend(c,Wd,Hd,sc);
+    if(c===g){cv.dataset.conLegendMode=conLegendMode;cv.dataset.conLegendRect=JSON.stringify(conLegendRect);cv.dataset.conIsomerMarkers=String(counts.isomerMarkers);cv.dataset.conIsomerStates=String(counts.isomerStates);cv.dataset.conSelectedIsomerLines=JSON.stringify(selectedIsomerLines);}
   }
   /* ---------- label boxes: summary of the plotted values, AME edition hint and edition table ---------- */
   const statBox = root.querySelector(".nc-statbox"), edHint = root.querySelector(".nc-edhint"), edBox = root.querySelector(".nc-editions"), edTable = root.querySelector(".nc-ed-table");
@@ -2199,14 +2211,15 @@
     if(mode==='est')return {items:[['#0ea5e9',T.measured],['#f59e0b',T.extrap],['#868e96',T.lg_unknown]]};
     if(mode==='iso')return {items:['#e5e7eb','#a78bfa','#7c3aed','#4c1d95'].map((c,i)=>[c,i===3?'3+':String(i)])};
     if(mode==='eo')return {items:[['#0ea5e9',T.fl_ee],['#f59e0b',T.fl_eo],['#22c55e',T.fl_oe],['#ef4444',T.fl_oo]]};
-    if(m.bins)return {items:[...m.bins.list,...(m.bins.none?[m.bins.none]:[])]};
+    if(m.bins)return {items:[...m.bins.list,...(m.bins.none?[m.bins.none]:[])].map(([c,l],i)=>[c,l,{classKey:i===m.bins.list.length?'none':String(i)}])};
     const items=m.precision?precisionSpecialItems().map(it=>[it.c,it.l]):mode==='hl'?[['#111827',T.stable],['#e2e8f0',T.lg_nodata]]:[[emptyColour,T.lg_nodata]];
     if(classOn&&m.v&&classState&&classState.mode===mode){
       const st=classState,f=v=>String(Number((m.rng?Math.pow(10,v):v).toPrecision(4))),unit=rngUnit(m);
-      const classes=precisionLabels(st.edges,f,m.precision&&officialPrecision()).map((label,i)=>[m.precision?precisionClassColour(m,st.centres[i],i):colourOfValue(m,st.centres[i]),label+(unit?' '+unit:'')]);
-      return {items:classes.concat(items)};
+      const classes=precisionLabels(st.edges,f,m.precision&&officialPrecision()).map((label,i)=>[m.precision?precisionClassColour(m,st.centres[i],i):colourOfValue(m,st.centres[i]),label+(unit?' '+unit:''),{classKey:String(i)}]);
+      const special=m.precision?items.map((it,i)=>[...it,{classKey:i===0?'extrap':'none'}]):mode==='hl'?items:items.map(it=>[...it,{classKey:'none'}]);return {items:classes.concat(special)};
     }
-    const bd=bounds(m),unit=m.rng?'log₁₀('+rngUnit(m)+')':m.u||'';
+    const bd=bounds(m),unit=conUnit(m);
+    if(!Number.isFinite(bd.lo)||!Number.isFinite(bd.hi)||bd.hi<=bd.lo)return {items};
     return {bar:E.makeContinuous(bd.lo,bd.hi,v=>colourOfValue(m,v),rangeLabel(bd.lo),rangeLabel(bd.hi,true)+(unit?' '+unit:''),!!m.div),items};
   }
   function exportOverlayKey(){
@@ -2223,28 +2236,35 @@
     }
     return {items};
   }
+  function conExportKey(E,c,w,sc,key,enabled,paint=true,top=0){
+    if(!enabled)return 0;
+    if(conLegendMode!=='column')return E.drawKey(c,w,sc,key,true,paint,top);
+    let offset=0;if(key.bar)offset+=E.drawKey(c,w,sc,{bar:key.bar,items:[]},true,paint,top);
+    for(const item of key.items||[])offset+=E.drawKey(c,w,sc,{items:[item]},true,paint,top+offset);
+    return offset;
+  }
   root.querySelector("[data-nc=png]").onclick = () => X.png(requestedScale => {
     const o=document.createElement('canvas'),ctx=o.getContext('2d'),E=window.ZGChartExport;
     const include=conLegendMode!=='hidden'&&!conLegendMode.startsWith('inside')&&root.querySelector('[name=nc-export-colorbar]')?.checked!==false;
     const includeLines=root.querySelector('[name=nc-export-overlays]')?.checked!==false;
-    const caption=MODES[mode].label+' · '+chartProvenance();
+    const caption=conLegendHeader()+' · '+chartProvenance()+(isoMark?' · '+conStateNote():'');
     const key=E?exportColorKey():{},overlays=exportOverlayKey();
-    if(E&&isoMark&&!conLegendMode.startsWith('inside'))key.items=[...(key.items||[]),['#7c3aed','Isomers: Eₓ (keV), T½ (source unit); g = ground state; # extrapolated']];
+    if(E&&isoMark&&!conLegendMode.startsWith('inside'))key.items=[...(key.items||[]),['#7c3aed',conStateNote()]];
     // Bound the allocation, including both optional legends, so the two variants
     // retain the same width even on mobile browsers with smaller canvas limits.
-    const allHeight=H()+(E?E.drawCaption(ctx,W(),1,caption,false)+E.drawKey(ctx,W(),1,key,true,false)+
+    const allHeight=H()+(E?E.drawCaption(ctx,W(),1,caption,false)+conExportKey(E,ctx,W(),1,key,true,false)+
       (overlays.items.length?E.drawKey(ctx,W(),1,overlays,true,false):0):30);
     const sc=Math.min(requestedScale,8192/Math.max(W(),allHeight),Math.sqrt(15000000/(W()*allHeight)));
     const h=Math.round(H()*sc);
     o.width=Math.round(W()*sc);o.height=h;
     const footer=E?E.drawCaption(ctx,o.width,sc,caption,false):30*sc;
-    const keyHeight=E?E.drawKey(ctx,o.width,sc,key,include,false):0;
+    const keyHeight=E?conExportKey(E,ctx,o.width,sc,key,include,false):0;
     const lineHeight=E&&includeLines&&overlays.items.length?E.drawKey(ctx,o.width,sc,overlays,true,false):0;
     o.height=h+Math.ceil(footer+keyHeight+lineHeight);
     draw(ctx,o.width,h,sc);ctx.fillStyle='#fff';ctx.fillRect(0,h,o.width,footer+keyHeight+lineHeight);
     if(E){
       E.drawCaption(ctx,o.width,sc,caption,true,h);
-      E.drawKey(ctx,o.width,sc,key,include,true,h+footer);
+      conExportKey(E,ctx,o.width,sc,key,include,true,h+footer);
       if(lineHeight)E.drawKey(ctx,o.width,sc,overlays,true,true,h+footer+keyHeight);
     }
     return o;
@@ -2284,7 +2304,7 @@
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   cv.addEventListener("pointerdown",e=>{
     if(!chartReady||e.button>0||chartPointers.size>=2||conLegendDrag)return;
-    const lp=chartPoint(e),lr=conLegendRect;if(!chartPointers.size&&lr&&lp.x>=lr.x&&lp.x<=lr.x+lr.w&&lp.y>=lr.y&&lp.y<=lr.y+lr.h){cancelAnimationFrame(anim);conLegendDrag={id:e.pointerId,dx:lp.x-lr.x,dy:lp.y-lr.y};cv.setPointerCapture(e.pointerId);return;}
+    const lp=chartPoint(e),lr=conLegendRect;if(!chartPointers.size&&lr&&lp.x>=lr.x&&lp.x<=lr.x+lr.w&&lp.y>=lr.y&&lp.y<=lr.y+lr.h){cancelAnimationFrame(anim);conLegendDrag={id:e.pointerId,dx:lp.x-lr.x,dy:lp.y-lr.y,start:lp,moved:false,hit:lr.hits?.find(a=>lp.x>=a.x&&lp.x<=a.x+a.w&&lp.y>=a.y&&lp.y<=a.y+a.h)};cv.setPointerCapture(e.pointerId);return;}
     cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);
     const p=chartPoint(e);chartPointers.set(e.pointerId,p);
     if(chartPointers.size===1){drag={p,v:{...view}};moved=false;pinch=null;}
@@ -2292,7 +2312,7 @@
   });
   cv.addEventListener("pointermove",e=>{
     const p=chartPoint(e);
-    if(conLegendDrag?.id===e.pointerId){conLegendPosition={x:Math.max(0,Math.min(1,(p.x-conLegendDrag.dx)/W())),y:Math.max(0,Math.min(1,(p.y-conLegendDrag.dy)/H()))};draw();return;}
+    if(conLegendDrag?.id===e.pointerId){if(!conLegendDrag.moved&&Math.hypot(p.x-conLegendDrag.start.x,p.y-conLegendDrag.start.y)<4)return;conLegendDrag.moved=true;conLegendPosition={x:Math.max(0,Math.min(1,(p.x-conLegendDrag.dx)/W())),y:Math.max(0,Math.min(1,(p.y-conLegendDrag.dy)/H()))};draw();return;}
     if(!chartPointers.has(e.pointerId)){if(e.pointerType==='mouse'&&!chartPointers.size){hover=at(e);draw();}return;}
     chartPointers.set(e.pointerId,p);
     if(chartPointers.size===2&&pinch){const [a,b]=[...chartPointers.values()],m=midpoint(a,b);
@@ -2304,7 +2324,7 @@
     moved=true;chartFitted=false;view={...drag.v,x:drag.v.x+dx,y:drag.v.y-dy};draw();
   });
   function endChartPointer(e,cancelled=false){
-    if(conLegendDrag?.id===e.pointerId){conLegendDrag=null;conSave();return;}
+    if(conLegendDrag?.id===e.pointerId){const d=conLegendDrag;conLegendDrag=null;if(!cancelled&&!d.moved&&d.hit){[...legend.querySelectorAll('[data-class]')].find(b=>b.dataset.class===d.hit.key)?.click();draw();}conSave();return;}
     if(!chartPointers.has(e.pointerId))return;
     const tap=!cancelled&&!moved&&chartPointers.size===1;
     chartPointers.delete(e.pointerId);pinch=null;
@@ -2374,11 +2394,11 @@
     const tools=document.createElement('div');tools.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;align-items:center';
     const makeSelect=(title,opts,initial,change)=>{const label=document.createElement('label'),select=document.createElement('select');label.textContent=title+' ';for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}select.value=initial;select.onchange=()=>change(select.value);label.append(select);tools.append(label);return select;};
     const applyLegend=(v,redraw=true)=>{if(v!=='hidden')conLastLegend=v;conLegendMode=v;legend.hidden=v==='hidden'||v.startsWith('inside');legend.style.display=legend.hidden?'none':v==='column'?'flex':'';legend.style.flexDirection=v==='column'?'column':'';legend.style.alignItems=v==='column'?'flex-start':'';conSave();if(redraw)draw();};
-    const ls=makeSelect('Legend (L)',[['row','Row'],['column','Column'],['inside-row','Inside row · drag'],['inside-column','Inside column · drag'],['hidden','Hidden']],conLegendMode,applyLegend);
-    ls.name='nc-legend-layout';const reset=document.createElement('button');reset.type='button';reset.textContent='Reset legend position';reset.dataset.nc='legend-reset';reset.onclick=()=>{conLegendPosition={...conDefaultPosition};conSave();draw();};tools.append(reset);
-    const isStyle=makeSelect('Isomer style (I)',[['triangle','Upper-right triangle'],['count','Count'],['boxes','Energy boxes'],['both','Triangle + boxes']],conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;conSave();draw();});isStyle.name='nc-isomer-style';
-    const isFields=makeSelect('Isomer contents',[['both','Eₓ + T½'],['energy','Eₓ only'],['life','T½ only']],conIsomerFields,v=>{conIsomerFields=v;conSave();draw();});isFields.name='nc-isomer-fields';
-    const note=document.createElement('small');note.textContent='Eₓ in keV; T½ in original units; g = ground state; # extrapolated; ? unknown. Zoom in for state boxes.';tools.append(note);legend.before(tools);
+    const ls=makeSelect(conWords[0]+' (L)',conLegendModes.map((v,i)=>[v,conWords[i+1]]),conLegendMode,applyLegend);
+    ls.name='nc-legend-layout';const reset=document.createElement('button');reset.type='button';reset.textContent=conWords[6];reset.dataset.nc='legend-reset';reset.onclick=()=>{conLegendPosition={...conDefaultPosition};conSave();draw();};tools.append(reset);
+    const isStyle=makeSelect(conWords[7]+' (I)',conStyles.map((v,i)=>[v,conWords[i+8]]),conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;conSave();draw();});isStyle.name='nc-isomer-style';
+    const isFields=makeSelect(conWords[12],conFields.map((v,i)=>[v,conWords[i+13]]),conIsomerFields,v=>{conIsomerFields=v;conSave();draw();});isFields.name='nc-isomer-fields';
+    const note=document.createElement('small');note.textContent=conStateNote()+' · '+conWords[17];tools.append(note);const clearClass=document.createElement('button');clearClass.type='button';clearClass.textContent=conWords[18];clearClass.dataset.nc='legend-clear-classes';clearClass.onclick=()=>{isolate.clear();isolateMode='';drawStats();draw();};tools.append(clearClass);legend.before(tools);
     applyLegend(conLegendMode,false);if(isoC){isoC.checked=isoMark;isoC.onchange=()=>{isoMark=isoC.checked;conSave();draw();};}
     if (emC) emC.oninput = () => { emptyColour = emC.value; memo.clear(); draw(); };
     cv.tabIndex = 0; cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
