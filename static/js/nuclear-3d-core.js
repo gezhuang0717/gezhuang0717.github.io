@@ -247,10 +247,13 @@ function compareRows(reference,external,options){
   if(ambiguous.has(k)||externalCount.get(k)!==1){counts.ambiguous++;continue;}const r=idx.get(k);if(!r){counts.unmatched++;continue;}
   const a=field(r,referenceKey),b=field(e,externalKey);if(!finite(a?.v)||!finite(b?.v)){counts.missing++;continue;}
   const x=converted(a,referenceFactor),y=converted(b,externalFactor);if(!x||!y){counts.missing++;continue;}
+  x.qualityClass=scienceFlag(a,r);y.qualityClass=scienceFlag(b,e);
   const delta=datum(y.v-x.v,null,x.estimated||y.estimated,x.sigmaEstimated||y.sigmaEstimated,'Cross-source covariance unavailable; no significance inferred');
+  delta.qualityClass=x.qualityClass==='nonextrapolated'&&y.qualityClass==='nonextrapolated'?'nonextrapolated':delta.estimated?'extrapolated':'other';
   const values={Z:datum(e.Z,0),N:datum(e.N,0),A:datum(e.A,0),reference:x,external:y,delta,
     referenceSigma:datum(x.s,null,x.sigmaEstimated),externalSigma:datum(y.s,null,y.sigmaEstimated),referenceMinusExternal:datum(-delta.v,null,delta.estimated,delta.sigmaEstimated,delta.basis),
     absDelta:datum(Math.abs(delta.v),null,delta.estimated,delta.sigmaEstimated,delta.basis)};
+  for(const name of ['referenceSigma','externalSigma','referenceMinusExternal','absDelta']){if(values[name])values[name].qualityClass=name==='referenceSigma'?x.qualityClass:name==='externalSigma'?y.qualityClass:delta.qualityClass;}
   rows.push({id:'comparison:'+i+':'+e.id,Z:e.Z,N:e.N,A:e.A,state:'g',label:e.label||r.label,source:externalLabel+' vs '+edition,reference:e.reference||externalLabel,publication_status:e.publication_status||'',assignment_status:e.assignment_status||'',catalogueState:r.catalogueState||null,referenceEdition:edition,stateKind:'ground',lifeStatus:r.lifeStatus||'unknown',systematicsRaw:e.systematicsRaw||'',values});
   counts.matched++;
  }
@@ -839,6 +842,7 @@ function scienceLife(r){return ['stable','finite','qualified'].includes(r.lifeSt
 function scienceFlag(d,r){
  if(!finite(d?.v))return 'missing';
  if(d.estimated)return 'extrapolated';
+ if(['nonextrapolated','other'].includes(d.qualityClass))return d.qualityClass;
  const s=[r.sourceKind,r.source,r.publication_status,d.basis].filter(Boolean).join(' ');
  if(/hypothetical|scenario|theoretical|model uncertainty|synthetic|ft-estimated|not directly measured|provisional/i.test(s))return 'other';
  // Historical snapshots may omit systematics flags; an absent flag does not establish a measured value.
