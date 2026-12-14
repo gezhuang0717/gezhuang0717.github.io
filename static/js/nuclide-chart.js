@@ -342,7 +342,7 @@
   const DISPLAY={show:true,notation:'plusminus'};
   const USER = { map: new Map(), column: "", rows: [], parsed: null, typed: null, studioApplied:null, byCoordinate:new Map(), selectedByCoordinate:new Map(), isomers:new Set(), resolved:new Set(), scale:"linear", get showUncertainty(){return DISPLAY.show;},set showUncertainty(v){DISPLAY.show=v!==false;},get uncertaintyNotation(){return DISPLAY.notation;},set uncertaintyNotation(v){DISPLAY.notation=v==='parentheses'?'parentheses':'plusminus';}, words:[] };  /* independent typed observable; mass adoption is explicit */
   let manualRange = null;  /* {lo, hi} set by the visitor; null = default */
-  const rangeByQuantity=new Map();  /* restore user-defined bounds on returning to a quantity */
+  const rangeByQuantity=new Map(),classBeforeRange=new Map();  /* restore per-quantity manual bounds and prior class toggle */
   /* Default scalar colour range: every finite available value, including extrema. The 2–98% window is an explicit opt-in button.
      Do not cache a fallback before an overlay/model table has loaded. Manual bounds always take precedence. */
   const autoCache = new Map();
@@ -907,7 +907,7 @@
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
     drawChartAxes(c,v,Wd,Hd,sc);
     paintConLegend(c,Wd,Hd,sc);
-    if(c===g){cv.dataset.conLegendMode=conLegendMode;cv.dataset.conLegendRect=JSON.stringify(conLegendRect);cv.dataset.conIsomerMarkers=String(counts.isomerMarkers);cv.dataset.conIsomerStates=String(counts.isomerStates);cv.dataset.conSelectedIsomerLines=JSON.stringify(selectedIsomerLines);}
+    if(c===g){cv.dataset.conView=JSON.stringify(view);cv.dataset.conLegendMode=conLegendMode;cv.dataset.conLegendRect=JSON.stringify(conLegendRect);cv.dataset.conIsomerMarkers=String(counts.isomerMarkers);cv.dataset.conIsomerStates=String(counts.isomerStates);cv.dataset.conSelectedIsomerLines=JSON.stringify(selectedIsomerLines);}
   }
   /* ---------- label boxes: summary of the plotted values, AME edition hint and edition table ---------- */
   const statBox = root.querySelector(".nc-statbox"), edHint = root.querySelector(".nc-edhint"), edBox = root.querySelector(".nc-editions"), edTable = root.querySelector(".nc-ed-table");
@@ -2357,6 +2357,7 @@
   function changeColourMode() {
     if(manualRange)rangeByQuantity.set(mode,{...manualRange});
     const next=sel.value;
+    if(mode!==next&&manualRange&&classBeforeRange.has(mode))classOn=classBeforeRange.get(mode);
     // Keep precision-specific manual edges in keV separate from other physical quantities.
     if(mode!==next&&(mode==='precb'||next==='precb')){
       const read=()=>({on:classOn,n:classN,method:classMethod,text:classText,scheme:classScheme});
@@ -2372,7 +2373,7 @@
     if(mode!=='mine'&&typeof pin!=='undefined'&&pin?.importOnly){pin=null;selectedState=null;showCard(null);}
     if(mode!=='mine'&&typeof hover!=='undefined'&&hover?.importOnly)hover=null;
     manualRange=rangeByQuantity.has(mode)?{...rangeByQuantity.get(mode)}:null;
-    if(manualRange){classOn=false;classState=null;const toggle=root.querySelector('[name="nc-classes"]');if(toggle)toggle.checked=false;}
+    if(manualRange){if(!classBeforeRange.has(mode))classBeforeRange.set(mode,classOn);classOn=false;classState=null;const toggle=root.querySelector('[name="nc-classes"]');if(toggle)toggle.checked=false;}
     isolate.clear();isolateMode="";
     const refresh = () => { memo.clear(); drawLegend(); draw(); syncColourControls(); };
     if (MODES[mode].need && !MOD[modelKey()]) loadModels().then(refresh).catch(modelFailure);
@@ -2452,7 +2453,7 @@
       };
       const apply=()=>{
         if(!checkManualEdges()){cOn.checked=classOn;return;} 
-        classOn=cOn.checked;if(classOn){manualRange=null;rangeByQuantity.delete(mode);}classN=Math.max(3,Math.min(20,Math.round(Number(cN.value))||9));
+        classOn=cOn.checked;if(classOn){manualRange=null;rangeByQuantity.delete(mode);classBeforeRange.delete(mode);}classN=Math.max(3,Math.min(20,Math.round(Number(cN.value))||9));
         classMethod=cM.value;classText=cE.value;classScheme=cS.value;
         if(classMethod==="nubase26"&&MODES[mode].precision){classN=7;cN.value="7";}
         if(classMethod==="manual"&&classOn){classN=CL.parseEdges(classText).length+1;cN.value=String(classN);}
@@ -2515,6 +2516,7 @@
     }
     syncRangeControls = syncRange;
     function disableClassesForRange(){
+      if(!classBeforeRange.has(mode))classBeforeRange.set(mode,classOn);
       classOn=false;classState=null;isolate.clear();isolateMode='';
       const c=root.querySelector('[name="nc-classes"]');if(c)c.checked=false;
     }
@@ -2526,7 +2528,7 @@
       clearValidity(); disableClassesForRange();manualRange={lo,hi};rangeByQuantity.set(mode,{lo,hi});
       syncRange();redraw();syncClassControls();
     }
-    chk.onchange=()=>{if(!chk.checked){manualRange=null;rangeByQuantity.delete(mode);syncRange();redraw();}
+    chk.onchange=()=>{if(!chk.checked){manualRange=null;rangeByQuantity.delete(mode);if(classBeforeRange.has(mode)){classOn=classBeforeRange.get(mode);classBeforeRange.delete(mode);}syncRange();redraw();syncClassControls();}
       else applyManual();};
     minI.oninput = maxI.oninput = applyManual;
     const dataRange = full => {   /* full: the true minimum and maximum; otherwise the 2–98 % window that ignores a few outliers */
