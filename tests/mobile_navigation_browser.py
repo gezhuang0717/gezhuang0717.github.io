@@ -77,7 +77,9 @@ def main():
             cases.append((390,lang,prefix+path,expected[path]))
         for folder,selector in (('trap_funs','#tf-tabs'),('CoN_PT','#conpt-tabs')):
             cases.append((390,lang,folder+'/'+('' if lang=='en' else lang+'.html'),selector))
-    for path in ('','daily/','posts/','publications/','talks/','facilities/','databases/','projects/','group/','cv/'):
+    # The current site.yaml and content tree have no Databases route.
+    # Keep every existing public menu destination in the browser gate.
+    for path in ('','daily/','posts/','publications/','talks/','facilities/','projects/','group/','cv/'):
         cases.append((390,'en',path,expected.get(path,'header')))
     for width in (320,430,844):
         for path,selector in (('de/lab/','nav.zg-learning-links'),('fr/games/','nav.zg-topic-nav'),('trap_funs/fi.html','#tf-tabs')):
