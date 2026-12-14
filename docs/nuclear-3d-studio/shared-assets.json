@@ -295,7 +295,6 @@
     "docs/nuclear-3d-studio/R1310_FEATURE_PARITY_ITERATION_EN_ZH.md": "a0d08450221dfbccb96d280baf8b4d37d03fd251",
     "tests/ame_display_precision.test.cjs": "a840b63b827b2b7d35039a24637b077a884675fb",
     "docs/nuclear-3d-studio/R1310_JYU_LOCAL_FEATURE_PARITY_EN_ZH.md": "10660d3406fd74cc69d575982355c93e949ffc89",
-    ".github/workflows/jyu-package.yml": "706a149e715dca158b8cae4c596df8f19482df74",
     "docs/nuclear-3d-studio/R1310_WORKSPACE_JYU_GATE_EN_ZH.md": "549f0ea3e64c063fd5a7243b5993bc85239cd737"
   }
 }
