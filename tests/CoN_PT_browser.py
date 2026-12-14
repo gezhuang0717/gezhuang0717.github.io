@@ -62,11 +62,99 @@ def intercept(r):
 
 def route_context(ctx):
     if not args.live:ctx.route("**/*",intercept)
+def con_presentation_acceptance(page, width, target, iteration):
+    """Check actual canvas input and download using existing evaluated state data."""
+    chart=page.locator("#nuclide-chart")
+    canvas=chart.locator("canvas.nc-canvas")
+    control=lambda key:chart.locator("[name=nc-"+key+"]")
+    classes=control("classes")
+    assert control("colour").input_value()=="precb" and classes.is_checked()
+    assert control("class-method").input_value()=="manual" and control("class-n").input_value()=="9"
+    assert control("class-edges").input_value()=="0.1, 1, 2, 5, 10, 50, 100, 200"
+    assert chart.locator(".nc-legend [data-class='8']").count()==1
+    canvas.focus();page.keyboard.press("c");assert not classes.is_checked()
+    page.keyboard.press("c");assert classes.is_checked()
+    control("legend-layout").select_option("column")
+    assert chart.locator(".nc-legend").evaluate("(e)=>getComputedStyle(e).flexDirection")=="column"
+    canvas.focus();page.keyboard.press("l");assert control("legend-layout").input_value()=="hidden"
+    page.keyboard.press("l");assert control("legend-layout").input_value()=="column"
+    control("legend-layout").select_option("row")
+    control("search").fill(target);control("search").press("Enter")
+    control("isomer-style").select_option("both")
+    control("isomer-fields").select_option("both")
+    control("cell-zoom").evaluate("(e)=>{e.value='160';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    page.wait_for_function("()=>Number(document.querySelector('canvas.nc-canvas').dataset.conIsomerStates)>0")
+    selected=json.loads(canvas.get_attribute("data-con-selected-isomer-lines"))
+    assert len(selected)>=1 and selected[0][1].startswith("T½"),selected
+    for fields,expected in [("energy",1),("life",1),("both",2)]:
+        control("isomer-fields").select_option(fields)
+        selected=json.loads(canvas.get_attribute("data-con-selected-isomer-lines"))
+        assert len(selected[0])==expected,(target,fields,selected)
+    canvas.focus();page.keyboard.press("i")
+    assert not control("isomark").is_checked()
+    assert canvas.get_attribute("data-con-isomer-markers")=="0"
+    page.keyboard.press("i")
+    assert control("isomark").is_checked()
+    for style in ["triangle","count","boxes","both"]:
+        control("isomer-style").select_option(style)
+        assert int(canvas.get_attribute("data-con-isomer-markers"))>0
+        assert (int(canvas.get_attribute("data-con-isomer-states"))>0)==(style in ["boxes","both"])
+    # Drag the canvas legend header; verify chart view stays fixed.
+    for layout in ["inside-row","inside-column"]:
+        control("legend-layout").select_option(layout)
+        chart.locator("[data-nc=legend-reset]").click()
+        canvas.scroll_into_view_if_needed()
+        box=canvas.bounding_box()
+        rect=json.loads(canvas.get_attribute("data-con-legend-rect"))
+        before=json.loads(canvas.get_attribute("data-con-view"))
+        logical=canvas.evaluate("(c)=>({w:c._cw,h:c._ch})")
+        px=lambda x:box["x"]+x*box["width"]/logical["w"]
+        py=lambda y:box["y"]+y*box["height"]/logical["h"]
+        x,y=px(rect["x"]+10),py(rect["y"]+10)
+        page.mouse.move(x,y);page.mouse.down()
+        page.mouse.move(px(5+10),py(rect["y"]+10+24),steps=8)
+        page.mouse.up()
+        after=json.loads(canvas.get_attribute("data-con-legend-rect"))
+        assert (after["x"],after["y"])!=(rect["x"],rect["y"]),(layout,rect,after)
+        assert json.loads(canvas.get_attribute("data-con-view"))==before
+        assert after["x"]>=0 and after["y"]>=0
+        if after["hits"]:
+            hit=after["hits"][0]
+            page.mouse.click(px(hit["x"]+4),py(hit["y"]+hit["h"]/2))
+            assert chart.locator(".nc-legend [data-class='"+hit["key"]+"']").get_attribute("aria-pressed")=="true"
+            chart.locator("[data-nc=legend-clear-classes]").click()
+        page.screenshot(path=str(out/("con-"+str(iteration)+"-"+layout+".png")))
+    def download(tag):
+        with page.expect_download(timeout=60000) as ev:
+            chart.locator("[data-nc=png]").click()
+        d=ev.value
+        assert d.failure() is None
+        raw=Path(d.path()).read_bytes()
+        assert raw[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
+        (out/("con-"+str(iteration)+"-"+tag+".png")).write_bytes(raw)
+        return raw
+    control("export-colorbar").check();with_legend=download("legend")
+    control("export-colorbar").uncheck();without_legend=download("no-legend")
+    assert with_legend!=without_legend
+    control("export-colorbar").check()
+    # Persist placement/style/fields across a reload of the real page.
+    expected=page.evaluate("JSON.parse(localStorage.getItem('zg-con-presentation-v2'))")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+    assert control("legend-layout").input_value()==expected["legend"]
+    assert control("isomer-style").input_value()==expected["style"]
+    assert control("isomer-fields").input_value()==expected["fields"]
+    control("legend-layout").select_option("row")
+    control("isomer-style").select_option("triangle")
+    control("isomark").uncheck()
+    chart.locator("[data-nc=fit]").click()
+    print("CON PRESENTATION PASS",iteration,width,target,flush=True)
+
 cases=[("116Sn","frdm2012",1200,900),("96Ag","ws4",390,844),("208Pb","frdm2012",1024,768)]
 results=[]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
-    for name,model,width,height in cases:
+    for iteration,(name,model,width,height) in enumerate(cases,1):
         ctx=browser.new_context(viewport={"width":width,"height":height},accept_downloads=True,service_workers="block")
         page=ctx.new_page()
         route_context(ctx)
@@ -81,6 +169,7 @@ with sync_playwright() as pw:
             assert page.locator(".conpt-author a").get_attribute("href")==base, ("Incorrect author homepage",base,page.locator(".conpt-author a").get_attribute("href"))
             chart=page.locator("#nuclide-chart")
             page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+            con_presentation_acceptance(page,width,["12Be","44Sc","90Nb"][iteration-1],iteration)
             plot=chart.locator("canvas.nc-plot:not(.nc-residual)")
             s=chart.locator("[name=nc-search]");s.fill(name);s.press("Enter")
             chart.locator("[name=nc-pchain]").select_option("Z")
