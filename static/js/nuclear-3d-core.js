@@ -324,8 +324,27 @@ function axisTicks(domain,scale='linear',integer=false,count=5){
  if(unique.length<=count+1)return unique;
  const stride=Math.ceil((unique.length-1)/(count-1));return unique.filter((x,i)=>i===0||i===unique.length-1||i%stride===0||(lo<0&&hi>0&&x.raw===0));
 }
+function gridFloor(t){
+ const near=Math.round(t);
+ return Math.abs(t-near)<=Math.min(.000001,8*Number.EPSILON*Math.max(1,Math.abs(t)))?near:Math.floor(t);
+}
+function gridIndex(spec,x,fraction){
+ return spec.mode==='fixed-displayed'?gridFloor(x/spec.step)-spec.first:Math.min(spec.count-1,Math.floor(fraction*spec.count));
+}
 function binAxis(points,domain,n,axis,opt={}){
  const max=opt.max||80,requested=Math.max(2,Math.min(max,Math.round(n)||24));if(!domain)return null;
+ // Fixed continuous widths use a zero-anchored grid in displayed coordinates.
+ // Include the maximum even when it lies exactly on a lower edge.
+ const width=opt.widths?.[axis];
+ if(width!=null&&!opt.integer){
+  if(!finite(width)||width<=0)throw Error('Bin width must be positive');
+  let first=Infinity,last=-Infinity;
+  for(const p of points){const index=gridFloor(p.v[axis]/width);first=Math.min(first,index);last=Math.max(last,index);}
+  if(!points.length)return null;
+  const count=last-first+1,lo=first*width,hi=(last+1)*width;
+  if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||!finite(lo)||!finite(hi)||!(hi>lo)||count>512)throw Error('Choose a larger bin width or narrow the data range (maximum 512 bins per axis)');
+  return {domain:[lo,hi],count,step:width,first,mode:'fixed-displayed'};
+ }
  const mode=opt.mode||'uniform',isInteger=!!opt.integer&&opt.scale==='linear'&&mode!=='uniform';
  if(isInteger){
    const values=points.map(p=>p.raw[axis]);if(values.some(v=>!Number.isInteger(v)))throw Error('Integer bins require integer coordinate values');if(!values.length)return null;
@@ -340,10 +359,10 @@ function binAxis(points,domain,n,axis,opt={}){
 
 function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey='',options={}){
  if(options.colourStatistic&&!['single','mean'].includes(options.colourStatistic))throw Error('Unknown colour statistic');
- const ax=binAxis(points,domains[axes[0]],nx,axes[0],{mode:options.mode,integer:options.integer?.[axes[0]],scale:options.scales?.[axes[0]]||'linear'}),ay=binAxis(points,domains[axes[1]],ny,axes[1],{mode:options.mode,integer:options.integer?.[axes[1]],scale:options.scales?.[axes[1]]||'linear'}),z=[0,1,2].find(i=>!axes.includes(i)),m=new Map();if(!ax||!ay||z===undefined)return [];
+ const ax=binAxis(points,domains[axes[0]],nx,axes[0],{widths:options.widths,mode:options.mode,integer:options.integer?.[axes[0]],scale:options.scales?.[axes[0]]||'linear'}),ay=binAxis(points,domains[axes[1]],ny,axes[1],{widths:options.widths,mode:options.mode,integer:options.integer?.[axes[1]],scale:options.scales?.[axes[1]]||'linear'}),z=[0,1,2].find(i=>!axes.includes(i)),m=new Map();if(!ax||!ay||z===undefined)return [];
  const a=ax.domain,b=ay.domain;nx=ax.count;ny=ay.count;
- for(const [pointIndex,p] of points.entries()){const fx=normalize(p.v[axes[0]],a),fy=normalize(p.v[axes[1]],b);if(!finite(fx)||!finite(fy)||fx<0||fx>1||fy<0||fy>1)continue;
- const i=Math.min(nx-1,Math.floor(fx*nx)),j=Math.min(ny-1,Math.floor(fy*ny)),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x_bin_mode:ax.mode,y_bin_mode:ay.mode,x_bin_width:ax.step,y_bin_width:ay.step,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];(bin.values||=[]).push(p.raw[z]);if(bin.count===1){bin.single_value=p.raw[z];bin.single_sigma=p.ds[z]?.s??null;bin.single_label=p.row.label||'';bin.single_id=p.row.id||'';bin.single_point_index=pointIndex;}else{bin.single_value=null;bin.single_sigma=null;bin.single_label=null;bin.single_id=null;bin.single_point_index=null;}
+ for(const [pointIndex,p] of points.entries()){const fx=ax.mode==='fixed-displayed'?0:normalize(p.v[axes[0]],a),fy=ay.mode==='fixed-displayed'?0:normalize(p.v[axes[1]],b);if(!finite(fx)||!finite(fy)||fx<0||fx>1||fy<0||fy>1)continue;
+ const i=gridIndex(ax,p.v[axes[0]],fx),j=gridIndex(ay,p.v[axes[1]],fy),key=i+','+j;let bin=m.get(key);if(!bin){bin={i,j,count:0,sum:0,x_bin_mode:ax.mode,y_bin_mode:ay.mode,x_bin_width:ax.step,y_bin_width:ay.step,x0:a[0]+i*(a[1]-a[0])/nx,x1:a[0]+(i+1)*(a[1]-a[0])/nx,y0:b[0]+j*(b[1]-b[0])/ny,y1:b[0]+(j+1)*(b[1]-b[0])/ny};m.set(key,bin);}bin.count++;bin.sum+=p.raw[z];(bin.values||=[]).push(p.raw[z]);if(bin.count===1){bin.single_value=p.raw[z];bin.single_sigma=p.ds[z]?.s??null;bin.single_label=p.row.label||'';bin.single_id=p.row.id||'';bin.single_point_index=pointIndex;}else{bin.single_value=null;bin.single_sigma=null;bin.single_label=null;bin.single_id=null;bin.single_point_index=null;}
  if(options.colourStatistic){(bin.colourValues||=[]).push(p.colour);(bin.colourDatums||=[]).push(p.colourDatum||field(p.row,options.colourKey));}
  const weight=weightKey?field(p.row,weightKey)?.v:1;
  if(finite(weight)&&weight>0){
@@ -360,10 +379,10 @@ function bins2D(points,domains,nx=24,ny=24,axes=[0,1],weightKey='',options={}){
  });
 }
 function bins1D(points,domain,n=32,axis=2,options={}){
- const a=binAxis(points,domain,n,axis,{mode:options.mode,integer:options.integer?.[axis],scale:options.scales?.[axis]||'linear',max:100});if(!a)return [];
+ const a=binAxis(points,domain,n,axis,{widths:options.widths,mode:options.mode,integer:options.integer?.[axis],scale:options.scales?.[axis]||'linear',max:100});if(!a)return [];
  domain=a.domain;n=a.count;
  const out=Array.from({length:n},(_,i)=>({lo:domain[0]+i*(domain[1]-domain[0])/n,hi:domain[0]+(i+1)*(domain[1]-domain[0])/n,count:0,bin_mode:a.mode,bin_width:a.step}));
- for(const [pointIndex,p] of points.entries()){const t=normalize(p.v[axis],domain);if(finite(t)&&t>=0&&t<=1){const b=out[Math.min(n-1,Math.floor(t*n))];b.count++;b.single_point_index=b.count===1?pointIndex:null;b.single_id=b.count===1?p.row.id||'':null;b.single_label=b.count===1?p.row.label||'':null;}}return out;
+ for(const [pointIndex,p] of points.entries()){const t=a.mode==='fixed-displayed'?0:normalize(p.v[axis],domain);if(finite(t)&&t>=0&&t<=1){const b=out[gridIndex(a,p.v[axis],t)];b.count++;b.single_point_index=b.count===1?pointIndex:null;b.single_id=b.count===1?p.row.id||'':null;b.single_label=b.count===1?p.row.label||'':null;}}return out;
 }
 
 
@@ -759,7 +778,7 @@ function migrateAxisRangeSettings(raw){
 // Allow only explicitly public dataset IDs in a popup. Private rows stay in their original tab.
 function publicStudioSource(id){return typeof id==='string'&&(/^(ame|states|empty)$/.test(id)||/^model:[A-Za-z0-9_-]{1,48}$/.test(id)||/^(example|compare):[A-Za-z0-9_]+\.csv$/.test(id));}
 function sanitizePopupSettings(settings){
- const out=Object.create(null),safeKey=/^(?:source|edition|range[XYZ]|chainRange(?:XYX|X|Y)|[xyz](?:scale|min|max)?|colour|sizecol|weight|weightEnabled|recordFiltersEnabled|gate[12]Enabled|qualityFilter|qualityKey|pairingGate|nuclearCategory|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:(?:xy|xz|yz)\.)?(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|wall-mark-(?:xy|xz|yz)|bar-(?:xy|xz|yz)|side-mode-(?:xy|xz|yz)|side-(?:xy|xz|yz)|mark-(?:3d|walls|xy|xz|yz)|binMode|margin|titleVisible|heatOverlay|histMetric|histBase|sideMode|sideBasis|sideLegend|wallOffset|wallOpacity|wallPoints|histTiles|histMarkers|equalNuclear|barOrientation|exportView|plotHeight|sideHeight|sideLayout|zAspect|barWidth|barEdges|columnOpacity|autoMarker|overlayScale|overlayOpacity|magicGuides|highlightNuclide|class(?:Method|Count|Edges|Min|Max|Selection|Boundary|Colours)|workspaceMode|chain(?:ExtraZ|ExtraN|ExtraA|RefErrors|Zoom|PanX|PanY|Ring|PickLabel|FlagOnly|Parity|MaxSigma|Type|FixedZ|FixedN|FixedA|Coordinate|Quantity|XColumn|XScale|XErrors|XYConnect|XYXMin|XYXMax|Colour|ColourPalette|ColourMethod|ColourCount|ColourEdges|ColourMin|ColourMax|ColourBoundary|ColourBar|State|Scale|Measured|Connect|Gaps|Errors|Points|Legend|Names|Values|Sigma|XMin|XMax|YMin|YMax|Palette|Font|Size|Line|Dark|Grid|Ticks|TitleVisible)|magicGuide(?:Style|Width|Opacity)|colourStatistic|magicPointStyle|symbolLegend|legend(?:Flags|Errors|Highlights|Overlays|Walls|Missing|Quantity)|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax|composite|compositeLayout|compositeMain|composite-(?:xy|xz|yz)|layer-(?:dx|dy|scale|opacity|bg)-(?:main|xy|xz|yz)|label-[xy]-(?:main|xy|xz|yz)|wallIndependent|wallLabels|wall-(?:offset|opacity)-(?:xy|xz|yz)|side-(?:marker|size|opacity)-(?:xy|xz|yz)|labels-(?:xy|xz|yz)|autoLabelDensity|magicN|magicZ|referenceNZ|deltaGuide|deltaNZ|chainGuide|chainNumber|tickLabels|magicGuideLabels|magicPoints|nuclideLabels|labelNames|labelValues|labelUncertainty|labelBudget|highlightLabel|dragLayers|dragTarget|exportScreenLayout|sharedLegend|mainGeometry|layer-(?:width|height|order|font)-(?:main|xy|xz|yz)|wall-(?:size|line|shape|outline|front|label|label-x|label-y)-(?:xy|xz|yz))$/;
+ const out=Object.create(null),safeKey=/^(?:source|edition|boxSize[NZAXYH]|binStep[XYH]|range[XYZ]|chainRange(?:XYX|X|Y)|[xyz](?:scale|min|max)?|colour|sizecol|weight|weightEnabled|recordFiltersEnabled|gate[12]Enabled|qualityFilter|qualityKey|pairingGate|nuclearCategory|parity|measured|multi|common|extra[123]|active|mode|plane|histAxis|palette|marker|group|errorMode|bins|size|opacity|line|font|renderLimit|points|grid|axes|legend|selectedLabel|connect|gaps|dark|template|width|ratio|notation|showSigma|nz_gate|camera\.(?:(?:xy|xz|yz)\.)?(?:az|el|zoom|panX|panY)|ov-[a-z0-9]+|wall-(?:xy|xz|yz)|wall-mark-(?:xy|xz|yz)|bar-(?:xy|xz|yz)|side-mode-(?:xy|xz|yz)|side-(?:xy|xz|yz)|mark-(?:3d|walls|xy|xz|yz)|binMode|margin|titleVisible|heatOverlay|histMetric|histBase|sideMode|sideBasis|sideLegend|wallOffset|wallOpacity|wallPoints|histTiles|histMarkers|equalNuclear|barOrientation|exportView|plotHeight|sideHeight|sideLayout|zAspect|barWidth|barEdges|columnOpacity|autoMarker|overlayScale|overlayOpacity|magicGuides|highlightNuclide|class(?:Method|Count|Edges|Min|Max|Selection|Boundary|Colours)|workspaceMode|chain(?:ExtraZ|ExtraN|ExtraA|RefErrors|Zoom|PanX|PanY|Ring|PickLabel|FlagOnly|Parity|MaxSigma|Type|FixedZ|FixedN|FixedA|Coordinate|Quantity|XColumn|XScale|XErrors|XYConnect|XYXMin|XYXMax|Colour|ColourPalette|ColourMethod|ColourCount|ColourEdges|ColourMin|ColourMax|ColourBoundary|ColourBar|State|Scale|Measured|Connect|Gaps|Errors|Points|Legend|Names|Values|Sigma|XMin|XMax|YMin|YMax|Palette|Font|Size|Line|Dark|Grid|Ticks|TitleVisible)|magicGuide(?:Style|Width|Opacity)|colourStatistic|magicPointStyle|symbolLegend|legend(?:Flags|Errors|Highlights|Overlays|Walls|Missing|Quantity)|gate[12](?:Key|Kind|Min|Max)|stateGate|localNZ|nMin|nMax|zMin|zMax|aMin|aMax|sigmaKey|sigmaMax|composite|compositeLayout|compositeMain|composite-(?:xy|xz|yz)|layer-(?:dx|dy|scale|opacity|bg)-(?:main|xy|xz|yz)|label-[xy]-(?:main|xy|xz|yz)|wallIndependent|wallLabels|wall-(?:offset|opacity)-(?:xy|xz|yz)|side-(?:marker|size|opacity)-(?:xy|xz|yz)|labels-(?:xy|xz|yz)|autoLabelDensity|magicN|magicZ|referenceNZ|deltaGuide|deltaNZ|chainGuide|chainNumber|tickLabels|magicGuideLabels|magicPoints|nuclideLabels|labelNames|labelValues|labelUncertainty|labelBudget|highlightLabel|dragLayers|dragTarget|exportScreenLayout|sharedLegend|mainGeometry|layer-(?:width|height|order|font)-(?:main|xy|xz|yz)|wall-(?:size|line|shape|outline|front|label|label-x|label-y)-(?:xy|xz|yz))$/;
  for(const [k,v] of Object.entries(settings||{}))if(safeKey.test(k)&&v!=null&&['string','number','boolean'].includes(typeof v)&&String(v).length<=256)out[k]=String(v);
  const privateSource=!publicStudioSource(out.source);
  if(privateSource){for(const k of Object.keys(out))if(!['edition','notation','showSigma','mode','plane','palette','marker','font','size','opacity','line','width','ratio','dark'].includes(k)&&!k.startsWith('wall-')&&!k.startsWith('side-'))delete out[k];out.source='ame';}
