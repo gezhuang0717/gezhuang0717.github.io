@@ -755,20 +755,51 @@
       c.fillText(String(z),28*sc,y);}
     c.restore();
   }
-  let conLegendMode='row', conLegendPosition={x:.55,y:.08}, conLegendRect=null, conLegendDrag=null, conIsomerStyle='triangle';
+  let conLegendMode='row', conLegendPosition={x:.55,y:.08}, conLegendRect=null, conLegendDrag=null, conIsomerStyle='triangle', conIsomerFields='both';
+  function conHalfLife(state,fallback=''){
+    const q=state?.half_life;
+    if(!q)return String(fallback||'?');
+    if(q.status==='stable'||/^(stable|stbl)$/i.test(String(q.raw||'').trim()))return T.stable;
+    const value=sourceQuantityText(q,unknown);
+    if(value==='—'||value==='?')return String(fallback||'?');
+    return value+(q.unit?' '+q.unit:'');
+  }
+  function conIsomerLines(r){
+    const rows=r[11].slice(0,3).map(i=>{
+      const state=catalog?.states.get(i[7]),label=String(i[0])+(state?.existence==='questioned'?'?':'');
+      const ex=isomerExcitationText(i,state,unknown),life=conHalfLife(state,i[2]);
+      return conIsomerFields==='energy'?[label+': '+ex]:conIsomerFields==='life'?[label+': '+life]:[label+': '+ex,'T½ '+life];
+    });
+    if(r[11].length>3)rows.push(['+'+(r[11].length-3)]);
+    return rows;
+  }
+  function conBoxLayout(r,size){
+    if(!isoMark||!r[11].length||!['boxes','both'].includes(conIsomerStyle))return null;
+    const rows=conIsomerLines(r),lines=rows.reduce((n,a)=>n+a.length,0);
+    const line=Math.min(13,size*.60/lines);
+    if(size<42||line<8)return null;
+    return {rows,line,header:Math.max(14,size-lines*line-2)};
+  }
   function paintConIsomers(c,r,x,y,s,sc){
     if(!isoMark||!r[11].length||s<5*sc)return;
     const t=Math.min(s*.38,9*sc),right=x+s-sc;
     c.save();c.fillStyle='#7c3aed';
-    if(conIsomerStyle==='triangle'||conIsomerStyle==='both'||s<42*sc){
+    const layout=conBoxLayout(r,s/sc);
+    if(conIsomerStyle==='triangle'||conIsomerStyle==='both'||(conIsomerStyle==='count'?s<14*sc:!layout)){
       c.beginPath();c.moveTo(right-t,y);c.lineTo(right,y);c.lineTo(right,y+t);c.closePath();c.fill();
     }
     if(conIsomerStyle==='count'&&s>=14*sc){c.fillRect(right-t*1.6,y,t*1.6,t*1.3);c.fillStyle='#fff';c.font=t+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(r[11].length),right-t*.8,y+t*.65);}
-    if((conIsomerStyle==='boxes'||conIsomerStyle==='both')&&s>=42*sc){
-      const entries=r[11].slice(0,3).map(i=>String(i[0])+': '+isomerExcitationText(i,catalog?.states.get(i[7]),unknown));
-      if(r[11].length>3)entries.push('+'+(r[11].length-3));
-      const h=Math.min(s*.13,12*sc);c.font=Math.min(9*sc,h*.83)+'px system-ui';c.textAlign='right';c.textBaseline='middle';
-      entries.forEach((v,j)=>{const w=Math.min(s-sc,c.measureText(v).width+4*sc),yy=y+s-sc-(entries.length-j)*h;c.fillStyle='#fff';c.fillRect(right-w,yy,w,h);c.strokeStyle='#7c3aed';c.lineWidth=.6*sc;c.strokeRect(right-w,yy,w,h);c.fillStyle='#4c1d95';c.fillText(v,right-2*sc,yy+h/2,w-4*sc);});
+    if(layout){
+      const h=layout.line*sc, font=Math.min(10*sc,h*.83);
+      c.font=font+'px system-ui';c.textAlign='right';c.textBaseline='middle';
+      let yy=y+s-sc-layout.rows.reduce((n,a)=>n+a.length,0)*h;
+      for(const entries of layout.rows){
+        const w=Math.min(s-sc,Math.max(...entries.map(v=>c.measureText(v).width))+5*sc);
+        c.fillStyle='#fff';c.fillRect(right-w,yy,w,h*entries.length);
+        c.strokeStyle='#7c3aed';c.lineWidth=.6*sc;c.strokeRect(right-w,yy,w,h*entries.length);
+        c.fillStyle='#4c1d95';entries.forEach((v,j)=>c.fillText(v,right-2*sc,yy+(j+.5)*h,Math.max(1,w-4*sc)));
+        yy+=h*entries.length;
+      }
     }
     c.restore();
   }
@@ -778,7 +809,7 @@
     c.save();c.font=11*sc+'px system-ui';c.textBaseline='middle';c.textAlign='left';
     const items=(k.items||[]).map(([color,label])=>({color,label:String(label)}));
     const m=MODES[mode],header=m.label+(m.u?' ('+m.u+')':'');
-    const notes=isoMark?['Isomers · Eₓ (keV) · # extrapolated']:[];
+    const notes=isoMark?['Isomers · Eₓ (keV) · T½ (source unit) · # extrapolated']:[];
     const inner=Math.max(1,Math.min(w-2*pad,column?Math.max(145*sc,...items.map(i=>c.measureText(i.label).width+24*sc),c.measureText(header).width,c.measureText(notes[0]||'').width):Math.max(220*sc,Math.min(w*.75,620*sc))));
     const lines=[];let line=[],used=0;
     for(const i of items){const iw=Math.min(inner,c.measureText(i.label).width+24*sc);if(line.length&&(column||used+iw>inner)){lines.push(line);line=[];used=0;}line.push({...i,width:iw});used+=iw;}if(line.length)lines.push(line);
@@ -829,8 +860,12 @@
         const style=root.querySelector('[name=nc-cell-labels]')?.value||'adaptive';
         const halfLife=r.mo?'':r[7]==='stable'?T.stable:(r[7]||'');
         const property=style==='adaptive'&&s>=52*sc?cellProperty(r):'';
-        for(const label of cellLabelPlan(s/sc,style,identity,halfLife,property)){
-          if(isoMark&&r[11].length&&s>=42*sc&&["boxes","both"].includes(conIsomerStyle)&&label.y>.32)continue;
+        const layout=conBoxLayout(r,s/sc);
+        if(layout){
+          paintCellLabel(c,identity,x+s/2,y+layout.header*sc*.27,Math.min(14,layout.header*.40),sc,true,s/sc*.84);
+          if(halfLife)paintCellLabel(c,"g: "+halfLife,x+s/2,y+layout.header*sc*.73,Math.min(10,layout.header*.31),sc,false,s/sc*.90);
+        }
+        for(const label of layout?[]:cellLabelPlan(s/sc,style,identity,halfLife,property)){
           paintCellLabel(c,label.text,x+s/2,y+s*label.y,label.size,sc,label.bold,s/sc*.88);
         }
       }
@@ -2180,6 +2215,7 @@
     const includeLines=root.querySelector('[name=nc-export-overlays]')?.checked!==false;
     const caption=MODES[mode].label+' · '+chartProvenance();
     const key=E?exportColorKey():{},overlays=exportOverlayKey();
+    if(E&&isoMark&&!conLegendMode.startsWith('inside'))key.items=[...(key.items||[]),['#7c3aed','Isomers: Eₓ (keV), T½ (source unit); g = ground state; # extrapolated']];
     // Bound the allocation, including both optional legends, so the two variants
     // retain the same width even on mobile browsers with smaller canvas limits.
     const allHeight=H()+(E?E.drawCaption(ctx,W(),1,caption,false)+E.drawKey(ctx,W(),1,key,true,false)+
@@ -2326,7 +2362,8 @@
     const ls=makeSelect('Legend (L)',[['row','Row'],['column','Column'],['inside-row','Inside row · drag'],['inside-column','Inside column · drag'],['hidden','Hidden']],conLegendMode,applyLegend);
     let lastLegend='row';const reset=document.createElement('button');reset.type='button';reset.textContent='Reset legend position';reset.onclick=()=>{conLegendPosition={x:.55,y:.08};draw();};tools.append(reset);
     makeSelect('Isomer style (I)',[['triangle','Upper-right triangle'],['count','Count'],['boxes','Energy boxes'],['both','Triangle + boxes']],conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;draw();});
-    const note=document.createElement('small');note.textContent='Eₓ in keV; # extrapolated; ? unknown. Zoom in for energy boxes.';tools.append(note);legend.before(tools);
+    makeSelect('Isomer contents',[['both','Eₓ + T½'],['energy','Eₓ only'],['life','T½ only']],conIsomerFields,v=>{conIsomerFields=v;draw();});
+    const note=document.createElement('small');note.textContent='Eₓ in keV; T½ in original units; g = ground state; # extrapolated; ? unknown. Zoom in for state boxes.';tools.append(note);legend.before(tools);
     if (isoC) isoC.onchange = () => { isoMark = isoC.checked; draw(); };
     if (emC) emC.oninput = () => { emptyColour = emC.value; memo.clear(); draw(); };
     cv.tabIndex = 0; cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
