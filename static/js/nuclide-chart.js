@@ -161,7 +161,14 @@
       const v=officialDisplayPair(p.r,q,['me','bea','qbm','qec'].includes(q)?-3:0);
       if(v)return {v:v[0],e:v.length===1?'':v[1]||unknown,official:true};
     }
-    return {v:String(p.y)+(p.est?'#':''),e:p.e==null?(q==='dme'?'':'?'):String(p.e)+(p.valueObj?.sigmaEst?'#':''),official:false};
+    // Retain the JYU computed-label convention, independently of official
+    // decimal tokens and numerical exports. Unknown sigma is never invented.
+    const derivedPoint=p.panel==='residual'||(['ame','hybrid','loaded'].includes(p.series)&&
+      !['me','dme','hl','beta2','dmod',...EXPQ].includes(q));
+    const pair=derivedPoint?precisionAPI?.derivedDisplayPair?.(p.y,p.e):null;
+    const display=precisionAPI?.displayNumber||String;
+    return {v:(pair?pair[0]:display(p.y))+(p.est?'#':''),
+      e:p.e==null?(q==='dme'?'':'?'):(pair?pair[1]:display(p.e))+(p.valueObj?.sigmaEst?'#':''),official:false};
   }
   function formatPlotMeasurement(p){
     const d=displayPlotPoint(p);
@@ -3243,4 +3250,53 @@
     if(k==='u'||k==='p'){root.zgSetUncertaintyDisplay?.(k==='u'?!DISPLAY.show:DISPLAY.show,k==='p'?(DISPLAY.notation==='plusminus'?'parentheses':'plusminus'):DISPLAY.notation);return true;}
     return false;
   });
+
+  // One common implementation of the useful JYU navigation and hardware keys.
+  // Never intercept text entry, chart keys, modifier shortcuts or key repeats.
+  const keyBar=root.querySelector('[data-mobile-shortcuts=chain]');
+  root.addEventListener('keydown',e=>{
+    if(!chartReady||e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+    if(e.target!==pc&&!e.target.closest?.('.nc-plot-toolbar button,[data-mobile-shortcuts=chain] button'))return;
+    const k=e.key.toLowerCase();if(!['e','l','r','u','p'].includes(k))return;
+    const action=keyBar?.querySelector('[data-shortcut="'+k+'"]');
+    if(action){e.preventDefault();if(!e.repeat)action.click();}
+  });
+  const quickLabels=({
+    en:['Chart shortcuts','Chain shortcuts','Open 3D Studio','Uncertainty notation'],
+    zh:['核素图快捷键','核链图快捷键','打开三维工作室','不确定度表示'],
+    fi:['Karttanäppäimet','Ketjunäppäimet','Avaa 3D-studio','Epävarmuuden esitystapa'],
+    de:['Kartenkurztasten','Kettenkurztasten','3D-Studio öffnen','Unsicherheitsnotation'],
+    ja:['核図表ショートカット','核種系列ショートカット','3Dスタジオを開く','不確かさの表記'],
+    fr:['Raccourcis de la carte','Raccourcis des chaînes','Ouvrir le studio 3D','Notation des incertitudes']
+  })[precisionLanguage]||['Chart shortcuts','Chain shortcuts','Open 3D Studio','Uncertainty notation'];
+  const quick=document.createElement('div');quick.dataset.chartQuick='';quick.className='nc-bar';
+  const heading=root.querySelector('h2');if(heading)heading.insertAdjacentElement('afterend',quick);else root.prepend(quick);
+  const quickButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='zg-btn zg-btn-ghost';b.textContent=label;b.onclick=fn;quick.append(b);return b;};
+  for(const [kind,label] of [['chart',quickLabels[0]],['chain',quickLabels[1]]]){
+    const b=quickButton(label,()=>{
+      const bar=root.querySelector('[data-mobile-shortcuts="'+kind+'"]');
+      if(!bar)return;
+      if(bar.dataset.folded==='true')bar.querySelector('[data-fold-shortcuts]')?.click();
+      (kind==='chart'?cv:pc).focus({preventScroll:true});bar.scrollIntoView({block:'center'});
+    });b.dataset.quickPlot=kind;
+  }
+  const formatButtons=[];
+  for(const [notation,example] of [['plusminus','±'],['parentheses','( )']]){
+    const button=quickButton(example,()=>root.zgSetUncertaintyDisplay?.(true,notation));
+    button.dataset.numberFormat=notation;button.setAttribute('aria-label',quickLabels[3]+': '+example);formatButtons.push(button);
+  }
+  const syncQuick=()=>{for(const button of formatButtons){
+    button.setAttribute('aria-pressed',String(root.dataset.uncertaintyVisible==='true'&&root.dataset.uncertaintyNotation===button.dataset.numberFormat));
+    button.disabled=typeof root.zgSetUncertaintyDisplay!=='function';
+  }};
+  syncQuick();new MutationObserver(syncQuick).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
+  const studio=root.querySelector('[data-nc-studio]');
+  if(studio){
+    const showStudio=()=>{
+      studio.open=true;studio.querySelector('summary')?.focus({preventScroll:true});studio.scrollIntoView({block:'start'});
+    };
+    const btn=quickButton(quickLabels[2],showStudio);btn.dataset.openStudio='';
+    if(studio.id)btn.setAttribute('aria-controls',studio.id);
+    if(new URLSearchParams(location.search).get('studio')==='3d'||location.hash==='#nuclear-3d-studio')showStudio();
+  }
 })();

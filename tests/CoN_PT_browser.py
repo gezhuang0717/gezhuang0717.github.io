@@ -153,7 +153,7 @@ def con_presentation_acceptance(page, width, target, iteration):
 
 # Feature parity is intentionally independent of the detailed scientific action suite.
 # Check every language and both published entry-point families, not just HTTP/HTML markers.
-FEATURE_CHART = ["[name=nc-edition]","[data-nc-precision-toggle]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]"]
+FEATURE_CHART = ["[name=nc-edition]","[data-nc-precision-toggle]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]","[data-chart-quick]","[data-quick-plot=chart]","[data-quick-plot=chain]","[data-number-format=plusminus]","[data-number-format=parentheses]","[data-open-studio]"]
 FEATURE_STUDIO = ["source","workspaceMode","x","y","z","colour","mode","plane","mainGeometry","classMethod","classCount","recordFiltersEnabled","scienceNonExtrapolated","scienceExtrapolated","scienceOther","scienceMissing","scienceSigmaFlag","scienceStateGate","scienceAssignmentGate","scienceLifeGate","pairingGate","qualityFilter","sigmaMax","projectionLineMode","projectionSelectedGroups","projectionGroupColour","projectionGroupErrors","chainType","chainQuantity","chainXColumn","chainColour","chainColourMethod","chainColourCount","chainXScale","chainScale","massQuantity","comparisonView","diffRho","side-xy","wall-xy","projectionSideGroup-xy","projectionSideLines-xy","projectionWallGroup-xy","projectionWallLines-xy","projectionScale-xy-x","projectionScale-xy-y","projectionScale-xy-z","side-xz","wall-xz","projectionSideGroup-xz","projectionSideLines-xz","projectionWallGroup-xz","projectionWallLines-xz","projectionScale-xz-x","projectionScale-xz-y","projectionScale-xz-z","side-yz","wall-yz","projectionSideGroup-yz","projectionSideLines-yz","projectionWallGroup-yz","projectionWallLines-yz","projectionScale-yz-x","projectionScale-yz-y","projectionScale-yz-z"]
 FEATURE_ACTIONS = ["save-settings","save-portable-session","full-table-csv","full-table-txt","full-table-xlsx","upsert-mass-row","recalculate-mass-inputs","difference-calculate","png","pdf","svg","csv","txt","xlsx","chain-csv","chain-txt","chain-xlsx","chain-bar-csv","chain-bar-svg"]
 
@@ -188,8 +188,8 @@ def feature_inventory(browser):
             studio=chart.locator("[data-nc-studio]")
             assert studio.count()==1
             page.wait_for_function("document.querySelector('[data-nc-studio]')?.dataset.studioMounted==='true'",timeout=30000)
-            if not studio.evaluate("(e)=>e.open"):
-                studio.locator("summary").first.click()
+            chart.locator("[data-open-studio]").click()
+            assert studio.evaluate("(e)=>e.open")
             def ready_mode(mode,after=0):
                 page.wait_for_function("""([mode,after])=>{
                     const h=document.querySelector('[data-nc-studio]');
@@ -216,6 +216,21 @@ def feature_inventory(browser):
                 field.fill(key);assert control.is_checked()==before
                 bar.locator("[data-shortcut=close]").click()
                 assert not field.is_visible()
+            # Preserve the physical chain keyboard and shared uncertainty controls.
+            chart.locator("[data-quick-plot=chain]").click()
+            plot=chart.locator("canvas.nc-plot:not(.nc-residual)")
+            assert plot.evaluate("(e)=>document.activeElement===e")
+            control=chart.locator("[name=nc-err]")
+            before=control.is_checked()
+            plot.press("e");assert control.is_checked()!=before
+            plot.press("e");assert control.is_checked()==before
+            for notation in ["parentheses","plusminus"]:
+                button=chart.locator("[data-number-format="+notation+"]")
+                button.click()
+                assert chart.get_attribute("data-uncertainty-notation")==notation
+                assert button.get_attribute("aria-pressed")=="true"
+            chart.locator("[data-quick-plot=chart]").click()
+            assert chart.locator("canvas.nc-canvas").evaluate("(e)=>document.activeElement===e")
             # Actual 1D/3D round trip, not a feature claim based on DOM presence.
             mode=studio.locator("[data-studio=workspaceMode]")
             rev=int(studio.get_attribute("data-studio-revision"))
