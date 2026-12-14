@@ -755,6 +755,42 @@
       c.fillText(String(z),28*sc,y);}
     c.restore();
   }
+  let conLegendMode='row', conLegendPosition={x:.55,y:.08}, conLegendRect=null, conLegendDrag=null, conIsomerStyle='triangle';
+  function paintConIsomers(c,r,x,y,s,sc){
+    if(!isoMark||!r[11].length||s<5*sc)return;
+    const t=Math.min(s*.38,9*sc),right=x+s-sc;
+    c.save();c.fillStyle='#7c3aed';
+    if(conIsomerStyle==='triangle'||conIsomerStyle==='both'||s<42*sc){
+      c.beginPath();c.moveTo(right-t,y);c.lineTo(right,y);c.lineTo(right,y+t);c.closePath();c.fill();
+    }
+    if(conIsomerStyle==='count'&&s>=14*sc){c.fillRect(right-t*1.6,y,t*1.6,t*1.3);c.fillStyle='#fff';c.font=t+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(r[11].length),right-t*.8,y+t*.65);}
+    if((conIsomerStyle==='boxes'||conIsomerStyle==='both')&&s>=42*sc){
+      const entries=r[11].slice(0,3).map(i=>String(i[0])+': '+isomerExcitationText(i,catalog?.states.get(i[7]),unknown));
+      if(r[11].length>3)entries.push('+'+(r[11].length-3));
+      const h=Math.min(s*.13,12*sc);c.font=Math.min(9*sc,h*.83)+'px system-ui';c.textAlign='right';c.textBaseline='middle';
+      entries.forEach((v,j)=>{const w=Math.min(s-sc,c.measureText(v).width+4*sc),yy=y+s-sc-(entries.length-j)*h;c.fillStyle='#fff';c.fillRect(right-w,yy,w,h);c.strokeStyle='#7c3aed';c.lineWidth=.6*sc;c.strokeRect(right-w,yy,w,h);c.fillStyle='#4c1d95';c.fillText(v,right-2*sc,yy+h/2,w-4*sc);});
+    }
+    c.restore();
+  }
+  function paintConLegend(c,w,h,sc){
+    if(!conLegendMode.startsWith('inside')||!window.ZGChartExport){if(c===g)conLegendRect=null;return;}
+    const k=exportColorKey(),column=conLegendMode==='inside-column',pad=8*sc;
+    c.save();c.font=11*sc+'px system-ui';c.textBaseline='middle';c.textAlign='left';
+    const items=(k.items||[]).map(([color,label])=>({color,label:String(label)}));
+    const m=MODES[mode],header=m.label+(m.u?' ('+m.u+')':'');
+    const notes=isoMark?['Isomers · Eₓ (keV) · # extrapolated']:[];
+    const inner=Math.max(1,Math.min(w-2*pad,column?Math.max(145*sc,...items.map(i=>c.measureText(i.label).width+24*sc),c.measureText(header).width,c.measureText(notes[0]||'').width):Math.max(220*sc,Math.min(w*.75,620*sc))));
+    const lines=[];let line=[],used=0;
+    for(const i of items){const iw=Math.min(inner,c.measureText(i.label).width+24*sc);if(line.length&&(column||used+iw>inner)){lines.push(line);line=[];used=0;}line.push({...i,width:iw});used+=iw;}if(line.length)lines.push(line);
+    const bar=k.bar,row=17*sc,boxW=Math.min(w,inner+2*pad),boxH=Math.min(h,2*pad+row*(1+lines.length+notes.length+(bar?2:0)));
+    const x=Math.max(0,Math.min(w-boxW,conLegendPosition.x*w)),y=Math.max(0,Math.min(h-boxH,conLegendPosition.y*h));
+    c.beginPath();c.rect(x,y,boxW,boxH);c.clip();c.fillStyle='rgba(255,255,255,.96)';c.fillRect(x,y,boxW,boxH);c.strokeStyle='#64748b';c.strokeRect(x+.5*sc,y+.5*sc,boxW-sc,boxH-sc);
+    let yy=y+pad+row/2;c.fillStyle='#111827';c.fillText(header,x+pad,yy,inner);yy+=row;
+    if(bar){const bd=bounds(m),grad=c.createLinearGradient(x+pad,0,x+pad+inner,0);for(let j=0;j<=32;j++)grad.addColorStop(j/32,colourOfValue(m,bd.lo+(bd.hi-bd.lo)*j/32));c.fillStyle=grad;c.fillRect(x+pad,yy-row/2,inner,row*.6);yy+=row;c.fillStyle='#111827';c.fillText(rangeLabel(bd.lo)+' – '+rangeLabel(bd.hi,true)+' '+(m.u||''),x+pad,yy,inner);yy+=row;}
+    for(const line of lines){let xx=x+pad;for(const i of line){c.fillStyle=i.color;c.fillRect(xx,yy-5*sc,10*sc,10*sc);c.fillStyle='#111827';c.fillText(i.label,xx+14*sc,yy,Math.max(1,i.width-15*sc));xx+=i.width;}yy+=row;}
+    for(const note of notes){c.fillStyle='#4c1d95';c.fillText(note,x+pad,yy,inner);yy+=row;}
+    c.restore();if(c===g)conLegendRect={x,y,w:boxW,h:boxH};
+  }
   function draw(c = g, Wd = cv._cw, Hd = cv._ch, sc = 1) {
     if (c === g) g.setTransform(cv.width / cv._cw, 0, 0, cv.height / cv._ch, 0, 0);
     const v = { s: view.s * sc, x: view.x * sc, y: view.y * sc }, s = v.s;
@@ -783,7 +819,7 @@
       c.globalAlpha = chartLayerAlpha(ok,!!r.mo&&!hasImported,foreground,opacity);
       const fill = r.mo && (mode === "decay" || MODES[mode].f) ? "#cbd5e1" : colour(r); c.fillStyle = fill; c.fillRect(x, y, s - (s > 3 ? sc : 0.3), s - (s > 3 ? sc : 0.3));
       if(r.importOnly&&s>=4*sc){c.strokeStyle=darkHex(fill)?'#ffffff':'#1f2937';c.lineWidth=Math.min(sc,s*.15);c.setLineDash([2*sc,2*sc]);c.strokeRect(x+.5*sc,y+.5*sc,Math.max(0,s-2*sc),Math.max(0,s-2*sc));c.setLineDash([]);}
-      if (isoMark && ok && r[11].length && s >= 5 * sc) { const t = Math.min(s * 0.38, 9 * sc), e = s > 3 ? sc : 0.3; c.fillStyle = "#7c3aed"; c.beginPath(); c.moveTo(x + s - e - t, y); c.lineTo(x + s - e, y); c.lineTo(x + s - e, y + t); c.closePath(); c.fill(); }
+      // Isomer annotations are painted after ordinary cell labels.
       if(mode==='mine'&&ok&&s>=6*sc&&(USER.isomers.has(key(r[0],r[1]))||USER.resolved?.has(key(r[0],r[1])))){c.save();c.font='bold '+Math.min(11*sc,s*.45)+'px system-ui';c.fillStyle='#111827';c.strokeStyle='#ffffff';c.lineWidth=1.3*sc;c.textAlign='right';c.textBaseline='top';c.strokeText('☆',x+s-sc,y+sc);c.fillText('☆',x+s-sc,y+sc);c.restore();}
       if(ok&&s>=10*sc&&measured?.marked(r[0],r[1])){c.strokeStyle="#a71984";c.lineWidth=2*sc;c.strokeRect(x+sc,y+sc,s-3*sc,s-3*sc);}
       if (mid && ok) {
@@ -794,9 +830,11 @@
         const halfLife=r.mo?'':r[7]==='stable'?T.stable:(r[7]||'');
         const property=style==='adaptive'&&s>=52*sc?cellProperty(r):'';
         for(const label of cellLabelPlan(s/sc,style,identity,halfLife,property)){
+          if(isoMark&&r[11].length&&s>=42*sc&&["boxes","both"].includes(conIsomerStyle)&&label.y>.32)continue;
           paintCellLabel(c,label.text,x+s/2,y+s*label.y,label.size,sc,label.bold,s/sc*.88);
         }
       }
+      if(ok)paintConIsomers(c,r,x,y,s,sc);
     }
     c.globalAlpha = 1;
     c.save();
@@ -809,6 +847,7 @@
     [[hover, ink], [pin, "#e5484d"]].forEach(([r, col]) => { if (!r || sc > 1 && r === hover || !gateAllows(r[0],r[1]) || (mode==='mine'&&!USER.map.has(key(r[0],r[1]))&&(!background||!showMissing)) || (!showMissing&&chartCoverageClass(r)==='missing')) return; const [x, y] = P(r[0], r[1]); c.strokeStyle = col; c.lineWidth = 2 * sc; c.strokeRect(x - sc, y - sc, s + sc, s + sc); });
     c.fillStyle = sc > 1 ? '#222' : ink; c.font = `${12 * sc}px system-ui`; c.textAlign = "left"; c.fillText("N →", Wd - 36 * sc, Hd - 8 * sc); c.fillText("Z ↑", 6 * sc, 14 * sc);
     drawChartAxes(c,v,Wd,Hd,sc);
+    paintConLegend(c,Wd,Hd,sc);
   }
   /* ---------- label boxes: summary of the plotted values, AME edition hint and edition table ---------- */
   const statBox = root.querySelector(".nc-statbox"), edHint = root.querySelector(".nc-edhint"), edBox = root.querySelector(".nc-editions"), edTable = root.querySelector(".nc-ed-table");
@@ -2137,7 +2176,7 @@
   }
   root.querySelector("[data-nc=png]").onclick = () => X.png(requestedScale => {
     const o=document.createElement('canvas'),ctx=o.getContext('2d'),E=window.ZGChartExport;
-    const include=root.querySelector('[name=nc-export-colorbar]')?.checked!==false;
+    const include=conLegendMode!=='hidden'&&!conLegendMode.startsWith('inside')&&root.querySelector('[name=nc-export-colorbar]')?.checked!==false;
     const includeLines=root.querySelector('[name=nc-export-overlays]')?.checked!==false;
     const caption=MODES[mode].label+' · '+chartProvenance();
     const key=E?exportColorKey():{},overlays=exportOverlayKey();
@@ -2194,7 +2233,8 @@
   const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   cv.addEventListener("pointerdown",e=>{
-    if(!chartReady||e.button>0||chartPointers.size>=2)return;
+    if(!chartReady||e.button>0||chartPointers.size>=2||conLegendDrag)return;
+    const lp=chartPoint(e),lr=conLegendRect;if(lr&&lp.x>=lr.x&&lp.x<=lr.x+lr.w&&lp.y>=lr.y&&lp.y<=lr.y+lr.h){conLegendDrag={id:e.pointerId,dx:lp.x-lr.x,dy:lp.y-lr.y};cv.setPointerCapture(e.pointerId);return;}
     cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);
     const p=chartPoint(e);chartPointers.set(e.pointerId,p);
     if(chartPointers.size===1){drag={p,v:{...view}};moved=false;pinch=null;}
@@ -2202,6 +2242,7 @@
   });
   cv.addEventListener("pointermove",e=>{
     const p=chartPoint(e);
+    if(conLegendDrag?.id===e.pointerId){conLegendPosition={x:Math.max(0,Math.min(1,(p.x-conLegendDrag.dx)/W())),y:Math.max(0,Math.min(1,(p.y-conLegendDrag.dy)/H()))};draw();return;}
     if(!chartPointers.has(e.pointerId)){if(e.pointerType==='mouse'&&!chartPointers.size){hover=at(e);draw();}return;}
     chartPointers.set(e.pointerId,p);
     if(chartPointers.size===2&&pinch){const [a,b]=[...chartPointers.values()],m=midpoint(a,b);
@@ -2213,6 +2254,7 @@
     moved=true;chartFitted=false;view={...drag.v,x:drag.v.x+dx,y:drag.v.y-dy};draw();
   });
   function endChartPointer(e,cancelled=false){
+    if(conLegendDrag?.id===e.pointerId){conLegendDrag=null;return;}
     if(!chartPointers.has(e.pointerId))return;
     const tap=!cancelled&&!moved&&chartPointers.size===1;
     chartPointers.delete(e.pointerId);pinch=null;
@@ -2278,6 +2320,13 @@
     const refresh=()=>{memo.clear();autoCache.clear();fsel.onchange();};
     if (zS) zS.onchange = () => { zpar = zS.value; refresh(); };
     if (nS) nS.onchange = () => { npar = nS.value; refresh(); };
+    const tools=document.createElement('div');tools.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;align-items:center';
+    const makeSelect=(title,opts,initial,change)=>{const label=document.createElement('label'),select=document.createElement('select');label.textContent=title+' ';for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}select.value=initial;select.onchange=()=>change(select.value);label.append(select);tools.append(label);return select;};
+    const applyLegend=v=>{conLegendMode=v;legend.hidden=v==='hidden'||v.startsWith('inside');legend.style.display=legend.hidden?'none':v==='column'?'flex':'';legend.style.flexDirection=v==='column'?'column':'';legend.style.alignItems=v==='column'?'flex-start':'';draw();};
+    const ls=makeSelect('Legend (L)',[['row','Row'],['column','Column'],['inside-row','Inside row · drag'],['inside-column','Inside column · drag'],['hidden','Hidden']],conLegendMode,applyLegend);
+    let lastLegend='row';const reset=document.createElement('button');reset.type='button';reset.textContent='Reset legend position';reset.onclick=()=>{conLegendPosition={x:.55,y:.08};draw();};tools.append(reset);
+    makeSelect('Isomer style (I)',[['triangle','Upper-right triangle'],['count','Count'],['boxes','Energy boxes'],['both','Triangle + boxes']],conIsomerStyle,v=>{conIsomerStyle=v;isoMark=true;if(isoC)isoC.checked=true;draw();});
+    const note=document.createElement('small');note.textContent='Eₓ in keV; # extrapolated; ? unknown. Zoom in for energy boxes.';tools.append(note);legend.before(tools);
     if (isoC) isoC.onchange = () => { isoMark = isoC.checked; draw(); };
     if (emC) emC.oninput = () => { emptyColour = emC.value; memo.clear(); draw(); };
     cv.tabIndex = 0; cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
@@ -2287,7 +2336,8 @@
       if (k === "m") { const b = ovl && ovl.querySelector("[data-opt=magic]"); if (b) { b.checked = !b.checked; draw(); say("hk_magic", onoff(b.checked)); } }
       else if (k === "p") { zpar = CL.nextParity(zpar); if (zS) zS.value = zpar; refresh(); say("hk_zpar", T["par_" + zpar]); }
       else if (k === "n") { npar = CL.nextParity(npar); if (nS) nS.value = npar; refresh(); say("hk_npar", T["par_" + npar]); }
-      else if (k === "i") { isoMark = !isoMark; if (isoC) isoC.checked = isoMark; draw(); say("hk_iso", onoff(isoMark)); }
+      else if (k === "l") { if(!e.repeat){if(conLegendMode!=="hidden")lastLegend=conLegendMode;ls.value=conLegendMode==="hidden"?lastLegend:"hidden";applyLegend(ls.value);} }
+      else if (k === "i") { if(e.repeat)return;isoMark = !isoMark; if (isoC) isoC.checked = isoMark; draw(); say("hk_iso", onoff(isoMark)); }
       else if (k === "d") { let i = sel.selectedIndex, n = sel.options.length; do { i = (i + 1) % n; } while (sel.options[i].value === "mine" && !USER.map.size && n > 1); sel.selectedIndex = i; sel.onchange(); say("hk_mode", sel.options[i].text); }
       else if (k === "g") { if(chartReady){pin = null; showCard(null); fit(); revealChart();} }
       else if (k === "s") search.focus();
@@ -3100,10 +3150,10 @@
     canvas.addEventListener('pointerup',e=>{if(!touch||touch.id!==e.pointerId)return;const now=performance.now();if(!touch.moved&&now-touch.time<450){if(previous&&now-previous.time<380&&Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<24){canvas.dataset.lastShortcutTap=String(now);previous=null;open();}else previous={time:now,x:e.clientX,y:e.clientY};}else previous=null;touch=null;});
   }
   touchShortcuts(cv,root.querySelector('.nc-hotkeys'),'chart',[
-    ['m','M · magic'],['p','P · Z parity'],['n','N · N parity'],['i','I · isomers'],['d','D · colour'],['c','C · classes'],['s','S · search'],['g','G · fit'],['+','+'],['-','−'],['ArrowLeft','←'],['ArrowRight','→'],['ArrowUp','↑'],['ArrowDown','↓']
+    ['m','M · magic'],['p','P · Z parity'],['n','N · N parity'],['i','I · isomers'],['l','L · legend'],['d','D · colour'],['c','C · classes'],['s','S · search'],['g','G · fit'],['+','+'],['-','−'],['ArrowLeft','←'],['ArrowRight','→'],['ArrowUp','↑'],['ArrowDown','↓']
   ],key=>{
     const k=String(key).toLowerCase();
-    if(['m','p','n','i','d','c','s','g'].includes(k)){cv.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));return true;}
+    if(['m','p','n','i','l','d','c','s','g'].includes(k)){cv.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));return true;}
     if(k==='+'||k==='='||k==='-'||k==='−'){root.querySelector('[data-nc='+(k==='-'||k==='−'?'out':'in')+']')?.click();return true;}
     const direction={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,0],ArrowDown:[-1,0]}[key];return direction?!!root.zgWorkspaceStep?.(...direction):false;
   });
