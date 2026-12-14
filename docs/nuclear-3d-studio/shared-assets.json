@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "99ba4c86a61c5337e6f861f69e6e768b60e58327",
-  "release": "20261214-nine-class-default",
+  "canonical_source_commit": "02173908c80b20358f10424580afeb69b992e2d5",
+  "release": "20261214-nine-colour-studio-candidate",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "cf7e731228d291cd256a3a63ab60811b3ac26e3f",
     "data/nuclide_chart_labels.yaml": "906ca2e275bc312eba14b6abb0852f4b94c1b139",
@@ -12,15 +12,15 @@
     "static/js/chain-plot.js": "f4a878ab53c9f07312f9f54f67fa18797bc9abbf",
     "static/js/measured-masses-ui.js": "ee5655ff07805193441abc0f7479e8e24de9d907",
     "static/js/chart-typed-data.js": "3a87cfd110d1f5b15c862021793e1ae8f74f5774",
-    "static/js/nuclear-3d-core.js": "6200b654462847e09137e0a69cf15daca1ed1352",
+    "static/js/nuclear-3d-core.js": "96d670fdc77d7a1a8cf79ea5692a00303e95fd58",
     "static/js/nuclear-3d-render.js": "11407995fc90f072629e29cac0d20d19facb1870",
-    "static/js/nuclear-3d-ui.js": "24fc13b475db96f8a98c40519aa292b4edb1c6da",
+    "static/js/nuclear-3d-ui.js": "2c829dfa768dd09084e87cc83028d3fc3dcd93bf",
     "static/css/nuclear-3d-studio.css": "4964d11e52b37900e183ee26678993d4ecb6e27a",
     "static/data/ame2026-mass-full.txt": "599310803ed9103db03ebd3c133d8b5320ded417",
     "static/data/ame2026-mass-rounded.txt": "7014a722b8fd379c80cc8a2ab2a9bd8fade7ab29",
     "static/data/nuclear-references2026-reviewed.json": "67e723ac4e92fe3d6b9307a5cb17016cd19ee9e8",
     "tools/CoN_PT_install.py": "475a011da53c41a396daab25e056816e8361c592",
-    "tests/nuclear_3d_browser.py": "ad66a33362bae8f7bb8c5c4f394fddbbc6ecbce5",
+    "tests/nuclear_3d_browser.py": "dd38dbe43ec11176e733638e32d1bab843588e71",
     "tests/nuclear_3d_core.test.cjs": "86f2f6d92b183fefa6099a8d1feca0011687129c",
     "tests/nuclear_3d_render.test.cjs": "089c20cde48a190bb335940eb8ce20d98e9add43",
     "tests/nuclear_3d_weighted.test.cjs": "74ef317a90a3182f3f40e92db1cb05885fefabe1",
@@ -278,6 +278,7 @@
     "layouts/_shortcodes/talks.html": "44cb44677b190d78ea8036bb7a2eedc5b8541906",
     "tests/scientific_qualification.test.cjs": "19eeca9e97239c805a801df2d47b38404c336194",
     "docs/nuclear-3d-studio/R138_SCIENTIFIC_QUALIFICATION_EN_ZH.md": "a65624f090c52db15c183be7c4e3e3a5ab39eaad",
-    "tools/jyu_science_preflight.py": "0357c3268655fb507f616aa1c3bca97528d532f6"
+    "tools/jyu_science_preflight.py": "0357c3268655fb507f616aa1c3bca97528d532f6",
+    "tests/nuclear_3d_nine_colour_default.test.cjs": "0103cea2cb1067cd6859696e04cb38c3c7a79bc2"
   }
 }
