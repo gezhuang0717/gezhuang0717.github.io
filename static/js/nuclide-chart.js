@@ -2871,7 +2871,7 @@
         return D(q.seconds,sigma,q.value_extrapolated,q.uncertainty_extrapolated,'NUBASE finite half-life in seconds; original unit and qualifiers in state card');
       };
       const ground=(z,n)=>catalog.states.get(z+'-'+n+'-0');
-      const lifeStatus=(s,row=null)=>{const q=s?.half_life;if(row?.[7]==='stable'||[q?.raw,q?.qualifier,q?.unit].some(x=>String(x??'').trim().toLowerCase()==='stable'))return 'stable';if(q?.qualifier)return 'qualified';return q?.seconds>0?'finite':'unknown';};
+      const lifeStatus=(s,row=null)=>{const q=s?.half_life;if(row?.[7]==='stable'||q?.status==='stable'||[q?.raw,q?.qualifier,q?.unit].some(x=>/^(?:stable|stbl)$/i.test(String(x??'').trim())))return 'stable';if(q?.qualifier||q?.status==='particle_unstable')return 'qualified';return q?.seconds>0?'finite':'unknown';};
       if(source==='states'){
         for(const s of catalog.states.values()){if(s.existence==='withdrawn')continue;push(s.id,s.Z,s.N,String(s.A)+s.element,s.label,EDITION.nubase,k=>{
           if(k==='me')return qdatum(s.mass_excess,.001,EDITION.nubase+' published state mass');
