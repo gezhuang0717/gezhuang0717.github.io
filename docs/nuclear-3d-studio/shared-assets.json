@@ -279,6 +279,6 @@
     "tests/scientific_qualification.test.cjs": "19eeca9e97239c805a801df2d47b38404c336194",
     "docs/nuclear-3d-studio/R138_SCIENTIFIC_QUALIFICATION_EN_ZH.md": "a65624f090c52db15c183be7c4e3e3a5ab39eaad",
     "tools/jyu_science_preflight.py": "0357c3268655fb507f616aa1c3bca97528d532f6",
-    "tests/nuclear_3d_nine_colour_default.test.cjs": "0103cea2cb1067cd6859696e04cb38c3c7a79bc2"
+    "tests/nuclear_3d_nine_colour_default.test.cjs": "9773633ac53fe759608353a4c5a390c0800620a0"
   }
 }
