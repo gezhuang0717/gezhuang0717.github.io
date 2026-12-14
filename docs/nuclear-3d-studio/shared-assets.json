@@ -272,7 +272,7 @@
     "docs/nuclear-3d-studio/R132_VISUAL_READABILITY_FOLLOWUP_EN_ZH.md": "f8c0083f0512aa1d54a7f4c736768781492fab45",
     "static/js/zg-export.js": "3192d3aee36a9055f8726d6f4a088e012c14c971",
     "docs/nuclear-3d-studio/R132_WEBKIT_COMPATIBILITY_EN_ZH.md": "583717919ffa6b4427fa7db84bbb21a3f57ad3f0",
-    "tests/nuclear_3d_reference_layers.test.cjs": "fdf779052742e8f827d20a089c12aedb0e526a8e",
+    "tests/nuclear_3d_reference_layers.test.cjs": "bfdc92d6fc414c5c4b5ac6595e26bbbbca012557",
     "tests/plot_display.test.cjs": "6262e340821cc822637bb418e1a5b3cd36320609",
     "static/js/talk-filters.js": "e1e836318d6cd9301772dbd691f9a2ff9be9900f",
     "layouts/_shortcodes/talks.html": "44cb44677b190d78ea8036bb7a2eedc5b8541906",
