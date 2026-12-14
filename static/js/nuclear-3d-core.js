@@ -237,21 +237,21 @@ function mesh(points){
 function compareRows(reference,external,options){
  const {referenceKey,externalKey,referenceFactor=1,externalFactor=1,edition='AME',externalLabel='External',unit='keV',allowCoordinate=false}=options;
  const idx=new Map(),ambiguous=new Set(),externalCount=new Map(),id=r=>Number.isInteger(r.Z)&&Number.isInteger(r.N)&&r.Z>=0&&r.N>=0&&r.Z+r.N>0&&r.A===r.Z+r.N?r.Z+','+r.N:null;
- for(const r of reference){const k=id(r),d=field(r,referenceKey);if(!k||r.state!=='g'||['questioned','withdrawn'].includes(scienceAssignment(r))||!d||!finite(d.v)||!String(r.source).startsWith(edition))continue;if(idx.has(k))ambiguous.add(k);else idx.set(k,r);}
+ for(const r of reference){const k=id(r);if(!k||r.state!=='g'||['questioned','withdrawn'].includes(scienceAssignment(r))||!String(r.source).startsWith(edition))continue;if(idx.has(k))ambiguous.add(k);else idx.set(k,r);}
  for(const e of external){const k=id(e);if(k&&(e.state==='g'||allowCoordinate&&e.state==='coordinate')&&!['questioned','withdrawn'].includes(scienceAssignment(e)))externalCount.set(k,(externalCount.get(k)||0)+1);}
  const counts={matched:0,unmatched:0,invalidState:0,missing:0,ambiguous:0};
  const rows=[];
- const converted=(d,f)=>datum(d.v*f,d.s===null?null:Math.abs(f)*d.s,d.estimated,d.sigmaEstimated,d.basis);
+ const converted=(d,f)=>{const q=datum(d.v*f,d.s===null?null:Math.abs(f)*d.s,d.estimated,d.sigmaEstimated,d.basis);if(q&&f===1){if(d.rawV!==undefined)q.rawV=d.rawV;if(d.rawS!==undefined)q.rawS=d.rawS;}return q;};
  for(const [i,e] of external.entries()){
   const k=id(e);if(!k||!(e.state==='g'||allowCoordinate&&e.state==='coordinate')||['questioned','withdrawn'].includes(scienceAssignment(e))){counts.invalidState++;continue;}
   if(ambiguous.has(k)||externalCount.get(k)!==1){counts.ambiguous++;continue;}const r=idx.get(k);if(!r){counts.unmatched++;continue;}
-  const a=field(r,referenceKey),b=field(e,externalKey);if(!b||!finite(b.v)){counts.missing++;continue;}
+  const a=field(r,referenceKey),b=field(e,externalKey);if(!finite(a?.v)||!finite(b?.v)){counts.missing++;continue;}
   const x=converted(a,referenceFactor),y=converted(b,externalFactor);if(!x||!y){counts.missing++;continue;}
   const delta=datum(y.v-x.v,null,x.estimated||y.estimated,x.sigmaEstimated||y.sigmaEstimated,'Cross-source covariance unavailable; no significance inferred');
   const values={Z:datum(e.Z,0),N:datum(e.N,0),A:datum(e.A,0),reference:x,external:y,delta,
     referenceSigma:datum(x.s,null,x.sigmaEstimated),externalSigma:datum(y.s,null,y.sigmaEstimated),referenceMinusExternal:datum(-delta.v,null,delta.estimated,delta.sigmaEstimated,delta.basis),
     absDelta:datum(Math.abs(delta.v),null,delta.estimated,delta.sigmaEstimated,delta.basis)};
-  rows.push({id:'comparison:'+i+':'+e.id,Z:e.Z,N:e.N,A:e.A,state:'g',label:e.label||r.label,source:externalLabel+' vs '+edition,reference:e.reference||externalLabel,publication_status:e.publication_status||'',assignment_status:e.assignment_status||'',catalogueState:r.catalogueState||null,values});
+  rows.push({id:'comparison:'+i+':'+e.id,Z:e.Z,N:e.N,A:e.A,state:'g',label:e.label||r.label,source:externalLabel+' vs '+edition,reference:e.reference||externalLabel,publication_status:e.publication_status||'',assignment_status:e.assignment_status||'',catalogueState:r.catalogueState||null,referenceEdition:edition,stateKind:'ground',lifeStatus:r.lifeStatus||'unknown',systematicsRaw:e.systematicsRaw||'',values});
   counts.matched++;
  }
  const columns=[{key:'Z',label:'Z',unit:''},{key:'N',label:'N',unit:''},{key:'A',label:'A',unit:''},{key:'reference',label:edition,unit},{key:'external',label:externalLabel,unit},{key:'delta',label:'External − '+edition,unit},{key:'referenceSigma',label:'σ('+edition+')',unit},{key:'externalSigma',label:'σ(external)',unit},{key:'absDelta',label:'|External − '+edition+'|',unit},{key:'referenceMinusExternal',label:edition+' − external',unit}];
@@ -841,6 +841,8 @@ function scienceFlag(d,r){
  if(d.estimated)return 'extrapolated';
  const s=[r.sourceKind,r.source,r.publication_status,d.basis].filter(Boolean).join(' ');
  if(/hypothetical|scenario|theoretical|model uncertainty|synthetic|ft-estimated|not directly measured|provisional/i.test(s))return 'other';
+ // Historical snapshots may omit systematics flags; an absent flag does not establish a measured value.
+ if(/NuDat\s*3/i.test(s)&&!/^(?:false|0|no)$/i.test(String(r.systematicsRaw??'').trim()))return 'other';
  return /AME20\d\d|NUBASE20\d\d|NuDat\s*3|evaluated|published|JYFLTRAP|measured|experimental/i.test(s)?'nonextrapolated':'other';
 }
 function scienceSigma(d){return !finite(d?.v)||!finite(d?.s)||d.s<0?'unknown':d.sigmaEstimated?'extrapolated':'unflagged';}
