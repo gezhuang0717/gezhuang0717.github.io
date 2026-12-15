@@ -62,11 +62,226 @@ def intercept(r):
 
 def route_context(ctx):
     if not args.live:ctx.route("**/*",intercept)
+def con_presentation_acceptance(page, width, target, iteration):
+    """Check actual canvas input and download using existing evaluated state data."""
+    chart=page.locator("#nuclide-chart")
+    canvas=chart.locator("canvas.nc-canvas")
+    control=lambda key:chart.locator("[name=nc-"+key+"]")
+    classes=control("classes")
+    assert control("colour").input_value()=="precb" and classes.is_checked()
+    assert control("class-method").input_value()=="manual" and control("class-n").input_value()=="9"
+    assert control("class-edges").input_value()=="0.1, 1, 2, 5, 10, 50, 100, 200"
+    assert chart.locator(".nc-legend [data-class='8']").count()==1
+    canvas.focus();page.keyboard.press("c");assert not classes.is_checked()
+    page.keyboard.press("c");assert classes.is_checked()
+    control("legend-layout").select_option("column")
+    assert chart.locator(".nc-legend").evaluate("(e)=>getComputedStyle(e).flexDirection")=="column"
+    canvas.focus();page.keyboard.press("l");assert control("legend-layout").input_value()=="hidden"
+    page.keyboard.press("l");assert control("legend-layout").input_value()=="column"
+    control("legend-layout").select_option("row")
+    control("search").fill(target);control("search").press("Enter")
+    control("isomer-style").select_option("both")
+    control("isomer-fields").select_option("both")
+    control("cell-zoom").evaluate("(e)=>{e.value='160';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+    page.wait_for_function("()=>Number(document.querySelector('canvas.nc-canvas').dataset.conIsomerStates)>0")
+    selected=json.loads(canvas.get_attribute("data-con-selected-isomer-lines"))
+    assert len(selected)>=1 and selected[0][1].startswith("T½"),selected
+    for fields,expected in [("energy",1),("life",1),("both",2)]:
+        control("isomer-fields").select_option(fields)
+        selected=json.loads(canvas.get_attribute("data-con-selected-isomer-lines"))
+        assert len(selected[0])==expected,(target,fields,selected)
+    canvas.focus();page.keyboard.press("i")
+    assert not control("isomark").is_checked()
+    assert canvas.get_attribute("data-con-isomer-markers")=="0"
+    page.keyboard.press("i")
+    assert control("isomark").is_checked()
+    for style in ["triangle","count","boxes","both"]:
+        control("isomer-style").select_option(style)
+        assert int(canvas.get_attribute("data-con-isomer-markers"))>0
+        assert (int(canvas.get_attribute("data-con-isomer-states"))>0)==(style in ["boxes","both"])
+    # Drag the canvas legend header; verify chart view stays fixed.
+    for layout in ["inside-row","inside-column"]:
+        control("legend-layout").select_option(layout)
+        chart.locator("[data-nc=legend-reset]").click()
+        canvas.scroll_into_view_if_needed()
+        box=canvas.bounding_box()
+        rect=json.loads(canvas.get_attribute("data-con-legend-rect"))
+        before=json.loads(canvas.get_attribute("data-con-view"))
+        logical=canvas.evaluate("(c)=>({w:c._cw,h:c._ch})")
+        px=lambda x:box["x"]+x*box["width"]/logical["w"]
+        py=lambda y:box["y"]+y*box["height"]/logical["h"]
+        x,y=px(rect["x"]+10),py(rect["y"]+10)
+        page.mouse.move(x,y);page.mouse.down()
+        page.mouse.move(px(5+10),py(rect["y"]+10+24),steps=8)
+        page.mouse.up()
+        after=json.loads(canvas.get_attribute("data-con-legend-rect"))
+        assert (after["x"],after["y"])!=(rect["x"],rect["y"]),(layout,rect,after)
+        assert json.loads(canvas.get_attribute("data-con-view"))==before
+        assert after["x"]>=0 and after["y"]>=0
+        if after["hits"]:
+            hit=after["hits"][0]
+            page.mouse.click(px(hit["x"]+4),py(hit["y"]+hit["h"]/2))
+            assert chart.locator(".nc-legend [data-class='"+hit["key"]+"']").get_attribute("aria-pressed")=="true"
+            chart.locator("[data-nc=legend-clear-classes]").click()
+        page.screenshot(path=str(out/("con-"+str(iteration)+"-"+layout+".png")))
+    def download(tag):
+        with page.expect_download(timeout=60000) as ev:
+            chart.locator("[data-nc=png]").click()
+        d=ev.value
+        assert d.failure() is None
+        raw=Path(d.path()).read_bytes()
+        assert raw[:8]==bytes.fromhex("89504e470d0a1a0a"),raw[:8].hex()
+        (out/("con-"+str(iteration)+"-"+tag+".png")).write_bytes(raw)
+        return raw
+    control("export-colorbar").check();with_legend=download("legend")
+    control("export-colorbar").uncheck();without_legend=download("no-legend")
+    assert with_legend!=without_legend
+    control("export-colorbar").check()
+    # Persist placement/style/fields across a reload of the real page.
+    expected=page.evaluate("JSON.parse(localStorage.getItem('zg-con-presentation-v2'))")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+    assert control("legend-layout").input_value()==expected["legend"]
+    assert control("isomer-style").input_value()==expected["style"]
+    assert control("isomer-fields").input_value()==expected["fields"]
+    control("legend-layout").select_option("row")
+    control("isomer-style").select_option("triangle")
+    control("isomark").uncheck()
+    chart.locator("[data-nc=fit]").click()
+    print("CON PRESENTATION PASS",iteration,width,target,flush=True)
+
+
+# Feature parity is intentionally independent of the detailed scientific action suite.
+# Check every language and both published entry-point families, not just HTTP/HTML markers.
+FEATURE_CHART = ["[name=nc-edition]","[data-chart-quick] [data-nc-precision-toggle]","[data-chart-quick] [data-nc-precision-status]","[data-chart-quick] [name=nc-mine-show-uncertainty]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]","[data-chart-quick]","[data-quick-plot=chart]","[data-quick-plot=chain]","[data-number-format=plusminus]","[data-number-format=parentheses]","[data-open-studio]","[data-workspace-open=chart]","[data-workspace-open=plot]"]
+FEATURE_STUDIO = ["source","workspaceMode","x","y","z","colour","mode","plane","mainGeometry","classMethod","classCount","recordFiltersEnabled","scienceNonExtrapolated","scienceExtrapolated","scienceOther","scienceMissing","scienceSigmaFlag","scienceStateGate","scienceAssignmentGate","scienceLifeGate","pairingGate","qualityFilter","sigmaMax","projectionLineMode","projectionSelectedGroups","projectionGroupColour","projectionGroupErrors","chainType","chainQuantity","chainXColumn","chainColour","chainColourMethod","chainColourCount","chainXScale","chainScale","massQuantity","comparisonView","diffRho","side-xy","wall-xy","projectionSideGroup-xy","projectionSideLines-xy","projectionWallGroup-xy","projectionWallLines-xy","projectionScale-xy-x","projectionScale-xy-y","projectionScale-xy-z","side-xz","wall-xz","projectionSideGroup-xz","projectionSideLines-xz","projectionWallGroup-xz","projectionWallLines-xz","projectionScale-xz-x","projectionScale-xz-y","projectionScale-xz-z","side-yz","wall-yz","projectionSideGroup-yz","projectionSideLines-yz","projectionWallGroup-yz","projectionWallLines-yz","projectionScale-yz-x","projectionScale-yz-y","projectionScale-yz-z"]
+FEATURE_ACTIONS = ["save-settings","save-portable-session","full-table-csv","full-table-txt","full-table-xlsx","upsert-mass-row","recalculate-mass-inputs","difference-calculate","png","pdf","svg","csv","txt","xlsx","chain-csv","chain-txt","chain-xlsx","chain-bar-csv","chain-bar-svg"]
+
+def feature_inventory(browser):
+    routes=[("en","CoN_PT/"),("zh","CoN_PT/zh.html"),("fi","CoN_PT/fi.html"),("de","CoN_PT/de.html"),("ja","CoN_PT/ja.html"),("fr","CoN_PT/fr.html")]
+    # Candidate mode deliberately substitutes only the six standalone HTML files.
+    # Built and live acceptance must also qualify the integrated Lab pages.
+    if args.candidate is None:
+        routes += [("en","lab/"),("zh","zh-hans/lab/"),("fi","fi/lab/"),("de","de/lab/"),("ja","ja/lab/"),("fr","fr/lab/")]
+    evidence=[]
+    for code,route in routes:
+        ctx=browser.new_context(viewport={"width":1200,"height":920},service_workers="block")
+        route_context(ctx)
+        page=ctx.new_page()
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        rec={"language":code,"route":route}
+        try:
+            resp=page.goto(base+route,wait_until="domcontentloaded",timeout=90000)
+            assert resp and resp.ok,(route,resp.status if resp else None)
+            chart=page.locator("[data-nuclide-chart]")
+            assert chart.count()==1
+            if route.startswith("CoN_PT/"):
+                page.locator("#conpt-tab-chart").click()
+            page.wait_for_function("document.querySelector('[data-nuclide-chart]')?.dataset.chartReady==='true'",timeout=120000)
+            def inventory(root,selectors):
+                counts=root.evaluate("(r,ss)=>ss.map(s=>[s,r.querySelectorAll(s).length])",selectors)
+                bad=[(s,n) for s,n in counts if n!=1]
+                assert not bad,(route,bad)
+                return len(counts)
+            rec["chart_controls"]=inventory(chart,FEATURE_CHART)
+            quick=chart.locator("[data-chart-quick]")
+            assert quick.evaluate("(e)=>e.previousElementSibling?.tagName==='H2'")
+            precision=quick.locator("[data-nc-precision-toggle]")
+            card_precision=chart.locator(".nc-card [data-nc-precision-toggle]")
+            assert card_precision.count()<=1
+            assert chart.locator("[data-nc-precision-toggle]").count()==1+card_precision.count()
+            page.wait_for_function("!document.querySelector('[data-chart-quick] [data-nc-precision-toggle]')?.disabled",timeout=90000)
+            assert chart.get_attribute("data-mass-display-precision")=="full"
+            precision.check()
+            assert chart.get_attribute("data-mass-display-precision")=="official-rounded"
+            assert all(x.is_checked() for x in card_precision.all())
+            precision.uncheck()
+            assert chart.get_attribute("data-mass-display-precision")=="full"
+            assert all(not x.is_checked() for x in card_precision.all())
+            show=quick.locator("[name=nc-mine-show-uncertainty]")
+            assert show.is_checked()
+            show.uncheck()
+            assert chart.get_attribute("data-uncertainty-visible")=="false"
+            assert not chart.locator("[data-nc-global-show]").is_checked()
+            show.check()
+            assert chart.get_attribute("data-uncertainty-visible")=="true"
+            assert chart.locator("[data-nc-global-show]").is_checked()
+            assert quick.locator("[data-number-format=plusminus]").get_attribute("data-example")=="8.123 ± 0.045"
+            assert quick.locator("[data-number-format=parentheses]").get_attribute("data-example")=="8.123(45)"
+            studio=chart.locator("[data-nc-studio]")
+            assert studio.count()==1
+            page.wait_for_function("document.querySelector('[data-nc-studio]')?.dataset.studioMounted==='true'",timeout=30000)
+            chart.locator("[data-open-studio]").click()
+            assert studio.evaluate("(e)=>e.open")
+            def ready_mode(mode,after=0):
+                page.wait_for_function("""([mode,after])=>{
+                    const h=document.querySelector('[data-nc-studio]');
+                    return h?.dataset.studioState==='ready'&&h.dataset.studioWorkspace===mode&&h.dataset.studioPhase==='complete'&&Number(h.dataset.studioRevision)>after&&Number(h.dataset.studioRendered)>0;
+                }""",arg=[mode,after],timeout=120000)
+            ready_mode("studio3d")
+            rec["studio_controls"]=inventory(studio,["[data-studio="+s+"]" for s in FEATURE_STUDIO])
+            rec["studio_actions"]=inventory(studio,["[data-studio-action="+s+"]" for s in FEATURE_ACTIONS])
+            audit=json.loads(studio.get_attribute("data-science-audit"))
+            assert audit["rows"]>1000 and audit["coordinateInvalid"]==0,(route,audit)
+            rec["source_rows"]=audit["rows"]
+            # The shortcut buttons must stay usable even when the Studio is open.
+            for kind,key,selector in [("chart","m","[data-opt=magic]"),("chain","e","[name=nc-err]")]:
+                bar=chart.locator("[data-mobile-shortcuts="+kind+"]")
+                plot=chart.locator("canvas.nc-canvas" if kind=="chart" else "canvas.nc-plot:not(.nc-residual)")
+                plot.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                assert bar.get_attribute("data-shortcut-placement")=="plot"
+                bar.locator("[data-shortcut=keyboard]").click()
+                field=bar.locator("[data-shortcut-input="+kind+"]")
+                assert field.evaluate("(e)=>document.activeElement===e")
+                control=chart.locator(selector)
+                before=control.is_checked()
+                field.fill(key);assert control.is_checked()!=before
+                field.fill(key);assert control.is_checked()==before
+                bar.locator("[data-shortcut=close]").click()
+                assert not field.is_visible()
+            # Preserve the physical chain keyboard and shared uncertainty controls.
+            chart.locator("[data-quick-plot=chain]").click()
+            plot=chart.locator("canvas.nc-plot:not(.nc-residual)")
+            assert plot.evaluate("(e)=>document.activeElement===e")
+            control=chart.locator("[name=nc-err]")
+            before=control.is_checked()
+            plot.press("e");assert control.is_checked()!=before
+            plot.press("e");assert control.is_checked()==before
+            for notation in ["parentheses","plusminus"]:
+                button=chart.locator("[data-number-format="+notation+"]")
+                button.click()
+                assert chart.get_attribute("data-uncertainty-notation")==notation
+                assert button.get_attribute("aria-pressed")=="true"
+            chart.locator("[data-quick-plot=chart]").click()
+            assert chart.locator("canvas.nc-canvas").evaluate("(e)=>document.activeElement===e")
+            # Actual 1D/3D round trip, not a feature claim based on DOM presence.
+            mode=studio.locator("[data-studio=workspaceMode]")
+            rev=int(studio.get_attribute("data-studio-revision"))
+            mode.select_option("chain1d");ready_mode("chain1d",rev)
+            rec["chain_points"]=int(studio.get_attribute("data-studio-points"))
+            rev=int(studio.get_attribute("data-studio-revision"))
+            mode.select_option("studio3d");ready_mode("studio3d",rev)
+            rec["studio_points"]=int(studio.get_attribute("data-studio-points"))
+            assert studio.locator("[data-studio=source]").input_value()=="ame"
+            assert not errors,errors
+            rec["ok"]=True
+            print("FEATURE PARITY PASS",json.dumps(rec,ensure_ascii=False),flush=True)
+        except Exception:
+            rec.update(ok=False,error=traceback.format_exc(),page_errors=errors)
+            print("FEATURE PARITY FAIL",json.dumps(rec,ensure_ascii=False),flush=True)
+            page.screenshot(path=str(out/("feature-"+route.strip("/").replace("/","-")+".png")))
+        finally:
+            evidence.append(rec)
+            ctx.close()
+    (out/"feature-parity.json").write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding="utf-8")
+    assert len(evidence)==len(routes) and all(x["ok"] for x in evidence),evidence
+
 cases=[("116Sn","frdm2012",1200,900),("96Ag","ws4",390,844),("208Pb","frdm2012",1024,768)]
 results=[]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
-    for name,model,width,height in cases:
+    for iteration,(name,model,width,height) in enumerate(cases,1):
         ctx=browser.new_context(viewport={"width":width,"height":height},accept_downloads=True,service_workers="block")
         page=ctx.new_page()
         route_context(ctx)
@@ -81,6 +296,7 @@ with sync_playwright() as pw:
             assert page.locator(".conpt-author a").get_attribute("href")==base, ("Incorrect author homepage",base,page.locator(".conpt-author a").get_attribute("href"))
             chart=page.locator("#nuclide-chart")
             page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+            con_presentation_acceptance(page,width,["12Be","44Sc","90Nb"][iteration-1],iteration)
             plot=chart.locator("canvas.nc-plot:not(.nc-residual)")
             s=chart.locator("[name=nc-search]");s.fill(name);s.press("Enter")
             chart.locator("[name=nc-pchain]").select_option("Z")
@@ -141,6 +357,15 @@ with sync_playwright() as pw:
     # must not trigger the unsaved-input warning.
     assert page.locator('[name=nc-mass-example-text]').input_value().strip()
     assert page.locator('[name=nc-mass-example-text]').get_attribute("readonly") is not None
+    # Follow the selected source state across all six locales, including
+    # periodic-table navigation. A query string alone is insufficient.
+    from urllib.parse import parse_qs
+    field=page.locator('#nuclide-chart [name=nc-search]')
+    field.fill("102Tc")
+    field.press("Enter")
+    selected=page.locator('#nuclide-chart .nc-ground-context')
+    page.locator('#nuclide-chart .nc-state-buttons [data-state="43-59-1"]').click()
+    assert "102Tc [m]" in selected.inner_text()
     lang_errors=[]
     for code,locale,table_label,filename in languages:
         try:
@@ -159,6 +384,12 @@ with sync_playwright() as pw:
             pt.get_by_role("tab",name=table_label,exact=True).wait_for()
             page.locator("#conpt-tab-chart").click()
             page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+            if code!="en":
+                query=parse_qs(urlsplit(page.url).query)
+                assert (query.get("nuclide"),query.get("state"))==(["102Tc"],["1"]),page.url
+            assert "102Tc [m]" in selected.inner_text(),(code,selected.inner_text())
+            if code=="fr":
+                assert "État NUBASE2026 sélectionné" in selected.inner_text()
             labels=json.loads(page.locator("#nuclide-chart").get_attribute("data-labels"))
             assert labels["search"],labels
             if code!="en":
@@ -177,7 +408,16 @@ with sync_playwright() as pw:
     assert page.locator("html").get_attribute("lang")=="en-US"
     assert not clean_dialogs,clean_dialogs
     assert page.locator(".conpt-author a").get_attribute("href")==base
-    print("LANG PASS return to English",flush=True)
+    selected.wait_for(state="visible",timeout=60000)
+    assert "102Tc [m]" in selected.inner_text()
+    page.locator('#nuclide-chart .nc-state-buttons [data-state="43-59-0"]').click()
+    assert "102Tc [g]" in selected.inner_text()
+    page.locator("#conpt-language").select_option(base+"CoN_PT/zh.html")
+    page.wait_for_url(lambda u:urlsplit(u).path==prefix+"CoN_PT/zh.html",wait_until="domcontentloaded",timeout=30000)
+    selected.wait_for(state="visible",timeout=60000)
+    assert parse_qs(urlsplit(page.url).query).get("state")==["0"]
+    assert "102Tc [g]" in selected.inner_text()
+    print("LANG PASS English return and ground-state reset",flush=True)
     print("AUTHOR PASS all six languages link to",base,flush=True)
     ctx.close()
     # Test the real guard: user-entered data must cause a confirmation; cancel
@@ -214,6 +454,49 @@ with sync_playwright() as pw:
     print("GUARD PASS: genuine input cancel preserves data, accept changes language",flush=True)
     print("SITE ACCEPTANCE",base, "live" if args.live else "built" if args.built else "candidate",flush=True)
     ctx.close()
+    # Numeric isomer ordinals are edition-local. 95Pd index 1 in 2020
+    # (1875.13 keV) is index 2 in 2026; 2026 index 1 is 800 keV.
+    ctx=browser.new_context(viewport={"width":1200,"height":900},service_workers="block")
+    route_context(ctx)
+    page=ctx.new_page()
+    chart=page.locator("#nuclide-chart")
+    edition=chart.locator("[name=nc-edition]")
+    card=chart.locator(".nc-card")
+    field=chart.locator("[name=nc-search]")
+    note=chart.locator("[data-nc-edition-reselect]")
+    page.goto(base+"CoN_PT/?evaluation=2020&nuclide=95Pd&state=1",wait_until="domcontentloaded")
+    page.wait_for_function("document.querySelector('#nuclide-chart')?.dataset.chartReady==='true'",timeout=90000)
+    old=card.locator('[data-state="46-49-1"]')
+    old.wait_for(timeout=60000)
+    assert old.get_attribute("aria-pressed")=="true" and "1875.13" in old.inner_text()
+    edition.select_option("2026")
+    page.wait_for_url(lambda u:parse_qs(urlsplit(u).query).get("state")==["reselect"],wait_until="domcontentloaded",timeout=30000)
+    note.wait_for(state="visible",timeout=90000)
+    assert chart.get_attribute("data-active-evaluation")=="2026"
+    assert "95Pd" in note.inner_text() and "NUBASE2026" in note.inner_text()
+    assert not card.is_visible() and field.input_value()=="95Pd"
+    field.press("Enter")
+    card.wait_for(state="visible",timeout=60000)
+    assert not note.is_visible()
+    moved=card.locator('[data-state="46-49-2"]')
+    moved.click()
+    assert moved.get_attribute("aria-pressed")=="true" and "1875.13" in moved.inner_text()
+    wrong=card.locator('[data-state="46-49-1"]')
+    assert wrong.get_attribute("aria-pressed")=="false" and "800" in wrong.inner_text()
+    edition.select_option("2020")
+    page.wait_for_url(lambda u:parse_qs(urlsplit(u).query).get("evaluation")==["2020"],wait_until="domcontentloaded",timeout=30000)
+    note.wait_for(state="visible",timeout=90000)
+    assert not card.is_visible() and field.input_value()=="95Pd"
+    field.press("Enter")
+    ground=card.locator('[data-state="46-49-0"]')
+    ground.click()
+    edition.select_option("2026")
+    page.wait_for_url(lambda u:parse_qs(urlsplit(u).query).get("state")==["0"],wait_until="domcontentloaded",timeout=30000)
+    ground.wait_for(state="visible",timeout=90000)
+    assert ground.get_attribute("aria-pressed")=="true" and not note.is_visible()
+    print("EDITION PASS: 95Pd ordinal is not carried between releases; explicit ground retained",flush=True)
+    ctx.close()
+    feature_inventory(browser)
     browser.close()
 (out/"results.json").write_text(json.dumps({"science":results,"language_errors":lang_errors,"clean_dialogs":clean_dialogs,"guard":guard},indent=2))
 assert not lang_errors,lang_errors
