@@ -130,7 +130,7 @@ def con_presentation_acceptance(page, width, target, iteration):
         d=ev.value
         assert d.failure() is None
         raw=Path(d.path()).read_bytes()
-        assert raw[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
+        assert raw[:8]==bytes.fromhex("89504e470d0a1a0a"),raw[:8].hex()
         (out/("con-"+str(iteration)+"-"+tag+".png")).write_bytes(raw)
         return raw
     control("export-colorbar").check();with_legend=download("legend")
@@ -153,7 +153,7 @@ def con_presentation_acceptance(page, width, target, iteration):
 
 # Feature parity is intentionally independent of the detailed scientific action suite.
 # Check every language and both published entry-point families, not just HTTP/HTML markers.
-FEATURE_CHART = ["[name=nc-edition]","[data-nc-precision-toggle]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]","[data-chart-quick]","[data-quick-plot=chart]","[data-quick-plot=chain]","[data-number-format=plusminus]","[data-number-format=parentheses]","[data-open-studio]","[data-workspace-open=chart]","[data-workspace-open=plot]"]
+FEATURE_CHART = ["[name=nc-edition]","[data-chart-quick] [data-nc-precision-toggle]","[data-chart-quick] [data-nc-precision-status]","[data-chart-quick] [name=nc-mine-show-uncertainty]","[name=nc-classes]","[name=nc-class-method]","[name=nc-class-n]","[name=nc-class-edges]","[name=nc-nz-gate]","[name=nc-colour]","[name=nc-filter]","[name=nc-zpar]","[name=nc-npar]","[name=nc-legend-layout]","[name=nc-isomer-style]","[name=nc-isomer-fields]","[name=nc-isomark]","[name=nc-search]","[name=nc-mine-text]","[name=nc-pchain]","[name=nc-pq]","[name=nc-max-sigma]","[data-series=ame]","[data-nc=png]","[data-nc=csv]","[data-nc=pcsv]","[data-nc=ppng]","[data-mobile-shortcuts=chart] [data-shortcut=keyboard]","[data-mobile-shortcuts=chain] [data-shortcut=keyboard]","[data-chart-quick]","[data-quick-plot=chart]","[data-quick-plot=chain]","[data-number-format=plusminus]","[data-number-format=parentheses]","[data-open-studio]","[data-workspace-open=chart]","[data-workspace-open=plot]"]
 FEATURE_STUDIO = ["source","workspaceMode","x","y","z","colour","mode","plane","mainGeometry","classMethod","classCount","recordFiltersEnabled","scienceNonExtrapolated","scienceExtrapolated","scienceOther","scienceMissing","scienceSigmaFlag","scienceStateGate","scienceAssignmentGate","scienceLifeGate","pairingGate","qualityFilter","sigmaMax","projectionLineMode","projectionSelectedGroups","projectionGroupColour","projectionGroupErrors","chainType","chainQuantity","chainXColumn","chainColour","chainColourMethod","chainColourCount","chainXScale","chainScale","massQuantity","comparisonView","diffRho","side-xy","wall-xy","projectionSideGroup-xy","projectionSideLines-xy","projectionWallGroup-xy","projectionWallLines-xy","projectionScale-xy-x","projectionScale-xy-y","projectionScale-xy-z","side-xz","wall-xz","projectionSideGroup-xz","projectionSideLines-xz","projectionWallGroup-xz","projectionWallLines-xz","projectionScale-xz-x","projectionScale-xz-y","projectionScale-xz-z","side-yz","wall-yz","projectionSideGroup-yz","projectionSideLines-yz","projectionWallGroup-yz","projectionWallLines-yz","projectionScale-yz-x","projectionScale-yz-y","projectionScale-yz-z"]
 FEATURE_ACTIONS = ["save-settings","save-portable-session","full-table-csv","full-table-txt","full-table-xlsx","upsert-mass-row","recalculate-mass-inputs","difference-calculate","png","pdf","svg","csv","txt","xlsx","chain-csv","chain-txt","chain-xlsx","chain-bar-csv","chain-bar-svg"]
 
@@ -185,6 +185,30 @@ def feature_inventory(browser):
                 assert not bad,(route,bad)
                 return len(counts)
             rec["chart_controls"]=inventory(chart,FEATURE_CHART)
+            quick=chart.locator("[data-chart-quick]")
+            assert quick.evaluate("(e)=>e.previousElementSibling?.tagName==='H2'")
+            precision=quick.locator("[data-nc-precision-toggle]")
+            card_precision=chart.locator(".nc-card [data-nc-precision-toggle]")
+            assert card_precision.count()<=1
+            assert chart.locator("[data-nc-precision-toggle]").count()==1+card_precision.count()
+            page.wait_for_function("!document.querySelector('[data-chart-quick] [data-nc-precision-toggle]')?.disabled",timeout=90000)
+            assert chart.get_attribute("data-mass-display-precision")=="full"
+            precision.check()
+            assert chart.get_attribute("data-mass-display-precision")=="official-rounded"
+            assert all(x.is_checked() for x in card_precision.all())
+            precision.uncheck()
+            assert chart.get_attribute("data-mass-display-precision")=="full"
+            assert all(not x.is_checked() for x in card_precision.all())
+            show=quick.locator("[name=nc-mine-show-uncertainty]")
+            assert show.is_checked()
+            show.uncheck()
+            assert chart.get_attribute("data-uncertainty-visible")=="false"
+            assert not chart.locator("[data-nc-global-show]").is_checked()
+            show.check()
+            assert chart.get_attribute("data-uncertainty-visible")=="true"
+            assert chart.locator("[data-nc-global-show]").is_checked()
+            assert quick.locator("[data-number-format=plusminus]").get_attribute("data-example")=="8.123 ± 0.045"
+            assert quick.locator("[data-number-format=parentheses]").get_attribute("data-example")=="8.123(45)"
             studio=chart.locator("[data-nc-studio]")
             assert studio.count()==1
             page.wait_for_function("document.querySelector('[data-nc-studio]')?.dataset.studioMounted==='true'",timeout=30000)

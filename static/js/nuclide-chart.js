@@ -112,9 +112,15 @@
     return '<label class="nc-precision-toggle"><input type="checkbox" data-nc-precision-toggle'+(precisionRounded?' checked':'')+(!precisionTables?' disabled':'')+'> <span data-nc-precision-label>'+escape(precisionLabelsUI[0])+'</span></label> <small class="zg-muted" data-nc-precision-status></small>';
   }
   function ensureMainPrecisionControl(){
-    const bar=root.querySelector('.nc-bar');if(!bar)return;
-    let label=bar.querySelector('.nc-precision-toggle');
-    if(!label){const slot=document.createElement('span');slot.innerHTML=precisionControlHTML();const edition=bar.querySelector('[name="nc-edition"]')?.closest('label');if(edition)edition.after(slot);else bar.prepend(slot);label=slot.querySelector('.nc-precision-toggle');}
+    const quick=root.querySelector('[data-chart-quick]');
+    const edition=root.querySelector('[name="nc-edition"]')?.closest('label');
+    const original=edition?.closest('.nc-bar');
+    const bar=quick||original||root.querySelector('.nc-bar');if(!bar)return;
+    let label=bar.querySelector('.nc-precision-toggle')||original?.querySelector('.nc-precision-toggle');
+    if(!label){const slot=document.createElement('span');slot.innerHTML=precisionControlHTML();if(!quick&&edition)edition.after(slot);else bar.prepend(slot);label=slot.querySelector('.nc-precision-toggle');}
+    // Move the existing primary display control, not a second copy, into the header.
+    // The independently rendered nuclide-card control remains synchronized.
+    if(quick&&!quick.contains(label)){const note=label.nextElementSibling;quick.prepend(label);if(note?.matches('[data-nc-precision-status]'))label.after(note);}
     if(label){label.hidden=false;label.style.display='inline-flex';label.style.alignItems='center';label.style.gap='.35rem';}
   }
   function syncPrecisionControls(){
@@ -3262,16 +3268,32 @@
     if(action){e.preventDefault();if(!e.repeat)action.click();}
   });
   const quickLabels=({
-    en:['Chart shortcuts','Chain shortcuts','Open 3D Studio','Uncertainty notation'],
+    en:['Chart keys ↓','Chain keys ↓','Open 3D Studio','Uncertainty notation'],
     zh:['核素图快捷键','核链图快捷键','打开三维工作室','不确定度表示'],
     fi:['Karttanäppäimet','Ketjunäppäimet','Avaa 3D-studio','Epävarmuuden esitystapa'],
     de:['Kartenkurztasten','Kettenkurztasten','3D-Studio öffnen','Unsicherheitsnotation'],
     ja:['核図表ショートカット','核種系列ショートカット','3Dスタジオを開く','不確かさの表記'],
     fr:['Raccourcis de la carte','Raccourcis des chaînes','Ouvrir le studio 3D','Notation des incertitudes']
-  })[precisionLanguage]||['Chart shortcuts','Chain shortcuts','Open 3D Studio','Uncertainty notation'];
+  })[precisionLanguage]||['Chart keys ↓','Chain keys ↓','Open 3D Studio','Uncertainty notation'];
   const quick=document.createElement('div');quick.dataset.chartQuick='';quick.className='nc-bar';
   const heading=root.querySelector('h2');if(heading)heading.insertAdjacentElement('afterend',quick);else root.prepend(quick);
+  // Match JYU's top-of-chart interaction: move the existing control and reuse
+  // its listeners/state; the independent plot controls remain available.
+  syncPrecisionControls();
+  const uncertaintyLabel=root.querySelector('[name="nc-mine-show-uncertainty"]')?.closest('label');
+  if(uncertaintyLabel)quick.append(uncertaintyLabel);
   const quickButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='zg-btn zg-btn-ghost';b.textContent=label;b.onclick=fn;quick.append(b);return b;};
+  const formatButtons=[];
+  for(const [notation,example] of [['plusminus','8.123 ± 0.045'],['parentheses','8.123(45)']]){
+    const button=quickButton(example,()=>root.zgSetUncertaintyDisplay?.(true,notation));
+    button.dataset.numberFormat=notation;button.dataset.example=example;button.setAttribute('aria-label',quickLabels[3]+': '+example);formatButtons.push(button);
+  }
+  const syncQuick=()=>{for(const button of formatButtons){
+    const active=root.dataset.uncertaintyVisible==='true'&&root.dataset.uncertaintyNotation===button.dataset.numberFormat;
+    button.setAttribute('aria-pressed',String(active));button.textContent=(active?'✓ ':'')+button.dataset.example;
+    button.disabled=typeof root.zgSetUncertaintyDisplay!=='function';
+  }};
+  syncQuick();new MutationObserver(syncQuick).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
   for(const [kind,label] of [['chart',quickLabels[0]],['chain',quickLabels[1]]]){
     const b=quickButton(label,()=>{
       const bar=root.querySelector('[data-mobile-shortcuts="'+kind+'"]');
@@ -3280,16 +3302,6 @@
       (kind==='chart'?cv:pc).focus({preventScroll:true});bar.scrollIntoView({block:'center'});
     });b.dataset.quickPlot=kind;
   }
-  const formatButtons=[];
-  for(const [notation,example] of [['plusminus','±'],['parentheses','( )']]){
-    const button=quickButton(example,()=>root.zgSetUncertaintyDisplay?.(true,notation));
-    button.dataset.numberFormat=notation;button.setAttribute('aria-label',quickLabels[3]+': '+example);formatButtons.push(button);
-  }
-  const syncQuick=()=>{for(const button of formatButtons){
-    button.setAttribute('aria-pressed',String(root.dataset.uncertaintyVisible==='true'&&root.dataset.uncertaintyNotation===button.dataset.numberFormat));
-    button.disabled=typeof root.zgSetUncertaintyDisplay!=='function';
-  }};
-  syncQuick();new MutationObserver(syncQuick).observe(root,{attributes:true,attributeFilter:['data-uncertainty-visible','data-uncertainty-notation']});
   const studio=root.querySelector('[data-nc-studio]');
   if(studio){
     const showStudio=()=>{
