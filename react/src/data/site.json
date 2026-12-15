@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated": "2026-12-15T00:35:40+00:00",
+  "generated": "2026-12-15T07:04:27+00:00",
   "config": {
     "live_theme": "congo",
     "base_url": "https://gezhuang0717.github.io/",
@@ -6098,6 +6098,81 @@
         "facility"
       ],
       "lang": "en",
+      "collected_at": "2026-12-15",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "news",
+      "title": "Newly discovered trick for controlling light in fish could inspire smart materials",
+      "summary": "From the shifting colors of a chameleon's camouflage to the blue stripes of zebrafish turning yellow under stress, color changes in nature have long been known to rely on the movement of light-absorbing or light-reflecting substances within cells. Now, a new study from the…",
+      "url": "https://phys.org/news/2026-12-newly-fish-smart-materials.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-14",
+      "collected_at": "2026-12-15",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "news",
+      "title": "Reconfigurable photonic device uses light to reprogram its own optical state",
+      "summary": "Modern photonic chips manipulate light in much the same way that electronic circuits manipulate electricity. But once manufactured, many of their properties are fixed, and tuning them often requires a constant electrical or heat input. As integrated photonic circuit technology…",
+      "url": "https://phys.org/news/2026-12-reconfigurable-photonic-device-reprogram-optical.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-14",
+      "collected_at": "2026-12-15",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "news",
+      "title": "Slime mold rhythms offer clues to how it tackles complex problems without a nervous system",
+      "summary": "More than eight decades ago, Japanese biologist Noburo Kamiya investigated the rhythmic movement of protoplasm within the slime mold Physarum polycephalum. What followed was a beautiful chain of discoveries by a squad of \"slime mold senseis\" and their coworkers about this…",
+      "url": "https://phys.org/news/2026-12-slime-mold-rhythms-clues-tackles.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-14",
+      "collected_at": "2026-12-15",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "news",
+      "title": "Topological vortices in bulk piezoelectric crystals created for the first time",
+      "summary": "A research team at The Hong Kong Polytechnic University (PolyU) has revealed for the first time the existence of topological vortices inside bulk piezoelectric crystals and successfully engineered these microstructures to substantially boost the materials' electromechanical…",
+      "url": "https://phys.org/news/2026-12-topological-vortices-bulk-piezoelectric-crystals.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-14",
+      "collected_at": "2026-12-15",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "news",
+      "title": "TAI-seq reveals factors shaping peripheral T-cell clonal selection during infection",
+      "summary": "Researchers led by Professors Yang Pengyuan and Lou Jizhong from the Institute of Biophysics of the Chinese Academy of Sciences have developed a new method for simultaneous detection of T cell immune recognition and epigenetic regulatory features. Named Transcriptome,…",
+      "url": "https://phys.org/news/2026-12-tai-seq-reveals-factors-peripheral.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-14",
       "collected_at": "2026-12-15",
       "verification_status": "feed-collected"
     },
