@@ -230,29 +230,53 @@ JS = """
  const rfq=document.getElementById('tf-rfq-workbench');
  const sections=[...document.querySelectorAll('[data-tf-tool]')];
  const hashes={penning:'#penning-motion',mr:'#g-mr',tof:'#g-tof',pi:'#g-pi',rfq:'#g-rfq',laser:'#g-laser'};
+ const subHashes={
+   penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier'},
+   mr:{classic:'#g-mr',advanced:'#g-mr-workbench'},
+   tof:{classic:'#g-tof',advanced:'#g-tof-workbench',fancier:'#g-tof-fancier'},
+   pi:{classic:'#g-pi',fancier:'#g-pi-fancier'}
+ };
+ const rootFor=key=>key==='penning'?lab.querySelector('[data-local-tabs]'):sections.find(s=>s.dataset.tfTool===key);
+ const keyForHash=h=>Object.keys(hashes).find(k=>hashes[k]===h||Object.values(subHashes[k]||{}).includes(h))
+   ||(h==='#rfq-workbench'?'rfq':null)
+   ||(h&&document.getElementById(h.slice(1))?.closest('#tf-penning')?'penning':null)
+   ||(h?document.getElementById(h.slice(1))?.closest('[data-tf-tool]')?.dataset.tfTool:null);
+ function selectedHash(key){
+   const selected=rootFor(key)?.querySelector('[data-local-tab][aria-selected="true"]')?.dataset.localTab;
+   return subHashes[key]?.[selected]||hashes[key];
+ }
+ function saveHash(key){
+   const u=new URL(location.href);u.hash=selectedHash(key);history.replaceState(null,'',u);
+ }
+
  function activate(key,write){
    if(!tabs.some(t=>t.dataset.tfTab===key))key='penning';
    tabs.forEach(b=>{const on=b.dataset.tfTab===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
    lab.hidden=key!=='penning';games.hidden=key==='penning';
    sections.forEach(s=>s.hidden=s.dataset.tfTool!==key);
    if(rfq)rfq.hidden=key!=='rfq';
-   if(write){const u=new URL(location.href);u.hash=hashes[key];history.replaceState(null,'',u);}
+   if(write)saveHash(key);
    document.documentElement.dataset.tfActive=key;
    requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));});
  }
  function fromHash(){
-   let h=location.hash;let key=Object.keys(hashes).find(k=>hashes[k]===h);
-   if(!key&&h==='#rfq-workbench')key='rfq';
-   if(!key&&h){const el=document.getElementById(h.slice(1));key=el?.closest('[data-tf-tool]')?.dataset.tfTool;}
-   activate(key||'penning',false);
+   activate(keyForHash(location.hash)||'penning',false);
  }
  tabs.forEach((b,i)=>{
    b.addEventListener('click',()=>activate(b.dataset.tfTab,true));
    b.addEventListener('keydown',e=>{let j;if(e.key==='ArrowRight')j=(i+1)%tabs.length;else if(e.key==='ArrowLeft')j=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=tabs.length-1;
    if(j!==undefined){e.preventDefault();activate(tabs[j].dataset.tfTab,true);tabs[j].focus();}});
  });
+ // Local tabs update their selected state before these delegated listeners run.
+ function saveSubtab(e){
+   if(!e.target.closest('[data-local-tab]'))return;
+   const key=document.documentElement.dataset.tfActive;
+   if(key&&subHashes[key])saveHash(key);
+ }
+ document.addEventListener('click',saveSubtab);
+ document.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key))saveSubtab(e);});
  const lang=document.getElementById('tf-language');
- lang.addEventListener('change',()=>{const u=new URL(lang.value,location.href);u.search=location.search;u.hash=hashes[document.documentElement.dataset.tfActive]||hashes.penning;location.assign(u.href);});
+ lang.addEventListener('change',()=>{const u=new URL(lang.value,location.href);u.search=location.search;u.hash=selectedHash(document.documentElement.dataset.tfActive)||hashes.penning;location.assign(u.href);});
  window.addEventListener('hashchange',fromHash);
  window.addEventListener('load',()=>window.dispatchEvent(new Event('resize')));
  fromHash();

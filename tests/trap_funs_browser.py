@@ -101,6 +101,38 @@ with sync_playwright() as pw:
             p.locator("#tf-tab-penning").click()
             assert p.locator("#tf-penning").is_visible()
             assert p.locator("#zg-ratio").input_value()=="24"
+            # Real-data regression: manual values must not appear editable while calibrated.
+            p.locator("#penning-fancier-tab").click()
+            pp=p.locator("#penning-motion-fancier")
+            p.wait_for_function("document.querySelector('#penning-motion-fancier input[name=B]')?.disabled",timeout=30000)
+            for name in ("B","voltage","d"):
+                assert pp.locator(f"input[name={name}]").is_disabled(),name
+                assert pp.locator(f"input[name={name}]").locator("xpath=ancestor::label").locator(".wb-paired-range").is_disabled(),name
+            pp.locator(".zg-cal-toggle").click()
+            pp.locator("[name=cal-on]").uncheck()
+            assert pp.locator("input[name=B]").is_enabled()
+            pp.locator(".zg-cal-x").click()
+            pp.locator("input[name=B]").fill("5")
+            pp.locator(".zg-cal-toggle").click()
+            pp.locator("[name=cal-on]").check()
+            pp.locator(".zg-cal-x").click()
+            assert pp.locator("input[name=B]").is_disabled()
+            assert float(pp.locator("input[name=B]").input_value())==5
+            for key,sub,fragment in (("mr","advanced","g-mr-workbench"),("tof","fancier","g-tof-fancier"),("pi","fancier","g-pi-fancier")):
+                p.locator("#tf-tab-"+key).click()
+                p.locator("#"+key+"-"+sub+"-tab").click()
+                assert urlsplit(p.url).fragment==fragment
+                if key=="tof":
+                    assert p.locator("#g-tof-fancier input[name=B]").is_disabled()
+                if key=="pi":
+                    for name in ("B","u0","dch"):
+                        assert p.locator(f"#g-pi-fancier input[name={name}]").is_disabled()
+                p.reload(wait_until="domcontentloaded")
+                assert p.locator("#tf-tab-"+key).get_attribute("aria-selected")=="true"
+                assert p.locator("#"+key+"-"+sub+"-tab").get_attribute("aria-selected")=="true"
+                if key!="pi":
+                    p.wait_for_function("document.querySelector('[data-workbench][data-active-evaluation]')",timeout=30000)
+                p.wait_for_function("document.querySelector('[data-games][data-active-evaluation]')",timeout=90000)
             assert not err,err
             assert not bad,bad
             results.append({"width":width,"tools":keys,"pass":True})
@@ -112,15 +144,18 @@ with sync_playwright() as pw:
     p.goto(base+"trap_funs/",wait_until="domcontentloaded")
     for lang,locale in (("en","en-US"),("zh","zh-CN"),("fi","fi-FI"),("de","de-DE"),("ja","ja-JP"),("fr","fr-FR"),("en","en-US")):
         try:
-            p.locator("#tf-tab-rfq").click()
+            p.locator("#tf-tab-tof").click()
+            p.locator("#tof-fancier-tab").click()
             dest=base+"trap_funs/"+("" if lang=="en" else lang+".html")
             sel=p.locator("#tf-language")
             if sel.input_value()!=dest:
                 sel.select_option(dest)
                 p.wait_for_url(lambda u:urlsplit(u).path==urlsplit(dest).path,wait_until="domcontentloaded")
             assert p.locator("html").get_attribute("lang")==locale
-            assert p.locator("#tf-tab-rfq").get_attribute("aria-selected")=="true"
-            assert p.locator("#g-rfq").is_visible()
+            assert p.locator("#tf-tab-tof").get_attribute("aria-selected")=="true"
+            assert p.locator("#tof-fancier-tab").get_attribute("aria-selected")=="true"
+            assert urlsplit(p.url).fragment=="g-tof-fancier"
+            assert p.locator("#g-tof-fancier").is_visible()
             assert p.locator(".tf-author a").get_attribute("href")==base
             assert p.locator("#tf-tabs [role=tab]").count()==len(keys)
             assert p.locator("#g-laser").count()==int(traps)
