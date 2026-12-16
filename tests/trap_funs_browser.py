@@ -38,6 +38,19 @@ def context(browser,width):
     c=browser.new_context(viewport={"width":width,"height":900},accept_downloads=True,service_workers="block")
     if not a.live:c.route("**/*",route)
     return c
+# A DOM canvas can exist but remain blank if a required script was forbidden.
+# Test the principal visible 2D plot after the corresponding model has initialized.
+def plotted(page, section):
+    page.wait_for_function("""selector=>{
+      const box=document.querySelector(selector);if(!box)return false;
+      return [...box.querySelectorAll('canvas')].filter(c=>c.clientWidth>0&&c.clientHeight>0).some(c=>{
+        const ctx=c.getContext('2d');if(!ctx||c.width<10||c.height<10)return false;
+        const image=ctx.getImageData(0,0,c.width,c.height).data;
+        const step=4*Math.max(1,Math.floor(image.length/4/25000));const colors=new Set();
+        for(let i=0;i<image.length;i+=step){if(image[i+3])colors.add(image[i]+','+image[i+1]+','+image[i+2]);if(colors.size>=4)return true;}
+        return false;
+      });
+    }""",arg=section,timeout=30000)
 keys=["penning","mr","tof","pi","rfq"]+(["laser"] if traps else [])
 errors=[];results=[]
 with sync_playwright() as pw:
@@ -96,6 +109,7 @@ with sync_playwright() as pw:
                     assert box.locator("[data-laser=molasses]").is_visible()
                     assert box.locator("[data-local-tab]").count()>=5
                     assert p.locator("[data-laser=molasses] canvas").count()>0
+                if k!="laser":plotted(p,"#g-"+k)
                 print("TOOL PASS",width,k,flush=True)
                 p.screenshot(path=str(out/f"{width}-{k}.png"))
             p.locator("#tf-tab-penning").click()
@@ -105,6 +119,7 @@ with sync_playwright() as pw:
             p.locator("#penning-fancier-tab").click()
             pp=p.locator("#penning-motion-fancier")
             p.wait_for_function("document.querySelector('#penning-motion-fancier input[name=B]')?.disabled",timeout=30000)
+            plotted(p,"#penning-motion-fancier")
             for name in ("B","voltage","d"):
                 assert pp.locator(f"input[name={name}]").is_disabled(),name
                 assert pp.locator(f"input[name={name}]").locator("xpath=ancestor::label").locator(".wb-paired-range").is_disabled(),name
@@ -122,6 +137,9 @@ with sync_playwright() as pw:
                 p.locator("#tf-tab-"+key).click()
                 p.locator("#"+key+"-"+sub+"-tab").click()
                 assert urlsplit(p.url).fragment==fragment
+                if key in ("mr","tof"):
+                    p.wait_for_function("selector=>{const el=document.querySelector(selector+' .wb-summary');return el&&el.textContent.trim()&&!el.textContent.includes('Loading evaluated nuclear data');}",arg="#"+fragment,timeout=30000)
+                plotted(p,"#"+fragment)
                 if key=="tof":
                     assert p.locator("#g-tof-fancier input[name=B]").is_disabled()
                 if key=="pi":
