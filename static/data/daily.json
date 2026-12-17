@@ -1,6 +1,145 @@
 {
   "entries": [
     {
+      "date": "2026-12-17",
+      "type": "job",
+      "title": "3 PhD Positions in Hadron Theory — Mainz U.",
+      "summary": "Europe · deadline 2027-01-11 · PHD. See the original job announcement for details.",
+      "url": "https://inspirehep.net/jobs/3243460",
+      "source": "INSPIRE-HEP Jobs — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "deadline": "2027-01-11",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "news",
+      "title": "Improving the consistency of lipid nanoparticles for RNA-based medicines",
+      "summary": "When you receive an RNA vaccine, the RNA is packaged in lipid nanoparticles (LNPs). The distribution of RNA among individual particles and its arrangement within them can influence how LNPs interact with cells and release their RNA. Even LNPs made with the same ingredients can…",
+      "url": "https://phys.org/news/2026-12-lipid-nanoparticles-rna-based-medicines.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "news",
+      "title": "Scientists reveal supramolecular basis for how light energy may spill between photosystems",
+      "summary": "When sunlight is captured for photosynthesis, some of that energy can \"spill over\" from one part of the photosynthetic machinery to another. By showing how these two parts are arranged in three different organisms, a new study revealed that they can link up directly or through…",
+      "url": "https://phys.org/news/2026-12-scientists-reveal-supramolecular-basis-energy.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "news",
+      "title": "Superconductivity in high-pressure hydrides confirmed near the ice point",
+      "summary": "Materials that conduct electricity at room temperature without electrical resistance could revolutionize energy transmission, quantum technologies and many other technical applications. Typically, this phenomenon—known as superconductivity—occurs well below ambient temperature.",
+      "url": "https://phys.org/news/2026-12-superconductivity-high-pressure-hydrides-ice.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "news",
+      "title": "Underground CO₂ storage models can miss mixing effects that skew predictions",
+      "summary": "If we succeed in capturing CO₂, what do we do with it? This is one of the big questions for the future of our planet's climate. Can CO₂ be stored safely underground over geological time scales? Many numerical models have been developed to address this question—but Marco De…",
+      "url": "https://phys.org/news/2026-12-underground-storage-effects-skew.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "news",
+      "title": "SuperSUN: A high-density source of ultracold neutrons for low-energy particle physics experiments",
+      "summary": "SuperSUN is the new high-density UCN source developed at the Institut Laue-Langevin (ILL). The storage density of 273 neutrons/cm3 is the highest ever achieved. For the first time, continuous operation with an intense, broad-spectrum cold-neutron beam has been demonstrated over…",
+      "url": "https://phys.org/news/2026-12-supersun-high-density-source-ultracold.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "paper",
+      "title": "Magnetic rotation in the four $N=75$ odd-odd isotones in the $A≈130$ mass region",
+      "summary": "Author(s): Kang-Shuai Su, Ke-Yan Ma, and Guo-Mo Zeng The four magnetic dipole bands with the configuration $π{g}_{7/2}{h}_{11/2}^{2}⊗ν{h}_{11/2}$ in the $N=75$ odd-odd isotones $^{132}\\mathrm{La}, ^{134}\\mathrm{Pr}, ^{136}\\mathrm{Pm}$, and $^{138}\\mathrm{Eu}$ in the $A≈130$…",
+      "url": "http://link.aps.org/doi/10.1103/vpjb-vgmh",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "paper",
+      "title": "Tensor analyzing power ${T}_{20}$ in the reaction $γ\\stackrel{⃗}{d}→pn$ at photon energies 350–680 MeV",
+      "summary": "Author(s): V. V. Gauzshtein et al. We present measurements of the tensor analyzing power ${T}_{20}$ in the reaction $γd→pn$ at photon energies ${E}_{γ}=350–680\\phantom{\\rule{0.28em}{0ex}}\\mathrm{MeV}$. The experiment was performed at the VEPP-3 storage ring using an internal…",
+      "url": "http://link.aps.org/doi/10.1103/y7ml-h1bt",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "paper",
+      "title": "Investigating the mid-mass decay systematics using a dynamical cluster-decay model",
+      "summary": "Author(s): Amritpal Singh, Maninder Kaur, Varinderjit Singh, and Rupinder Kaur The isospin dependence of different decay channels in neutron-rich compound nuclei has been investigated within the framework of the dynamical cluster-decay model (DCM) by analyzing the…",
+      "url": "http://link.aps.org/doi/10.1103/t56m-k3b5",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-16",
+      "collected_at": "2026-12-17",
+      "verification_status": "feed-collected"
+    },
+    {
       "date": "2026-12-16",
       "type": "preprint",
       "title": "Are neutrinos their own antiparticles? The quest for neutrinoless double beta decay",
@@ -14907,7 +15046,7 @@
     }
   ],
   "health": {
-    "checked_at": "2026-12-16T22:46:32+00:00",
+    "checked_at": "2026-12-17T07:43:56+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -14924,7 +15063,7 @@
       {
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
-        "matched": 5,
+        "matched": 6,
         "new": 1
       },
       {
@@ -14954,8 +15093,8 @@
       {
         "source": "Physical Review C",
         "status": "PASS",
-        "matched": 15,
-        "new": 0
+        "matched": 14,
+        "new": 3
       },
       {
         "source": "Nature Physics",
