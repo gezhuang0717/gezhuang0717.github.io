@@ -20,3 +20,5 @@ Date: 2026-12-18 (Helsinki). Source baseline: website commit 90a1680c3c5e47d1f36
 
 
 - OES49.1: enabled regional 2D/3D range flags and chain-window flag explicitly, reset axis scales to linear, and translated manuscript preset error messages; added a source-level regression test. / 已明确启用区域二维/三维与链图范围、复位线性坐标及中文错误提示，并增加回归测试。
+
+- CI diagnostic follow-up: the extracted chart fixture now supplies the actual production language variable; retained four diagnostic assertions and added English/Chinese pairing-label assertions. Six diagnostic tests passed locally, bringing the two locally run groups to 21 tests. The comprehensive publication workflow must still pass before the public build is accepted. / 全量 CI 的核素图诊断测试补充实际运行所需的语言上下文，保留原诊断断言并增加中英文配对标签测试。六项诊断测试通过，两组本地测试合计 21 项，仍需完整发布流程验收。
