@@ -81,3 +81,9 @@ Only six existing blog index HTML files are updated. The JYU updater retains eac
 ## Related independent scientific sharing site
 
 See [trap_funs_README.md](trap_funs_README.md) for the lightweight interactive trap page and its second Blog entry. Laser cooling remains exclusive to the Traps hosting site. Both sharing websites use the existing asset trees and can be installed independently on JYU.
+
+## 18 December 2026: repair of stale JYU standalone pages
+
+Live CoN_PT failed with `Missing local workspace` and zero OES filters, while the existing JYU Lab rendered a 3D AME mass-excess plot with 3723 points. The standalone HTML was older than Lab and included different content hashes; the mass-quantity-menu script tag was absent. Regenerate all six mirror pages using the **current** Lab/Games/lab-panel HTML, not manual query-string edits. The repaired installer validates content-hashed scripts before write, detects mismatched mirror script URLs on verify, preserves existing gzip/plain bytes when unchanged, and verifies decoded HTTPS content. Its preview is read-only. Use the three SSH commands above; they do not upgrade the underlying older scientific software. The complete JYU build must still be applied to enable the newest manuscript pages.
+
+中文：独立 CoN/PT 六语言页面的脚本版本过旧；JYU Lab 三维绘图正常。用本安装器从当前 Lab、Games、lab-panel 重新生成六个镜像 HTML，先预览，再部署和验证。不要使用旧增量补丁或仅改版本字符串。

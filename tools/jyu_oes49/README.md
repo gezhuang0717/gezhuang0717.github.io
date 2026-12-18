@@ -1,3 +1,5 @@
+> **Superseded for live recovery (2026-12-18).** The old CoN_PT HTML lacks a required script and cannot safely be repaired by changing query strings. Do not apply this historical OES49 patch to the currently broken JYU mirror. Use the reviewed `tools/CoN_PT_install.py` six-page repair first; afterwards use the complete validated JYU artifact for the new manuscript features. The previous patch predates the local figure atlas.
+
 # JYU university-server incremental deployment OES49
 Pinned source: https://github.com/gezhuang0717/gezhuang0717.github.io/commit/495d0adee2bb659f199daf924740684bffc618fb
 The JYU CoN/PT live site is independently hosted; on Dec 18 it still lacked the 16 OES filters. This patch is a compact alternative to the full site release and retains the previously used gzip-aware preview, verified atomic update and private rollback workflow. It includes the LD laboratory and figure atlas in addition to the earlier OES scripts.
