@@ -1,3 +1,5 @@
+> **For CoN, mass filters, OES, the LD laboratory, manuscript atlas and Studio updates, use the [standalone incremental updater](jyu_incremental_oes49_7/README.md). A full website archive is not required for those targeted changes.** The full-site procedure below is reserved for explicit whole-site replacement.
+
 # Complete JYU website deployment
 
 This replaces the Lab-only patch. The personal website repository is canonical.

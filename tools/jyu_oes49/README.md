@@ -1,3 +1,5 @@
+> Current preferred replacement: [OES49.7 single-file incremental updater](../jyu_incremental_oes49_7/README.md). Historical notes below are retained for provenance; do not use the historical patch against current JYU.
+
 > **Superseded for live recovery (2026-12-18).** The old CoN_PT HTML lacks a required script and cannot safely be repaired by changing query strings. Do not apply this historical OES49 patch to the currently broken JYU mirror. Use the reviewed `tools/CoN_PT_install.py` six-page repair first; afterwards use the complete validated JYU artifact for the new manuscript features. The previous patch predates the local figure atlas.
 
 # JYU university-server incremental deployment OES49
