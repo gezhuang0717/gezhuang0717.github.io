@@ -2734,9 +2734,9 @@
   const oesGuide=window.ZGMassSurface.chooseGuide();
   if(oesGuide)oesHint.after(oesGuide);
   const paperPicker=window.ZGMassSurface.examplePicker(document,async(r,view)=>{
-    if(!chartReady||evaluationYear!=='2026')throw Error('AME2026 must be active');
+    if(!chartReady||evaluationYear!=='2026')throw Error(precisionLanguage==='zh'?'请先选择 AME2026。':'Select AME2026 first.');
     if(root.zgGetCoordinateGate?.()?.enabled)throw Error(precisionLanguage==='zh'?'请先关闭共享 N/Z 范围筛选。':'Disable the shared N/Z gate first.');
-    const anchor=M.get(key(r.z,r.n));if(!anchor)throw Error('Example anchor unavailable');
+    const anchor=M.get(key(r.z,r.n));if(!anchor)throw Error(precisionLanguage==='zh'?'示例中心核素不可用。':'Example anchor unavailable.');
     if(view==='chain'){
       pq.value=r.q;pchain.value=r.axis==='N'?'Z':'N';shellX.value='';
       root.querySelector('[data-series=ame]').checked=true;
@@ -2748,11 +2748,11 @@
       chainInput('xscale').value='data';chainInput('yscale').value='all';plotChain(anchor);
       pc.scrollIntoView({block:'center'});
     }else{
-      const studio=root.querySelector('[data-nc-studio]');if(!studio)throw Error('Studio unavailable');
+      const studio=root.querySelector('[data-nc-studio]');if(!studio)throw Error(precisionLanguage==='zh'?'三维工作台不可用。':'Studio unavailable.');
       studio.open=true;studio.scrollIntoView({block:'start'});
       // Lazy Studio mount; transfer only an explicit click, never auto-load on navigation.
       for(let i=0;i<160&&(!root.zgApplyManuscriptExample||!['ready','empty'].includes(studio.dataset.studioState));i++)await new Promise(ok=>setTimeout(ok,50));
-      if(!root.zgApplyManuscriptExample)throw Error('Studio not ready');
+      if(!root.zgApplyManuscriptExample)throw Error(precisionLanguage==='zh'?'三维工作台尚未就绪。':'Studio not ready.');
       await root.zgApplyManuscriptExample(r,view);
     }
   });

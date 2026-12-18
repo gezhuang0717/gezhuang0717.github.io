@@ -814,12 +814,12 @@ root.zgApplyManuscriptExample=async(r,view)=>{
  for(const [id,cfg] of referenceSettings)referenceSettings.set(id,{...cfg,enabled:false});
  rebuildReferenceControls();await changeSource(true,false);if(dataset?.selectionId!=='ame')throw Error(words('AME2026 unavailable','AME2026 无法载入'));
  const setAll=o=>Object.entries(o).forEach(([k,x])=>set(k,x));
- setAll({x:'N',y:'Z',z:r.q,colour:'',sizecol:'',weight:'',weightEnabled:false,mode:view==='2d'?'heat-value':'scatter',plane:view==='2d'?'xy':'3d',binMode:'unit',palette:'coolwarm',magicGuides:true,magicPoints:true,measured:true,xmin:r.N[0],xmax:r.N[1],ymin:r.Z[0],ymax:r.Z[1],errorMode:'z',equalNuclear:true});
+ setAll({x:'N',y:'Z',z:r.q,colour:'',sizecol:'',weight:'',weightEnabled:false,mode:view==='2d'?'heat-value':'scatter',plane:view==='2d'?'xy':'3d',binMode:'unit',palette:'coolwarm',magicGuides:true,magicPoints:true,measured:true,xscale:'linear',yscale:'linear',zscale:'linear',rangeX:true,rangeY:true,rangeZ:false,xmin:r.N[0],xmax:r.N[1],ymin:r.Z[0],ymax:r.Z[1],errorMode:'z',equalNuclear:true});
  if(view==='chain'){
    setAll(chainDefaults);hiddenChainSeries.clear();fitChain();const n=r.axis==='N',fixed=n?r.Z:r.N,xrange=n?r.N:r.Z;
    set('chainType',n?'isotope':'isotone');syncChainType();const centre=n?r.z:r.n;
    const others=fixed[1]-fixed[0]>8?[]:Array.from({length:fixed[1]-fixed[0]+1},(_,i)=>fixed[0]+i).filter(x=>x!==centre).filter(x=>!['ca','zr','gd'].some(id=>r.id.startsWith(id+'-'))||x%2===0).slice(0,5);
-   setAll({chainQuantity:r.q,chainCoordinate:n?'N':'Z',['chainFixed'+(n?'Z':'N')]:centre,['chainExtra'+(n?'Z':'N')]:others.join(','),chainXMin:xrange[0],chainXMax:xrange[1],chainMeasured:true,chainErrors:true,chainGaps:false});
+   setAll({chainQuantity:r.q,chainCoordinate:n?'N':'Z',['chainFixed'+(n?'Z':'N')]:centre,['chainExtra'+(n?'Z':'N')]:others.join(','),chainRangeX:true,chainXMin:xrange[0],chainXMax:xrange[1],chainMeasured:true,chainErrors:true,chainGaps:false});
  }
  syncWorkspaceUI();await refresh();
  if(host.dataset.studioState==='error'||!Number(host.dataset.studioPoints))throw Error(words('No valid plotted rows; check source and filters','无有效绘图数据，请检查来源和筛选'));
@@ -2693,7 +2693,7 @@ async function init(){
 
 host.addEventListener('toggle',()=>{if(host.open){if(!ready)init();else if(!(chainActive()?chainData:prepared.length)&&!loading)changeSource(false);else scheduleRender();}});
 new MutationObserver(()=>{if(host.open&&!ready)init();}).observe(root,{attributes:true,attributeFilter:['data-chart-ready']});
-syncWorkspaceUI();syncMassDraft();host.dataset.studioVersion='20261218-OES49-manuscript-LD';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
+syncWorkspaceUI();syncMassDraft();host.dataset.studioVersion='20261218-OES49.1-manuscript-LD';host.dataset.studioMounted='true';host.dataset.studioPhase='mounted';
 if(host.open)init();
 }
 function start(){try{mountStudio();}catch(e){const h=document.querySelector('[data-nc-studio]');if(h){h.dataset.studioState='error';h.dataset.studioPhase='mount';h.dataset.studioError=String(e?.message||e);const p=h.querySelector('[data-studio-content]');if(p)p.textContent='Nuclear Studio initialization failed: '+h.dataset.studioError;}console.error('Nuclear Studio mount:',e);}}

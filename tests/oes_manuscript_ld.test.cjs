@@ -18,3 +18,10 @@ test('Manuscript recipes use real quantity identities and valid OES anchor stenc
  const get=(z,n)=>m.get(z+','+n);
  for(const r of rs){assert.ok(S.quantities.includes(r.q),r.id);assert.ok(r.en&&r.zh&&r.Z[0]<=r.z&&r.z<=r.Z[1]&&r.N[0]<=r.n&&r.n<=r.N[1],r.id);if(S.paper[r.q])assert.ok(S.evaluatePaper(r.q,r.z,r.n,get),r.id);}
 });
+test('Studio manuscript presets explicitly enable their declared N/Z and chain windows',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../static/js/nuclear-3d-ui.js'),'utf8');
+ const block=source.split('root.zgApplyManuscriptExample=async')[1].split('const examples=')[0];
+ assert.match(block,/rangeX:true,rangeY:true,rangeZ:false,xmin:r\.N\[0\],xmax:r\.N\[1\],ymin:r\.Z\[0\],ymax:r\.Z\[1\]/);
+ assert.match(block,/chainRangeX:true,chainXMin:xrange\[0\],chainXMax:xrange\[1\]/);
+ assert.match(block,/xscale:'linear',yscale:'linear',zscale:'linear'/);
+});

@@ -8,7 +8,7 @@ Date: 2026-12-18 (Helsinki). Source baseline: website commit 90a1680c3c5e47d1f36
 - The standalone OES term-table heading is now “Weighted contribution (keV)” / “加权贡献（keV）”; it still contains the mathematically necessary signed weighted mass term. Numerical stencils and covariance calculations are unchanged.
 - LD5/LD9 laboratory: refit on the unrounded AME2026 non-extrapolated ground-state masses, minimum N,Z defaults to 8. Separate OLS for 5 and 9 coefficients with fixed p5=0.5 and editable p9=0.365. Design columns are normalized and a twice-orthogonalized QR factorization avoids normal equations. Binding and signed mass residuals differ in sign. Interactive same-scale 2D residual maps, rotatable 3D point landscape, signed term contributions for 132Sn/208Pb/56Ni, chain-filter residuals, parity RMS, CSV/TXT exports.
 - Default validation: 2592 nuclei, RMS LD5=3.1782593062015576 MeV, LD9=2.4456972703055717 MeV; LD9 B(132Sn)=1091.9092393708308 MeV at p=0.365. Full paper uses a 2020 blocked selection and chain bootstrap; the browser is a fixed-exponent exploratory 2026 refit, not a held-out test or bootstrap/covariance reproduction. Uncertainty on fitted parameters is not invented.
-- Numerical and source tests: node --test tests/oes_manuscript_ld.test.cjs tests/mass_quantity_menu.test.cjs tests/oes_v43.test.cjs tests/additional_mass_filters.test.cjs. 14 passing; existing covariance suite independently checked 30146 clean OES stencils. Local Chromium executable was missing, so browser acceptance of the changed version is still outstanding. The pre-change live public lab had 16 OES filters, JYU CoN/PT had 0, and the JYU standalone calculator had 16. JYU requires its own separate deployment; a GitHub commit does not update the university server.
+- Numerical and source tests: node --test tests/oes_manuscript_ld.test.cjs tests/mass_quantity_menu.test.cjs tests/oes_v43.test.cjs tests/additional_mass_filters.test.cjs. 15 passing; existing covariance suite independently checked 30146 clean OES stencils. Local Chromium executable was missing, so browser acceptance of the changed version is still outstanding. The pre-change live public lab had 16 OES filters, JYU CoN/PT had 0, and the JYU standalone calculator had 16. JYU requires its own separate deployment; a GitHub commit does not update the university server.
 
 ## 中文
 - 共享模块新增 64 个可编辑 AME2026 绘图初始设置。六个核区与五种物理量、全部 16 个 OES 核素图、跨壳端点、奇数质子对比量、Ba/Pt/Au 区域、三个候选核素及奇偶/跨链研究。核素图、链图、二维图、三维工作台使用同一编号。
@@ -16,5 +16,7 @@ Date: 2026-12-18 (Helsinki). Source baseline: website commit 90a1680c3c5e47d1f36
 - 独立图集保留 Literature 版本的 13 组原始论文图及 PDF 链接。合成质量面、闭壳/奇偶统计、模型比较、质量替换、版本筛选与协方差统计为静态论文图，不冒充实时重算。
 - 独立 OES 计算器表头将 w × ME 改为“加权贡献（keV）”，保留正确的带符号加权数值；没有更改科学质量组合或误差传播。
 - 液滴拟合页可重新执行等权最小二乘拟合，比较参数、核素各项结合能贡献、同尺度二维残差图、三维散点图、同位素/同中子素链局域残差及奇偶分类 RMS，可保存 CSV/TXT。默认 2592 个非外推 AME2026 基态；LD5 RMS 3.178259 MeV，LD9 RMS 2.445697 MeV。浏览器未执行论文整链自助法或 AMDC 协方差全覆盖统计，不应将训练误差当作独立预测结果。
-- GitHub Pages 与 JYU 两处发布独立。源代码单元测试 14 项通过；改版后浏览器验收需继续，JYU 尚需部署。
+- GitHub Pages 与 JYU 两处发布独立。源代码单元测试 15 项通过；改版后浏览器验收需继续，JYU 尚需部署。
 
+
+- OES49.1: enabled regional 2D/3D range flags and chain-window flag explicitly, reset axis scales to linear, and translated manuscript preset error messages; added a source-level regression test. / 已明确启用区域二维/三维与链图范围、复位线性坐标及中文错误提示，并增加回归测试。
