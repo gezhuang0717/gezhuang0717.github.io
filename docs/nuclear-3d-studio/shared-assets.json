@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-studio-shared-v1",
   "canonical_repository": "gezhuang0717/gezhuang0717.github.io",
-  "canonical_source_commit": "495d0adee2bb659f199daf924740684bffc618fb",
-  "release": "OES49.1-manuscript-LD",
+  "canonical_source_commit": "7cd3774931082c73b0e14afa4e841ee6f4bae753",
+  "release": "OES49.1-manuscript-LD-validated-fixture",
   "files": {
     "layouts/_shortcodes/nuclide-chart.html": "1d9ff4acc28258ae7fc841da46cc6103e712f31c",
     "data/nuclide_chart_labels.yaml": "31fadfca4cf5a35dbca348abf37adb6826fa96a6",
@@ -391,6 +391,7 @@
     "static/oes/ld.js": "4b62ffa01a97279e56ac21b2383bb45c2bb7ba1c",
     "static/oes/figures.html": "e2424d94b7a5fe55a7aeb687fea846f616b43fc6",
     "tests/oes_manuscript_ld.test.cjs": "596a36336a75289232d26349e4acbb0618dda74c",
-    "docs/nuclear-3d-studio/OES49_MANUSCRIPT_LD_EN_ZH.md": "1409f50827c6e15dd45560614a22ac57788bf084"
+    "docs/nuclear-3d-studio/OES49_MANUSCRIPT_LD_EN_ZH.md": "be5d594c14980771f4c9ef59704755d0978c929c",
+    "tests/chart_diagnostics.test.cjs": "a28a54643cfd126589bdadb1397a24f73d681301"
   }
 }
