@@ -346,7 +346,7 @@ def remote(action, backup_name=None):
     z,m=package(files)
     deploy(root,home,z,m,action)
 
-PIN='c357f1df4e1db357a46978b5e297d6855c2eb626'
+PIN='495d0adee2bb659f199daf924740684bffc618fb'
 PAYLOAD = 'BUILD_REQUIRED'
 MATRIX='data/ame2026-covariance.bin'
 def matrix_ok(data):

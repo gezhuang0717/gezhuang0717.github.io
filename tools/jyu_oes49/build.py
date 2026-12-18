@@ -2,15 +2,15 @@
 """Build a small, intact OES49 patch from pinned Git blobs; no server changes."""
 import argparse, hashlib, re, urllib.request, zipfile
 from pathlib import Path
-PIN = 'c357f1df4e1db357a46978b5e297d6855c2eb626'
+PIN = '495d0adee2bb659f199daf924740684bffc618fb'
 FILES = {
   "static/js/mass-quantity-menu.js": "1c541f5025c8b2c12840d0d1f7b3495336a72b79",
   "static/js/mass-surface.js": "0f3bd69b4b3b070e41d6cd3f77f7757330d6bfaa",
   "static/js/measured-masses-ui.js": "e161dc3dd699ef0c4f1fdf45ee7c946755eac9d0",
   "static/js/measured-masses.js": "4f2d035176e02b8028769e8e846a1549ae478b49",
-  "static/js/nuclear-3d-ui.js": "1adbaf03fa1a137929ae0001acf09d9beb6a6233",
+  "static/js/nuclear-3d-ui.js": "e76ef093989c3160681fdd214ba339a760173058",
   "static/js/nuclear-studio-workspace.js": "a5357a2f95ad0b306542d37a665ea12e5f9df604",
-  "static/js/nuclide-chart.js": "a15eb1beb93f0c9e12651e94bd23a0c06e3b666e",
+  "static/js/nuclide-chart.js": "3a54c0aad5544b2b186f11747a18224d7228463a",
   "static/js/physics.js": "4c61da97b3ac7f0077ab523875f35b2099cc2585",
   "static/data/ame2026.json": "63b7ca792f4098c0f1d4b713d44f7b1b8bf499a5",
   "static/data/examples/published-mass-inputs/ag95-97.csv": "5e205f8a7a0637ec2f088b9ed21bd6bf2a5e30dd",

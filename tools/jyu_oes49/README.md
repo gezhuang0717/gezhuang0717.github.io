@@ -1,5 +1,5 @@
 # JYU university-server incremental deployment OES49
-Pinned source: https://github.com/gezhuang0717/gezhuang0717.github.io/commit/c357f1df4e1db357a46978b5e297d6855c2eb626
+Pinned source: https://github.com/gezhuang0717/gezhuang0717.github.io/commit/495d0adee2bb659f199daf924740684bffc618fb
 The JYU CoN/PT live site is independently hosted; on Dec 18 it still lacked the 16 OES filters. This patch is a compact alternative to the full site release and retains the previously used gzip-aware preview, verified atomic update and private rollback workflow. It includes the LD laboratory and figure atlas in addition to the earlier OES scripts.
 Download the three individual files in this folder: build.py, jyu_patch.template.py, test_patch.py. Put them alongside each other and execute:
 ```bash
