@@ -389,7 +389,7 @@
     "static/data/examples/published-mass-inputs/ce151.csv": "1a20bc3e194f65a12b3342f1e8fe9cb7d9121186",
     "static/oes/ld.html": "2235d65109e3374f2848099b8a2d312aacfd75c8",
     "static/oes/ld.js": "4b62ffa01a97279e56ac21b2383bb45c2bb7ba1c",
-    "static/oes/figures.html": "0c05224225850f8b993310692570dbdc7b9cc0aa",
+    "static/oes/figures.html": "4e404b535a6d3c05942ccb48a1bdb1e30043ebd8",
     "tests/oes_manuscript_ld.test.cjs": "596a36336a75289232d26349e4acbb0618dda74c",
     "docs/nuclear-3d-studio/OES49_MANUSCRIPT_LD_EN_ZH.md": "be5d594c14980771f4c9ef59704755d0978c929c",
     "tests/chart_diagnostics.test.cjs": "a28a54643cfd126589bdadb1397a24f73d681301",
@@ -449,9 +449,13 @@
     "docs/nuclear-3d-studio/JYU_CROSS_SITE_RECOVERY_20261218.md": "33dc38454baf38af5d4def61f1eb0a960e9b6ea3",
     "docs/nuclear-3d-studio/OES_ATLAS_ASSET_PROVENANCE.json": "168f6ccc1529df90bf5a6a1275593a606dbb3afc",
     "tests/test_conpt_mirror_repair.py": "6c0d5710baba40e97378109eccf161a2827921e9",
-    "tests/test_oes_atlas_public.py": "d2d1ed86ec0ae7d06f1ef82364513fd83fb059a4",
+    "tests/test_oes_atlas_public.py": "3af9a5e28dd1d0e56998c5793672789a927aeb06",
     "tests/test_conpt_studio_manifest.py": "679f608f3856213c1bc6343d46c54c21b9b4d107",
     "static/oes/mass-response.html": "340a166aa1be2b9ff2a7ca295649b9158587a22b",
-    "static/oes/atlas.html": "e548dca12bfc490d642dee62d7d0d4d1e1888900"
+    "static/oes/atlas.html": "c1a7c98776471b91d36e4006739171b3fe0091df",
+    "static/oes/manuscript/EN/figures/K90.pdf": "b892bd075f30b777d0e901d758ffe4ec5a7e517f",
+    "static/oes/manuscript/EN/figures/K90.png": "fd67e56cdf8da155b0af827954fabed90a2922c6",
+    "static/oes/manuscript/ZH/figures/K90.png": "fd67e56cdf8da155b0af827954fabed90a2922c6",
+    "static/oes/manuscript/ZH/figures/K90.pdf": "36650d2799385f3829ed58ced8ec4b8db8b9b51c"
   }
 }
