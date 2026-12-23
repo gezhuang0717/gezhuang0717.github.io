@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const save=q('[data-figure-save]'),h=root.querySelector('h2');
  for(const el of [...root.children]){
   if(el===stage)break;
-  if(el===h||el===save||el.matches('script,style,link,dialog,[data-oes-links]'))continue;
+  if(el===h||el===save||el.matches('script,style,link,dialog'))continue;
   more.append(el);
  }
  const independent=document.querySelector('#conpt-chart [data-independent-panels]');

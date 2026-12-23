@@ -215,10 +215,6 @@ def check_links(g, base_url):
                 target = (f.parent / path)
             if target.is_dir() or path.endswith("/"):
                 target = target / "index.html"
-            # CoN_PT/ is added by tools/CoN_PT_install.py after this first pass; the later
-            # `publish.py links` run (same function) verifies these links once it exists.
-            if target == PUBLIC / "CoN_PT" / "index.html" and not (PUBLIC / "CoN_PT").exists():
-                continue
             if not target.exists():
                 missing.append(f"{f.relative_to(PUBLIC)} → {u}")
     missing = sorted(set(missing))

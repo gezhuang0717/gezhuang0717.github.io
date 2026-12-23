@@ -5,8 +5,6 @@ description: "Academy Research Fellow, University of Jyväskylä — Penning-tra
 
 {{< ion-hero mode="penning" ions="36" >}}
 
-{{< paper-links >}}
-
 
 I am an **Academy Research Fellow and Principal Investigator** at the Department of Physics, University of Jyväskylä, Finland. My field is **nuclear physics and nuclear astrophysics**: I measure the masses, Q-values and decays of exotic nuclei with ion traps.
 

@@ -5,8 +5,6 @@ description: "Akatemiatutkija, Jyväskylän yliopisto — eksoottisten ytimien P
 
 {{< ion-hero mode="penning" ions="36" >}}
 
-{{< paper-links >}}
-
 
 Olen **akatemiatutkija ja vastuullinen johtaja** Jyväskylän yliopiston fysiikan laitoksella. Tutkimusalani on **ydinfysiikka ja ydinastrofysiikka**: mittaan eksoottisten atomiytimien massoja, Q-arvoja ja hajoamisia ioniloukuilla.
 

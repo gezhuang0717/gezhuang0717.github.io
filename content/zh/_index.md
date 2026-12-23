@@ -5,8 +5,6 @@ description: "芬兰于韦斯屈莱大学芬兰科学院研究员——利用彭
 
 {{< ion-hero mode="penning" ions="36" >}}
 
-{{< paper-links >}}
-
 
 我是芬兰**于韦斯屈莱大学物理系芬兰科学院研究员（Academy Research Fellow）和项目负责人（PI）**，研究方向为**原子核物理与核天体物理**：利用离子阱精确测量奇特原子核的质量、衰变能（Q 值）和衰变性质。
 
