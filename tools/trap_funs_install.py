@@ -99,8 +99,8 @@ CORE_JS = set(("zg-ui.js glossary.js zg-export.js trap-motion.js trap2d.js trap3
                "calibration.js workbenches.js topic-navigation.js decimal-controls.js lab-calculators.js "
                "trap-zoo.js trap-design.js games.js research-data.js cyclotron-calculator.js cyclotron-ui.js "
                "trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
-OPTIONAL_PREFIXES=("rfq-","cooling-","laser-cooling","paul-cooling","neutral-cooling")
-PANEL_VERSION="?v=20261224"
+OPTIONAL_PREFIXES=("rfq-","cooling-","laser-cooling","laser-lab","paul-cooling","neutral-cooling")
+PANEL_VERSION="?v=20261225"
 REQUIRED_JS={"zg-export.js","trap-motion.js","trap2d.js","trap3d.js","physics.js",
              "calibration.js","workbenches.js","trap-ions.js","topic-navigation.js","trap-design.js","games.js"}
 TRACK={"div","section","script","details"}

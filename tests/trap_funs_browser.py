@@ -109,6 +109,10 @@ with sync_playwright() as pw:
                     assert box.locator("[data-laser=molasses]").is_visible()
                     assert box.locator("[data-local-tab]").count()>=5
                     assert p.locator("[data-laser=molasses] canvas").count()>0
+                    for name,tool in (("ground","sideband"),("sympathetic","pair")):
+                        if not box.locator("[data-local-tab="+name+"]").count():continue
+                        box.locator("[data-local-tab="+name+"]").click()
+                        p.wait_for_selector("[data-laser-lab="+tool+"][data-ready] svg",timeout=15000)
                 if k!="laser":plotted(p,"#g-"+k)
                 print("TOOL PASS",width,k,flush=True)
                 p.screenshot(path=str(out/f"{width}-{k}.png"))
