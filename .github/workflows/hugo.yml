@@ -102,7 +102,13 @@ jobs:
           node-version: '24'
       - run: corepack enable
       - name: Audited original lockfile subgraph
-        run: corepack pnpm --dir tools/react-toolchain install --frozen-lockfile
+        run: |
+          # The package server sometimes answers "too many requests": try again before giving up.
+          for pause in 20 60 120 0; do
+            corepack pnpm --dir tools/react-toolchain install --frozen-lockfile && exit 0
+            sleep "$pause"
+          done
+          exit 1
       - name: Resolve Pages base URL
         run: |
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]'); repo="${GITHUB_REPOSITORY#*/}"

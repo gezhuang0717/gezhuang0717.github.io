@@ -98,9 +98,9 @@ META = ("zg-gloss-data","zg-figure-notes","zg-tool-steps","zg-cooling-i18n")
 CORE_JS = set(("zg-ui.js glossary.js zg-export.js trap-motion.js trap2d.js trap3d.js physics.js "
                "calibration.js workbenches.js topic-navigation.js decimal-controls.js lab-calculators.js "
                "trap-zoo.js trap-design.js games.js research-data.js cyclotron-calculator.js cyclotron-ui.js "
-               "page-words.js trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
+               "setup-store.js page-words.js trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
 OPTIONAL_PREFIXES=("rfq-","cooling-","laser-cooling","laser-lab","paul-cooling","neutral-cooling")
-PANEL_VERSION="?v=20261226"
+PANEL_VERSION="?v=20261227"
 REQUIRED_JS={"zg-export.js","trap-motion.js","trap2d.js","trap3d.js","physics.js",
              "calibration.js","workbenches.js","trap-ions.js","topic-navigation.js","trap-design.js","games.js"}
 TRACK={"div","section","script","details"}
@@ -370,10 +370,10 @@ def make_page(sources,lang):
         attrs+=[(k,folder+name+PANEL_VERSION) for k,name in (("data-measure-core","measure-lab-core.js"),("data-measure","measure-lab.js"))]
         entry=(src+PANEL_VERSION,local_rel(src),Node("script",0,0,attrs),pages[1])
         found={k:v for name,old in found.items() for k,v in (((("trap-ions.js"),entry),(name,old)) if name=="topic-navigation.js" else ((name,old),))}
-    if lang!="en" and "page-words.js" not in found:
-        # Same case: words for the translated pages, beside the panel.
-        folder=found["trap-ions.js"][0].split("?")[0].rsplit("/",1)[0]+"/"
-        url=folder+"page-words.js";found["page-words.js"]=(url+PANEL_VERSION,local_rel(url),Node("script",0,0,[]),pages[1])
+    # Same case: saving and loading, and the words for the translated pages, beside the panel.
+    folder=found["trap-ions.js"][0].split("?")[0].rsplit("/",1)[0]+"/"
+    for name in ("setup-store.js",)+(("page-words.js",) if lang!="en" else ()):
+        if name not in found:url=folder+name;found[name]=(url+PANEL_VERSION,local_rel(url),Node("script",0,0,[]),pages[1])
     order=list(found)
     if "zg-export.js" in order:
         order.remove("zg-export.js");order.insert(0,"zg-export.js")

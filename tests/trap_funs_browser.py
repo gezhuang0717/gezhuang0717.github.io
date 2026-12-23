@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real browser acceptance for trap_funs. Candidate: live shared assets.
 Built: exact site tree. Live: actual published HTML."""
-import argparse,json,mimetypes,traceback
+import argparse,json,math,mimetypes,traceback
 from pathlib import Path
 from urllib.parse import urlsplit,unquote
 from playwright.sync_api import sync_playwright
@@ -165,7 +165,7 @@ with sync_playwright() as pw:
                 panel.locator("[data-ml-tool]").first.wait_for(timeout=60000)
                 assert urlsplit(p.url).fragment==("penning" if key=="penning" else tool)+"-measure"
                 names=panel.locator("[data-ml-tool]").evaluate_all("b=>b.map(x=>x.dataset.mlTool)")
-                assert len(names)=={"mr":4,"tof":2,"pi":3,"penning":3}[key],names
+                assert len(names)=={"mr":6,"tof":3,"pi":4,"penning":4}[key],names
                 for name in names:
                     panel.locator(f"[data-ml-tool={name}]").click()
                     shown=panel.locator(f"[data-ml-panel={name}]")
@@ -173,7 +173,45 @@ with sync_playwright() as pw:
                     assert not shown.evaluate("e=>/NaN|undefined|Infinity/.test(e.innerHTML)"),name
                     assert panel.locator("[data-ml-panel]:visible").count()==1
                     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,key,name)
+                # The ion game: one of four answers is right, and the row counts the right ones.
+                game=panel.locator("[data-ml-panel=guess]")
+                game.locator("[data-ml-answer='0']").click()
+                assert game.locator("[data-ml-right=true]").count()==1 and game.locator("[data-ml-answer]").count()==4
+                won=game.locator("[data-ml-right=true]").get_attribute("data-ml-answer")=="0"
+                assert game.locator("[data-ml-row]").get_attribute("data-ml-row")==("1" if won else "0")
+                if key=="mr": # an own spectrum: two peaks 100 ns apart, times in ns, commas as decimal signs
+                    mine=panel.locator("[data-ml-panel=spectrum]")
+                    panel.locator("[data-ml-tool=spectrum]").click()
+                    mine.locator("[data-ml=unit]").select_option("ns")
+                    peak=lambda x,n,at:n*math.exp(-((x-at)/10)**2/2)
+                    text="time;counts\n"+"\n".join(f"{9828000+2*i},0;{round(peak(2*i,400,100)+peak(2*i,150,200))}" for i in range(160))
+                    mine.locator("[data-ml-file]").set_input_files({"name":"own.csv","mimeType":"text/csv","buffer":text.encode()})
+                    p.wait_for_function("e=>e.querySelectorAll('tbody tr').length===2",arg=mine.element_handle(),timeout=20000)
+                    assert "133Cs" in mine.locator("tbody tr").first.inner_text() and "9828.2" in mine.locator("tbody tr").last.inner_text()
                 print("IONS PASS",width,key,flush=True)
+            # Save, load and share (static/js/setup-store.js): file, undo, link and the list in this browser return the same values.
+            p.locator("#tf-tab-mr").click();p.locator("#mr-advanced-tab").click()
+            field=p.locator("#g-mr-workbench [name=laps]");field.wait_for(state="visible",timeout=30000)
+            bar=p.locator("#g-mr > .zg-setup");bar.locator("summary").click()
+            field.fill("321");field.press("Tab")
+            with p.expect_download() as d:bar.locator("[data-setup=save]").click()
+            saved=out/f"setup-{width}.json";d.value.save_as(str(saved))
+            assert json.loads(saved.read_text(encoding="utf-8"))["values"]["laps"]=="321"
+            bar.locator("[data-setup=name]").fill("mine");bar.locator("[data-setup=keep]").click()
+            p.evaluate("()=>{navigator.clipboard.writeText=async t=>{window.__link=t}}")
+            bar.locator("[data-setup=link]").click();p.wait_for_function("()=>window.__link");link=p.evaluate("window.__link")
+            says=lambda:p.wait_for_function("()=>document.querySelector('#g-mr [data-setup=undo]')",timeout=30000)
+            field.fill("222");field.press("Tab")
+            bar.locator("[data-setup=file]").set_input_files(str(saved));says();assert field.input_value()=="321"
+            bar.locator("[data-setup=undo]").click();p.wait_for_function("()=>document.querySelector('#g-mr-workbench [name=laps]').value==='222'",timeout=20000)
+            start=p.evaluate("ZGSetup.tools.find(t=>t.host.id==='g-mr').start.get('advanced').values.laps") # as the page opened, before the contaminants filled the fields
+            bar.locator("[data-setup=reset]").click();p.wait_for_function("v=>document.querySelector('#g-mr-workbench [name=laps]').value===v",arg=start,timeout=20000)
+            bar.locator("[data-setup=open]").click();p.wait_for_function("()=>document.querySelector('#g-mr-workbench [name=laps]').value==='321'",timeout=20000)
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,"setup bar")
+            p.goto("about:blank");p.goto(link,wait_until="domcontentloaded")
+            p.wait_for_function("()=>document.querySelector('#g-mr-workbench [name=laps]')?.value==='321'",timeout=40000)
+            assert "setup=" not in p.url and p.locator("#mr-advanced-tab").get_attribute("aria-selected")=="true",p.url
+            print("SETUP PASS",width,flush=True)
             p.locator("#tf-tab-penning").click();p.locator("#penning-classic-tab").click()
             for key,sub,fragment in (("mr","advanced","g-mr-workbench"),("tof","fancier","g-tof-fancier"),("pi","fancier","g-pi-fancier")):
                 p.locator("#tf-tab-"+key).click()
