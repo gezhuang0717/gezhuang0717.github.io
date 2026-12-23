@@ -98,10 +98,11 @@ META = ("zg-gloss-data","zg-figure-notes","zg-tool-steps","zg-cooling-i18n")
 CORE_JS = set(("zg-ui.js glossary.js zg-export.js trap-motion.js trap2d.js trap3d.js physics.js "
                "calibration.js workbenches.js topic-navigation.js decimal-controls.js lab-calculators.js "
                "trap-zoo.js trap-design.js games.js research-data.js cyclotron-calculator.js cyclotron-ui.js "
-               "wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
+               "trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
 OPTIONAL_PREFIXES=("rfq-","cooling-","laser-cooling","paul-cooling","neutral-cooling")
+PANEL_VERSION="?v=20261223"
 REQUIRED_JS={"zg-export.js","trap-motion.js","trap2d.js","trap3d.js","physics.js",
-             "calibration.js","workbenches.js","topic-navigation.js","trap-design.js","games.js"}
+             "calibration.js","workbenches.js","trap-ions.js","topic-navigation.js","trap-design.js","games.js"}
 TRACK={"div","section","script","details"}
 def trap_site():
     return BASE.endswith("/traps.github.io/")
@@ -231,10 +232,10 @@ JS = """
  const sections=[...document.querySelectorAll('[data-tf-tool]')];
  const hashes={penning:'#penning-motion',mr:'#g-mr',tof:'#g-tof',pi:'#g-pi',rfq:'#g-rfq',laser:'#g-laser'};
  const subHashes={
-   penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier'},
-   mr:{classic:'#g-mr',advanced:'#g-mr-workbench'},
-   tof:{classic:'#g-tof',advanced:'#g-tof-workbench',fancier:'#g-tof-fancier'},
-   pi:{classic:'#g-pi',fancier:'#g-pi-fancier'}
+   penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier',contaminants:'#penning-contaminants',bonding:'#penning-bonding'},
+   mr:{classic:'#g-mr',advanced:'#g-mr-workbench',contaminants:'#g-mr-contaminants',bonding:'#g-mr-bonding'},
+   tof:{classic:'#g-tof',advanced:'#g-tof-workbench',fancier:'#g-tof-fancier',contaminants:'#g-tof-contaminants',bonding:'#g-tof-bonding'},
+   pi:{classic:'#g-pi',fancier:'#g-pi-fancier',contaminants:'#g-pi-contaminants',bonding:'#g-pi-bonding'}
  };
  const rootFor=key=>key==='penning'?lab.querySelector('[data-local-tabs]'):sections.find(s=>s.dataset.tfTool===key);
  const keyForHash=h=>Object.keys(hashes).find(k=>hashes[k]===h||Object.values(subHashes[k]||{}).includes(h))
@@ -282,6 +283,17 @@ JS = """
  fromHash();
 })();
 """
+
+def page_script():
+    """The Traps site gives the ID penning-motion to its Advanced workbench, so its tabs need other links."""
+    if not trap_site():return JS
+    js=JS
+    for old,new in (("hashes={penning:'#penning-motion'","hashes={penning:'#penning-tools'"),
+                    ("penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier'",
+                     "penning:{classic:'#penning-tools',advanced:'#penning-motion',fancier:'#calibrated-frequencies'")):
+        if js.count(old)!=1:raise ValueError("Unexpected page script")
+        js=js.replace(old,new)
+    return js
 
 def make_page(sources,lang):
     pages=source_pages(lang)
@@ -339,6 +351,22 @@ def make_page(sources,lang):
             name=rel.rsplit("/",1)[-1]
             if name not in CORE_JS and not (trap_site() and name.startswith(OPTIONAL_PREFIXES)):continue
             found.setdefault(name,(u,rel,n,source))
+    if "trap-ions.js" not in found:
+        # Pre-rendered Games/Lab pages (JYU) predate this script: address it and the panel it
+        # loads through the periodic-table files of the same Games page.
+        urls={}
+        for n in game.nodes:
+            if n.tag=="script" and n.a.get("src"):
+                name=n.a["src"].split("?")[0].rsplit("/",1)[-1]
+                if name in ("periodic-table-core.js","periodic-table.js"):urls[name]=asset_url(n.a["src"],pages[1])
+        if len(urls)!=2 or not periodic.a.get("data-src"):raise ValueError("Missing periodic-table scripts")
+        panel=urls["periodic-table.js"].split("?")[0]
+        src=panel.rsplit("/",1)[0]+"/trap-ions.js"
+        # The files may be newer than the page, so do not reuse the page's cache keys.
+        attrs=[("data-core",urls["periodic-table-core.js"].split("?")[0]+PANEL_VERSION),("data-panel",panel+PANEL_VERSION),
+               ("data-src",asset_url(periodic.a["data-src"],pages[1]))]
+        entry=(src+PANEL_VERSION,local_rel(src),Node("script",0,0,attrs),pages[1])
+        found={k:v for name,old in found.items() for k,v in (((("trap-ions.js"),entry),(name,old)) if name=="topic-navigation.js" else ((name,old),))}
     order=list(found)
     if "zg-export.js" in order:
         order.remove("zg-export.js");order.insert(0,"zg-export.js")
@@ -353,7 +381,8 @@ def make_page(sources,lang):
                 if v.startswith(("/","https://","http://","../","./")):
                     v=asset_url(v,source)
                     dr=local_rel(v)
-                    if dr and dr.startswith("data/"):deps.add(dr)
+                    if dr and dr.startswith(("data/","js/")):deps.add(dr)
+                    if dr=="data/periodic-table.json":deps.update(("data/ame2026.json","data/ionization-energies.json"))
                 a.append((k,v))
             elif k=="integrity":a.append((k,v))
         scripts.append(tag_html("script",a)+"</script>")
@@ -383,7 +412,7 @@ def make_page(sources,lang):
         '<div class="tf-content"><div id="tf-penning" role="tabpanel" aria-labelledby="tf-tab-penning">'+lp+'<details class="tf-zoo"><summary>'+html.escape(labels[-1])+'</summary>'+zp+'</details></div>',
         gp,
         ('<div id="tf-rfq-workbench" hidden>'+mp+'</div>') if mp else "",
-        '</div>',*metadata,'<script>'+JS+'</script>','</main></body></html>',''
+        '</div>',*metadata,'<script>'+page_script()+'</script>','</main></body></html>',''
     ))
     # The old source has no duplicate IDs between independent tool roots.
     # Reject unexpected collisions rather than silently breaking selectors.

@@ -116,23 +116,47 @@ with sync_playwright() as pw:
             assert p.locator("#tf-penning").is_visible()
             assert p.locator("#zg-ratio").input_value()=="24"
             # Real-data regression: manual values must not appear editable while calibrated.
-            p.locator("#penning-fancier-tab").click()
-            pp=p.locator("#penning-motion-fancier")
-            p.wait_for_function("document.querySelector('#penning-motion-fancier input[name=B]')?.disabled",timeout=30000)
-            plotted(p,"#penning-motion-fancier")
-            for name in ("B","voltage","d"):
-                assert pp.locator(f"input[name={name}]").is_disabled(),name
-                assert pp.locator(f"input[name={name}]").locator("xpath=ancestor::label").locator(".wb-paired-range").is_disabled(),name
-            pp.locator(".zg-cal-toggle").click()
-            pp.locator("[name=cal-on]").uncheck()
-            assert pp.locator("input[name=B]").is_enabled()
-            pp.locator(".zg-cal-x").click()
-            pp.locator("input[name=B]").fill("5")
-            pp.locator(".zg-cal-toggle").click()
-            pp.locator("[name=cal-on]").check()
-            pp.locator(".zg-cal-x").click()
-            assert pp.locator("input[name=B]").is_disabled()
-            assert float(pp.locator("input[name=B]").input_value())==5
+            if not traps: # the calibrated Penning workbench of the Traps site has its own layout
+                p.locator("#penning-fancier-tab").click()
+                pp=p.locator("#penning-motion-fancier")
+                p.wait_for_function("document.querySelector('#penning-motion-fancier input[name=B]')?.disabled",timeout=30000)
+                plotted(p,"#penning-motion-fancier")
+                for name in ("B","voltage","d"):
+                    assert pp.locator(f"input[name={name}]").is_disabled(),name
+                    assert pp.locator(f"input[name={name}]").locator("xpath=ancestor::label").locator(".wb-paired-range").is_disabled(),name
+                pp.locator(".zg-cal-toggle").click()
+                pp.locator("[name=cal-on]").uncheck()
+                assert pp.locator("input[name=B]").is_enabled()
+                pp.locator(".zg-cal-x").click()
+                pp.locator("input[name=B]").fill("5")
+                pp.locator(".zg-cal-toggle").click()
+                pp.locator("[name=cal-on]").check()
+                pp.locator(".zg-cal-x").click()
+                assert pp.locator("input[name=B]").is_disabled()
+                assert float(pp.locator("input[name=B]").input_value())==5
+            # Contaminants + simulation and Bonding inside every ion-trap tool (static/js/trap-ions.js).
+            for key,tool,view in (("mr","g-mr","tof"),("tof","g-tof","icr"),("pi","g-pi","pi"),("penning","penning-tools","pt")):
+                p.locator("#tf-tab-"+key).click()
+                p.locator(f"#{key}-contaminants-tab").click()
+                panel=p.locator(f"#{tool} [data-local-panel=contaminants]")
+                panel.locator("[data-play]").wait_for(timeout=60000)
+                assert panel.locator("[data-view][aria-pressed=true]").get_attribute("data-view")==view
+                assert urlsplit(p.url).fragment==("penning" if key=="penning" else tool)+"-contaminants"
+                before=panel.locator(".pt-moment").inner_text()
+                panel.locator("[data-play]").click()
+                p.wait_for_function("([s,t])=>document.querySelector(s).textContent!==t",arg=[f"#{tool} .pt-moment",before],timeout=10000)
+                panel.locator("[data-play]").click()
+                panel.locator("[data-send]").click()
+                target={"mr":"#g-mr-workbench","tof":"#g-tof-workbench","pi":"#g-pi-classic","penning":"#penning-motion" if traps else "#penning-motion-advanced"}[key]
+                p.locator(target).wait_for(state="visible",timeout=10000)
+                assert "133Cs" in p.locator(target+(" [name=ions]" if key=="pi" else " [name=ion-0]")).first.input_value()
+                if key in ("mr","tof"): # all three ions are accepted and calculated
+                    p.wait_for_function("s=>{const r=document.querySelector(s),e=r.querySelector('.wb-error');return (!e||e.hidden||!e.textContent.trim())&&/Ag|1–3/.test(r.querySelector('.wb-summary').textContent)}",arg=target,timeout=10000)
+                p.locator(f"#{key}-bonding-tab").click()
+                p.locator(f"#{tool} [data-local-panel=bonding] .pt-bond-el").first.wait_for(timeout=30000)
+                assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,key)
+                print("IONS PASS",width,key,flush=True)
+            p.locator("#tf-tab-penning").click();p.locator("#penning-classic-tab").click()
             for key,sub,fragment in (("mr","advanced","g-mr-workbench"),("tof","fancier","g-tof-fancier"),("pi","fancier","g-pi-fancier")):
                 p.locator("#tf-tab-"+key).click()
                 p.locator("#"+key+"-"+sub+"-tab").click()
@@ -140,9 +164,9 @@ with sync_playwright() as pw:
                 if key in ("mr","tof"):
                     p.wait_for_function("selector=>{const el=document.querySelector(selector+' .wb-summary');return el&&el.textContent.trim()&&!el.textContent.includes('Loading evaluated nuclear data');}",arg="#"+fragment,timeout=30000)
                 plotted(p,"#"+fragment)
-                if key=="tof":
+                if key=="tof" and not traps:
                     assert p.locator("#g-tof-fancier input[name=B]").is_disabled()
-                if key=="pi":
+                if key=="pi" and not traps:
                     for name in ("B","u0","dch"):
                         assert p.locator(f"#g-pi-fancier input[name={name}]").is_disabled()
                 p.reload(wait_until="domcontentloaded")

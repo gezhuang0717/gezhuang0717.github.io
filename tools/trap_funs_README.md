@@ -7,7 +7,10 @@ Laser cooling tab and its existing extended RFQ workbench. Penning includes
 the original calculators and a collapsible trap zoo. The original modes
 and scripts remain in place. The unrelated legacy half-life and quiz nodes
 are hidden only because the unchanged games initializer requires them.
-No nuclear-chart or periodic-table UI is included.
+No nuclear chart or element table is included. The Contaminants (with the trap
+simulation) and Bonding sub-tabs of the MR-TOF, TOF-ICR, PI-ICR and Penning tools
+reuse the shared periodic-table.js, loaded only when one of them is opened
+(static/js/trap-ions.js).
 
 Author: Zhuang Ge links to the hosting site's own homepage. One six-language
 selector preserves the selected topic; changing language reloads the simulations.
