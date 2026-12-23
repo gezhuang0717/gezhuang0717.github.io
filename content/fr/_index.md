@@ -5,6 +5,8 @@ description: "Chercheur à l’Université de Jyväskylä : spectrométrie de ma
 
 {{< ion-hero mode="penning" ions="36" >}}
 
+{{< paper-links >}}
+
 Je suis **chercheur titulaire d’un financement du Conseil de la recherche de Finlande (Academy Research Fellow) et responsable scientifique (PI)** au département de physique de l’Université de Jyväskylä, en Finlande. Mes recherches portent sur la **physique nucléaire et l’astrophysique nucléaire** : je mesure les masses, les énergies de désintégration (*Q*) et les propriétés de désintégration de noyaux exotiques à l’aide de pièges à ions.
 
 Je travaille dans le groupe Exotic Nuclei and Beams (IGISOL), notamment avec le piège de Penning JYFLTRAP et la spectrométrie de masse à temps de vol multiréflexion (MR-TOF). En tant que responsable scientifique du projet [MASSPASS](https://www.jyu.fi/en/projects/mass-measurements-of-exotic-nz-nuclei-up-to-100sn-and-the-vicinity-for-nuclear-physics-and-nuclear), je dirige des mesures de masse de noyaux exotiques *N* = *Z* jusqu’au noyau doublement magique ¹⁰⁰Sn, auprès d’IGISOL et du RIKEN.

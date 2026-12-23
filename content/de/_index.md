@@ -5,6 +5,8 @@ description: "Academy Research Fellow, Universität Jyväskylä — Penning-Fall
 
 {{< ion-hero mode="penning" ions="36" >}}
 
+{{< paper-links >}}
+
 
 Ich bin **Academy Research Fellow und Projektleiter (PI)** am Fachbereich Physik der Universität Jyväskylä, Finnland. Mein Fachgebiet ist **Kernphysik und nukleare Astrophysik**: Ich messe Massen, Q-Werte und Zerfälle exotischer Atomkerne mit Ionenfallen.
 
