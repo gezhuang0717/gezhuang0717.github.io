@@ -159,6 +159,20 @@ with sync_playwright() as pw:
                 p.locator(f"#{key}-bonding-tab").click()
                 p.locator(f"#{tool} [data-local-panel=bonding] .pt-bond-el").first.wait_for(timeout=30000)
                 assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,key)
+                # Measure the mass (static/js/measure-lab.js): every tool draws its pictures and gives finite numbers.
+                p.locator(f"#{key}-measure-tab").click()
+                panel=p.locator(f"#{tool} [data-local-panel=measure]")
+                panel.locator("[data-ml-tool]").first.wait_for(timeout=60000)
+                assert urlsplit(p.url).fragment==("penning" if key=="penning" else tool)+"-measure"
+                names=panel.locator("[data-ml-tool]").evaluate_all("b=>b.map(x=>x.dataset.mlTool)")
+                assert len(names)=={"mr":4,"tof":2,"pi":3,"penning":3}[key],names
+                for name in names:
+                    panel.locator(f"[data-ml-tool={name}]").click()
+                    shown=panel.locator(f"[data-ml-panel={name}]")
+                    shown.locator(".ml-plot svg").first.wait_for(timeout=20000)
+                    assert not shown.evaluate("e=>/NaN|undefined|Infinity/.test(e.innerHTML)"),name
+                    assert panel.locator("[data-ml-panel]:visible").count()==1
+                    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,key,name)
                 print("IONS PASS",width,key,flush=True)
             p.locator("#tf-tab-penning").click();p.locator("#penning-classic-tab").click()
             for key,sub,fragment in (("mr","advanced","g-mr-workbench"),("tof","fancier","g-tof-fancier"),("pi","fancier","g-pi-fancier")):

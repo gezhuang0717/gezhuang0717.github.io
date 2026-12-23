@@ -98,9 +98,9 @@ META = ("zg-gloss-data","zg-figure-notes","zg-tool-steps","zg-cooling-i18n")
 CORE_JS = set(("zg-ui.js glossary.js zg-export.js trap-motion.js trap2d.js trap3d.js physics.js "
                "calibration.js workbenches.js topic-navigation.js decimal-controls.js lab-calculators.js "
                "trap-zoo.js trap-design.js games.js research-data.js cyclotron-calculator.js cyclotron-ui.js "
-               "trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
+               "page-words.js trap-ions.js wb-plot.js ame-reference.js lab-ame.js mathieu-core.js figure-style.js").split())
 OPTIONAL_PREFIXES=("rfq-","cooling-","laser-cooling","laser-lab","paul-cooling","neutral-cooling")
-PANEL_VERSION="?v=20261225"
+PANEL_VERSION="?v=20261226"
 REQUIRED_JS={"zg-export.js","trap-motion.js","trap2d.js","trap3d.js","physics.js",
              "calibration.js","workbenches.js","trap-ions.js","topic-navigation.js","trap-design.js","games.js"}
 TRACK={"div","section","script","details"}
@@ -232,10 +232,10 @@ JS = """
  const sections=[...document.querySelectorAll('[data-tf-tool]')];
  const hashes={penning:'#penning-motion',mr:'#g-mr',tof:'#g-tof',pi:'#g-pi',rfq:'#g-rfq',laser:'#g-laser'};
  const subHashes={
-   penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier',contaminants:'#penning-contaminants',bonding:'#penning-bonding'},
-   mr:{classic:'#g-mr',advanced:'#g-mr-workbench',contaminants:'#g-mr-contaminants',bonding:'#g-mr-bonding'},
-   tof:{classic:'#g-tof',advanced:'#g-tof-workbench',fancier:'#g-tof-fancier',contaminants:'#g-tof-contaminants',bonding:'#g-tof-bonding'},
-   pi:{classic:'#g-pi',fancier:'#g-pi-fancier',contaminants:'#g-pi-contaminants',bonding:'#g-pi-bonding'}
+   penning:{classic:'#penning-motion',advanced:'#penning-motion-advanced',fancier:'#penning-motion-fancier',contaminants:'#penning-contaminants',bonding:'#penning-bonding',measure:'#penning-measure'},
+   mr:{classic:'#g-mr',advanced:'#g-mr-workbench',contaminants:'#g-mr-contaminants',bonding:'#g-mr-bonding',measure:'#g-mr-measure'},
+   tof:{classic:'#g-tof',advanced:'#g-tof-workbench',fancier:'#g-tof-fancier',contaminants:'#g-tof-contaminants',bonding:'#g-tof-bonding',measure:'#g-tof-measure'},
+   pi:{classic:'#g-pi',fancier:'#g-pi-fancier',contaminants:'#g-pi-contaminants',bonding:'#g-pi-bonding',measure:'#g-pi-measure'}
  };
  const rootFor=key=>key==='penning'?lab.querySelector('[data-local-tabs]'):sections.find(s=>s.dataset.tfTool===key);
  const keyForHash=h=>Object.keys(hashes).find(k=>hashes[k]===h||Object.values(subHashes[k]||{}).includes(h))
@@ -365,8 +365,15 @@ def make_page(sources,lang):
         # The files may be newer than the page, so do not reuse the page's cache keys.
         attrs=[("data-core",urls["periodic-table-core.js"].split("?")[0]+PANEL_VERSION),("data-panel",panel+PANEL_VERSION),
                ("data-src",asset_url(periodic.a["data-src"],pages[1]))]
+        # "Measure the mass" needs two more scripts beside the panel; without them the sub-tab is left out.
+        folder=panel.rsplit("/",1)[0]+"/"
+        attrs+=[(k,folder+name+PANEL_VERSION) for k,name in (("data-measure-core","measure-lab-core.js"),("data-measure","measure-lab.js"))]
         entry=(src+PANEL_VERSION,local_rel(src),Node("script",0,0,attrs),pages[1])
         found={k:v for name,old in found.items() for k,v in (((("trap-ions.js"),entry),(name,old)) if name=="topic-navigation.js" else ((name,old),))}
+    if lang!="en" and "page-words.js" not in found:
+        # Same case: words for the translated pages, beside the panel.
+        folder=found["trap-ions.js"][0].split("?")[0].rsplit("/",1)[0]+"/"
+        url=folder+"page-words.js";found["page-words.js"]=(url+PANEL_VERSION,local_rel(url),Node("script",0,0,[]),pages[1])
     order=list(found)
     if "zg-export.js" in order:
         order.remove("zg-export.js");order.insert(0,"zg-export.js")
@@ -382,7 +389,7 @@ def make_page(sources,lang):
                     v=asset_url(v,source)
                     dr=local_rel(v)
                     if dr and dr.startswith(("data/","js/")):deps.add(dr)
-                    if dr=="data/periodic-table.json":deps.update(("data/ame2026.json","data/ionization-energies.json"))
+                    if dr=="data/periodic-table.json":deps.update(("data/ame2026.json","data/nubase2026.json","data/ionization-energies.json"))
                 a.append((k,v))
             elif k=="integrity":a.append((k,v))
         scripts.append(tag_html("script",a)+"</script>")
