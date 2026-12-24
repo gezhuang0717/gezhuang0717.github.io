@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real browser acceptance for trap_funs. Candidate: live shared assets.
 Built: exact site tree. Live: actual published HTML."""
-import argparse,json,math,mimetypes,traceback
+import argparse,json,math,mimetypes,re,traceback
 from pathlib import Path
 from urllib.parse import urlsplit,unquote
 from playwright.sync_api import sync_playwright
@@ -147,6 +147,14 @@ with sync_playwright() as pw:
                 assert panel.locator("[data-view][aria-pressed=true]").get_attribute("data-view")==view
                 assert urlsplit(p.url).fragment==("penning" if key=="penning" else tool)+"-contaminants"
                 before=panel.locator(".pt-moment").inner_text()
+                # Plan of the measurement: three methods, present and best time, picture; a wanted uncertainty ten times smaller needs a hundred times the ions.
+                plan=panel.locator("[data-planner]")
+                assert plan.locator("tbody tr").count()==6 and plan.locator("svg path").count()==3
+                need=lambda: int(re.sub(r"\D","",panel.locator("[data-plan-row=icr] td").nth(6).inner_text()))
+                many=need(); box=panel.locator("[data-plan=pl_want]"); old=float(box.input_value()); box.fill(str(old/10)); box.press("Tab")
+                assert abs(need()/many-100)<1,(many,need())
+                panel.locator("[data-plan=pl_want]").fill(str(old)); panel.locator("[data-plan=pl_want]").press("Tab")
+                assert "null" not in panel.inner_text() and "NaN" not in panel.inner_text()
                 panel.locator("[data-play]").click()
                 p.wait_for_function("([s,t])=>document.querySelector(s).textContent!==t",arg=[f"#{tool} .pt-moment",before],timeout=10000)
                 panel.locator("[data-play]").click()
