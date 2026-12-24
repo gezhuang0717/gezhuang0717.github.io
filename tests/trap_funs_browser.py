@@ -149,11 +149,18 @@ with sync_playwright() as pw:
                 before=panel.locator(".pt-moment").inner_text()
                 # Plan of the measurement: three methods, present and best time, picture; a wanted uncertainty ten times smaller needs a hundred times the ions.
                 plan=panel.locator("[data-planner]")
-                assert plan.locator("tbody tr").count()==6 and plan.locator("svg path").count()==3
+                assert plan.locator("tr[data-plan-row]").count()>=6 and plan.locator("svg path").count()==3
                 need=lambda: int(re.sub(r"\D","",panel.locator("[data-plan-row=icr] td").nth(6).inner_text()))
                 many=need(); box=panel.locator("[data-plan=pl_want]"); old=float(box.input_value()); box.fill(str(old/10)); box.press("Tab")
                 assert abs(need()/many-100)<1,(many,need())
                 panel.locator("[data-plan=pl_want]").fill(str(old)); panel.locator("[data-plan=pl_want]").press("Tab")
+                # A list of two entries gives a total and can be emptied; the second plot and a share for the reference work.
+                for k in ("icr-best","pi-best"): panel.locator(f"[data-plan-add={k}]").click()
+                assert panel.locator("[data-plan-list] tbody tr").count()==2 and re.search(r"\d",panel.locator("[data-plan-total]").inner_text())
+                panel.locator("[data-plan-clear]").click(); assert panel.locator("[data-plan-list]").count()==0
+                panel.locator("[data-plan-view]").select_option("beam"); assert panel.locator("[data-planner] svg path").count()==3; panel.locator("[data-plan-view]").select_option("time")
+                panel.locator("[data-plan-more] > summary").click(); panel.locator("[data-plan-share]").click(); assert need()>0 and float(panel.locator("[data-plan=pl_share]").input_value())>0
+                panel.locator("[data-plan=pl_share]").fill("0"); panel.locator("[data-plan=pl_share]").press("Tab"); assert need()==many
                 assert "null" not in panel.inner_text() and "NaN" not in panel.inner_text()
                 panel.locator("[data-play]").click()
                 p.wait_for_function("([s,t])=>document.querySelector(s).textContent!==t",arg=[f"#{tool} .pt-moment",before],timeout=10000)
