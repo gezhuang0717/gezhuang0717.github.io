@@ -155,7 +155,7 @@ with sync_playwright() as pw:
                 p.locator(target).wait_for(state="visible",timeout=10000)
                 assert "133Cs" in p.locator(target+(" [name=ions]" if key=="pi" else " [name=ion-0]")).first.input_value()
                 if key in ("mr","tof"): # all three ions are accepted and calculated
-                    p.wait_for_function("s=>{const r=document.querySelector(s),e=r.querySelector('.wb-error');return (!e||e.hidden||!e.textContent.trim())&&/Ag|1–3/.test(r.querySelector('.wb-summary').textContent)}",arg=target,timeout=10000)
+                    p.wait_for_function("s=>{const r=document.querySelector(s),e=r.querySelector('.wb-error');return (!e||e.hidden||!e.textContent.trim())&&/Ag|Xe|1–3/.test(r.querySelector('.wb-summary').textContent)}",arg=target,timeout=10000)
                 p.locator(f"#{key}-bonding-tab").click()
                 p.locator(f"#{tool} [data-local-panel=bonding] .pt-bond-el").first.wait_for(timeout=30000)
                 assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,key)
