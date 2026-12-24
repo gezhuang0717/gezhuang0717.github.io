@@ -1,6 +1,111 @@
 {
   "entries": [
     {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "A Possible Hint of a Mighty WIMP",
+      "summary": "Author(s): Abigail M. Kopec A lone, high-energy event in the LUX-ZEPLIN detector is consistent with an interaction involving a weakly interacting massive particle—raising hopes that the detector might have caught a first glimpse of dark matter. [Physics 19, 177] Published Tue…",
+      "url": "http://link.aps.org/doi/10.1103/Physics.19.177",
+      "source": "APS Physics — news",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-22",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "How Current Destroys Superconductivity",
+      "summary": "Author(s): Charles Day A new theory shows that two different predictions for the maximum possible superconducting current in a thin strip turn out to be equivalent. [Physics 19, s161] Published Tue Dec 22, 2026",
+      "url": "http://link.aps.org/doi/10.1103/Physics.19.s161",
+      "source": "APS Physics — news",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-22",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "Physicists use light to 'see' an atom, without actually illuminating it",
+      "summary": "Imagine that shining a flashlight into a pitch-black room allowed you to \"see\" an object that was still in the dark, entirely outside of the light's beam. That's essentially what MIT physicists have managed to do at the quantum scale.",
+      "url": "https://phys.org/news/2026-12-physicists-atom-illuminating.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-23",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "Stacked graphene hosts unusual magnetic and superconducting states at its surfaces",
+      "summary": "Graphene, a material composed of a single layer of carbon atoms arranged in a hexagonal honeycomb lattice, is used for various applications due to its numerous advantageous properties. When multiple graphene layers are stacked on top of each other, the way in which they are…",
+      "url": "https://phys.org/news/2026-12-stacked-graphene-hosts-unusual-magnetic.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-23",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "Tuning tin film thickness helps convert electron spin into electrical signals",
+      "summary": "Next-generation computers could use the magnetic properties of electrons to store and process information with less power. Known as spintronics, this approach leverages electron spin, the physical property that makes electrons behave like tiny magnets. To read information…",
+      "url": "https://phys.org/news/2026-12-tuning-tin-thickness-electron-electrical.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-23",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "Quantum interface links more than 100 atoms to one optical fiber while keeping each accessible",
+      "summary": "Connecting quantum devices into larger networks requires interfaces linking individually controllable atoms with photons in optical fibers. In a recent study, researchers from Japan developed a quantum interface coupling more than 100 individually addressable cesium atoms to an…",
+      "url": "https://phys.org/news/2026-12-quantum-interface-links-atoms-optical.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-23",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "news",
+      "title": "How AI and Lean helped us develop a conditional proof of the Yang–Mills mass gap",
+      "summary": "We have a conditional proof of the Yang–Mills mass gap, one of the seven Clay Millennium Prize Problems. Our study, \"Spectral Convergence and Continuum Gap Persistence in Yang-Mills Theory,\" is posted on arXiv as a preprint, and every numbered result is machine-verified by Lean…",
+      "url": "https://phys.org/news/2026-12-ai-conditional-proof-yangmills-mass.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-23",
+      "collected_at": "2026-12-24",
+      "verification_status": "feed-collected"
+    },
+    {
       "date": "2026-12-23",
       "type": "preprint",
       "title": "Large-scale fission properties with BSkG3 II: fission fragment distributions",
@@ -16304,30 +16409,31 @@
     }
   ],
   "health": {
-    "checked_at": "2026-12-23T06:25:46+00:00",
+    "checked_at": "2026-12-24T01:02:58+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
-        "status": "FAILED",
-        "error": "HTTP Error 429: Unknown Error"
+        "status": "PASS",
+        "matched": 0,
+        "new": 0
       },
       {
         "source": "arXiv — nuclear masses, Q-values & astrophysics",
         "status": "PASS",
         "matched": 3,
-        "new": 1
+        "new": 0
       },
       {
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
-        "matched": 7,
-        "new": 1
+        "matched": 6,
+        "new": 0
       },
       {
         "source": "APS Physics — news",
         "status": "PASS",
-        "matched": 20,
-        "new": 0
+        "matched": 21,
+        "new": 2
       },
       {
         "source": "Phys.org — nuclear physics",
@@ -16350,7 +16456,7 @@
       {
         "source": "Physical Review C",
         "status": "PASS",
-        "matched": 13,
+        "matched": 10,
         "new": 0
       },
       {
