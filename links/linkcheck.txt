@@ -1,12 +1,12 @@
-441 links: {'OK': 270, 'CHECK': 143, 'BROKEN': 28}
+442 links: {'OK': 260, 'CHECK': 156, 'BROKEN': 26}
+BROKEN   0 http://radiofarmacia.facmed.unam.mx/  ← data/facilities/facilities.json ConnectTimeout: HTTPConnectionPool(host='radiofarmacia.facmed.unam.mx', port=80): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPConnection(host='radiofar
 BROKEN   0 http://radiology.hku.hk/en/Research-Services/Cyclotron  ← data/facilities/facilities.json ConnectTimeout: HTTPConnectionPool(host='radiology.hku.hk', port=80): Max retries exceeded with url: /en/Research-Services/Cyclotron (Caused by ConnectTimeoutError(<HTTPConnect
 BROKEN   0 http://vietsingclinic.com.vn/  ← data/facilities/facilities.json ConnectTimeout: HTTPConnectionPool(host='vietsingclinic.com.vn', port=80): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPConnection(host='vietsingclinic.
+BROKEN   0 http://www.aeoi.org.ir  ← data/facilities/facilities.json ReadTimeout: HTTPSConnectionPool(host='www.aeoi.org.ir', port=443): Read timed out. (read timeout=20)
 BROKEN 404 http://www.beaconhospital.com.my/cyclotron  ← data/facilities/facilities.json 
-BROKEN   0 http://www.feofaniya.org  ← data/facilities/facilities.json ConnectionError: HTTPConnectionPool(host='www.feofaniya.org', port=80): Max retries exceeded with url: / (Caused by NewConnectionError("HTTPConnection(host='www.feofaniya.org', 
 BROKEN   0 http://www.incan.salud.gob.mx/  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='incan.salud.gob.mx', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VE
 BROKEN   0 http://www.parsisotope.com  ← data/facilities/facilities.json ConnectionError: HTTPConnectionPool(host='www.parsisotope.com', port=80): Max retries exceeded with url: / (Caused by NameResolutionError("HTTPConnection(host='www.parsisotope.c
 BROKEN   0 http://www.sparklepet.it/en/index.htm  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.sparklepet.it', port=443): Max retries exceeded with url: /en/index.htm (Caused by SSLError(SSLCertVerificationError(1, "[SSL: CER
-BROKEN   0 http://www.tlabs.ac.za  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.tlabs.ac.za', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIF
 BROKEN 404 https://arxiv.org/abs/  ← layouts/_partials/zg/paper.html 
 BROKEN   0 https://chetec-infra.eu/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou SSLError: HTTPSConnectionPool(host='chetec-infra.eu', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIF
 BROKEN 404 https://doi.org/10.1016/0029-5582  ← content/en/books/mass-light/standard-model.md 
@@ -15,31 +15,32 @@ BROKEN   0 https://flerovlab.jinr.ru/  ← data/facilities/facilities.json Conne
 BROKEN   0 https://luna.lngs.infn.it/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou ConnectTimeout: HTTPSConnectionPool(host='luna.lngs.infn.it', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='luna.lngs.infn.i
 BROKEN 404 https://physics.nist.gov/cuu/Units/mass.html  ← data/nuclides.yaml 
 BROKEN   0 https://tlabs.ac.za/  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='tlabs.ac.za', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FA
+BROKEN   0 https://www-windows.gsi.de/charms/shellfis.htm  ← data/paper_topics.json ConnectTimeout: HTTPSConnectionPool(host='www-windows.gsi.de', port=443): Max retries exceeded with url: /charms/shellfis.htm (Caused by ConnectTimeoutError(<HTTPSConnection(ho
+BROKEN   0 https://www-windows.gsi.de/frs-ion-catcher/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou ConnectTimeout: HTTPSConnectionPool(host='www-windows.gsi.de', port=443): Max retries exceeded with url: /frs-ion-catcher/ (Caused by ConnectTimeoutError(<HTTPSConnection(host=
+BROKEN   0 https://www-windows.gsi.de/frs-ion-catcher/setup/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www-windows.gsi.de', port=443): Max retries exceeded with url: /frs-ion-catcher/setup/ (Caused by ConnectTimeoutError(<HTTPSConnection
 BROKEN   0 https://www.hkdyfy.cn/en/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.hkdyfy.cn', port=443): Max retries exceeded with url: /en/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.hkdyfy.cn', p
 BROKEN   0 https://www.monrol.com.tr/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.monrol.com.tr', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.monrol.com.t
-BROKEN   0 https://www.nishina.riken.jp/news/index.html  ← data/daily_links.yaml ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /news/index.html (Caused by ConnectTimeoutError(<HTTPSConnection(host
-BROKEN   0 https://www.nishina.riken.jp/researcher/APR/APR049/pdf/180.pdf  ← content/de/research.md; content/en/research.md; content/fi/research.md; content/fr/research.md; content/ja/research.md;  ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /researcher/APR/APR049/pdf/180.pdf (Caused by ConnectTimeoutError(<HT
-BROKEN   0 https://www.nishina.riken.jp/researcher/APR/APR050/pdf/187.pdf  ← data/publications.yaml ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /researcher/APR/APR050/pdf/187.pdf (Caused by ConnectTimeoutError(<HT
-BROKEN   0 https://www.nishina.riken.jp/researcher/APR/APR051/pdf/152.pdf  ← data/gallery.yaml; data/publications.yaml ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /researcher/APR/APR051/pdf/152.pdf (Caused by ConnectTimeoutError(<HT
-BROKEN   0 https://www.nishina.riken.jp/ribf/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /ribf/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.nish
-BROKEN   0 https://www.nishina.riken.jp/ribf/R3/overview.html  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou ConnectTimeout: HTTPSConnectionPool(host='www.nishina.riken.jp', port=443): Max retries exceeded with url: /ribf/R3/overview.html (Caused by ConnectTimeoutError(<HTTPSConnectio
-BROKEN   0 https://www.ottawaheart.ca/researchers/resources-services/core-facilities-and-infrastructure/pet-research-radiochemistry  ← data/facilities/facilities.json SSLError: HTTPSConnectionPool(host='www.ottawaheart.ca', port=443): Max retries exceeded with url: /researchers/resources-services/core-facilities-and-infrastructure/pet-
+BROKEN 404 https://www.nishina.riken.jp/ribf/  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou 
+BROKEN 404 https://www.nishina.riken.jp/ribf/R3/overview.html  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou 
 BROKEN   0 https://www.pesrmyy.com/  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.pesrmyy.com', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.pesrmyy.com', 
 BROKEN   0 https://www.slhd.nsw.gov.au  ← data/facilities/facilities.json ReadTimeout: HTTPSConnectionPool(host='slhd.health.nsw.gov.au', port=443): Read timed out. (read timeout=20)
 BROKEN   0 https://www.swslhd.health.nsw.gov.au  ← data/facilities/facilities.json ConnectTimeout: HTTPSConnectionPool(host='www.swslhd.health.nsw.gov.au', port=443): Max retries exceeded with url: / (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.s
 CHECK  403 http://rad.pitt.edu/pet.html  ← data/facilities/facilities.json 
 CHECK  500 http://www.asst-spedalicivili.it  ← data/facilities/facilities.json 
-CHECK  500 http://www.ciae.ac.cn/  ← data/facilities/facilities.json 
+CHECK  501 http://www.ciae.ac.cn/  ← data/facilities/facilities.json 
+CHECK  403 http://www.feofaniya.org  ← data/facilities/facilities.json 
 CHECK  403 http://www.nkti.gov.ph/index.php/services/kidney-pancreas-transplant/pet-ct-center  ← data/facilities/facilities.json 
+CHECK  502 http://www.tlabs.ac.za  ← data/facilities/facilities.json 
+CHECK  405 http://www.xcsyy.com.cn/  ← data/facilities/facilities.json 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2024.169371  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2024.170083  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2024.170186  ← data/publications.yaml 
-CHECK  429 https://api.crossref.org/works/10.1016/j.nima.2026.171513  ← data/publications.yaml 
-CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2016.02.006  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2019.05.029  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nimb.2023.05.007  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.nuclphysa.2025.123041  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2022.137135  ← data/publications.yaml 
+CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2022.137226  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2023.138249  ← data/publications.yaml 
-CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2023.138371  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2024.138654  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2024.138916  ← data/publications.yaml 
 CHECK  429 https://api.crossref.org/works/10.1016/j.physletb.2024.139094  ← data/publications.yaml 
@@ -141,6 +142,8 @@ CHECK  403 https://doi.org/10.1103/PhysRevLett.30.1346  ← content/en/books/mas
 CHECK  403 https://doi.org/10.1103/PhysRevLett.94.092501  ← layouts/_shortcodes/nuclide-chart.html 
 CHECK  403 https://doi.org/10.1103/RevModPhys.29.454  ← content/en/books/mass-light/cosmology.md; content/zh/books/mass-light/cosmology.md 
 CHECK  403 https://doi.org/10.1103/bgj9-mzcq  ← data/daily/manual/2026-09.yaml 
+CHECK  503 https://doi.org/10.1140/epja/s10050-023-00935-7  ← layouts/_partials/zg/pi-icr-box.html 
+CHECK  503 https://doi.org/10.1140/epja/s10050-026-01883-8  ← content/de/group.md; content/en/group.md; content/fi/group.md; content/fr/group.md; content/ja/group.md; content/zh/grou 
 CHECK  403 https://doi.org/10.7566/JPSCP.35.011023  ← data/gallery.yaml 
 CHECK  403 https://iopscience.iop.org/journal/0004-637X  ← data/daily_links.yaml 
 CHECK  403 https://iopscience.iop.org/journal/0954-3899  ← data/daily_links.yaml 
@@ -149,6 +152,9 @@ CHECK  403 https://journals.aps.org/prc  ← data/daily_links.yaml
 CHECK  403 https://journals.aps.org/prl  ← data/daily_links.yaml 
 CHECK  403 https://journals.aps.org/prresearch/abstract/10.1103/sr8h-2n6v  ← data/publications.yaml 
 CHECK  403 https://kclpure.kcl.ac.uk/portal/antony.gee.html  ← data/facilities/facilities.json 
+CHECK  503 https://link.springer.com/journal/10050  ← data/daily_links.yaml 
+CHECK  503 https://link.springer.com/journal/10751  ← data/daily_links.yaml 
+CHECK  403 https://orcid.org/0000-0001-8586-6134  ← content/de/cv.md; content/de/publications.md; content/en/cv.md; content/en/publications.md; content/fi/cv.md; content/fi 
 CHECK  403 https://researchportal.vub.be/en/organisations/cyclotron  ← data/facilities/facilities.json 
 CHECK  403 https://sciprofiles.com/profile/zhuang-ge  ← content/de/publications.md; content/en/publications.md; content/fi/publications.md; content/fr/publications.md; content/ 
 CHECK  403 https://www-nds.iaea.org/amdc/  ← data/glossary.yaml 
@@ -163,6 +169,10 @@ CHECK  500 https://www.jinaweb.org/  ← content/de/group.md; content/en/group.m
 CHECK  999 https://www.linkedin.com/in/zhuang-ge-847898202  ← site.yaml 
 CHECK  403 https://www.mdpi.com/journal/atoms  ← data/daily_links.yaml 
 CHECK  403 https://www.mdpi.com/journal/sensors/special_issues/8I8CN6PDV1  ← content/de/cv.md; content/de/group.md; content/en/cv.md; content/en/group.md; content/fi/cv.md; content/fi/group.md; con 
+CHECK  503 https://www.nature.com/articles/s41586-022-04827-6  ← data/paper_topics.json 
+CHECK  503 https://www.nature.com/nphys.rss  ← tools/feeds.yaml 
+CHECK  503 https://www.nature.com/subjects/nuclear-astrophysics  ← data/daily_links.yaml 
+CHECK  503 https://www.nature.com/subjects/nuclear-physics  ← data/daily_links.yaml 
 CHECK  403 https://www.researchgate.net/profile/Zhuang-Ge  ← content/de/cv.md; content/en/cv.md; content/fi/cv.md; content/fr/cv.md; content/ja/cv.md; content/zh/cv.md; site.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/international-journal-of-mass-spectrometry  ← data/daily_links.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/nuclear-instruments-and-methods-in-physics-research-section-a-accelerators-spectrometers-detectors-and-associated-equipment  ← data/daily_links.yaml 
@@ -170,3 +180,4 @@ CHECK  403 https://www.sciencedirect.com/journal/nuclear-instruments-and-methods
 CHECK  403 https://www.sciencedirect.com/journal/nuclear-physics-a  ← data/daily_links.yaml 
 CHECK  403 https://www.sciencedirect.com/journal/physics-letters-b  ← data/daily_links.yaml 
 CHECK  403 https://www.uc.pt/en/  ← data/facilities/facilities.json 
+CHECK  466 https://www.zhhospital.cn/index.html  ← data/facilities/facilities.json 
