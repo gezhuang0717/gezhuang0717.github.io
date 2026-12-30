@@ -44,7 +44,7 @@ const rowName=r=>r[2]===null?loc(PL(r[4]).names):r[L+2]
 const visibleRows=i=>DAYS[i].rows.filter(r=>!r[5]||r[5].includes('rcp'[prefs.paces[i]]))
 function waypoints(i){
  let points=visibleRows(i).map(r=>r[4]).filter(k=>typeof k==='number'&&k!==18&&k!==21||typeof k==='string'&&/Ponte|Pincio/.test(k))
- if(i===3)points=['Pisa Centrale',...points,'Pisa Centrale']
+ if(i===3)points=['Pisa Centrale',22,24,'Ponte di Mezzo Pisa','Santa Maria della Spina Pisa','Tuttomondo Pisa','Pisa Centrale']
  if(i===2)points.unshift('Ottaviano metro Roma')
  if(i===5)points=points.slice(1)
  return points

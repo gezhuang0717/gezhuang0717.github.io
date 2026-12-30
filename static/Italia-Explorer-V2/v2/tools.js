@@ -15,7 +15,7 @@ const src=k=>ext(DATA.sources[k].url,loc(DATA.sources[k].title),'outline')
 function toolContent(){
  switch(tool){
  case 0:return `<h2>${t('Getting around','铁路与市内交通')}</h2>
- <p>${t('Use Florence as a base for Pisa. From Rome, take a high-speed train to Florence, then change to a regional train for Pisa. Allow time between trains and check the return service before setting out.','可以把佛罗伦萨作为游览比萨的落脚点。从罗马坐高铁到佛罗伦萨，再换乘区域列车到比萨。换车时留出余量，出发前先查好返程车次。')}</p>
+ <p>${t('For a Rome–Pisa–Florence route, compare direct Rome–Pisa trains and connections via Florence. Leave enough time for transfers and luggage storage; keep the timed tower entrance protected.','罗马→比萨→佛罗伦萨路线可比较直达列车和经佛罗伦萨换乘的班次。换车与寄存行李留足时间，确保不耽误预约登塔。')}</p>
  <div class="btns">${src(0)}${src(1)}</div>
  <h3>${t('Train journeys','铁路行程')}</h3>
  <p class="sub">${t('Approximate travel times each way, excluding transfers. Confirm your train with the operator.','以下为单程参考时长，不含换乘。请向运营商核实车次。')}</p>
@@ -32,7 +32,7 @@ function toolContent(){
  ${budgetItems.map((b,i)=>`<div class="budgetrow"><span>${loc(b)}</span>${['plan','spent'].map((k,j)=>`<input type="number" step=".01" inputmode="decimal" min="0" max="999999" aria-label="${loc(b)+' '+(j?t('spent','支出'):t('plan','预算'))}" data-money="${k}" data-idx="${i}" value="${prefs[k][i]}">`).join('')}</div>`).join('')}
  <div id="totals" aria-live="polite">${totals()}</div>
  <p class="sub">${t('Include city taxes. Your entries stay in this browser.','请计入城市税。记录仅保存在当前浏览器。')}</p>`
- case 4:return `<h2>${t('Illustrated guides','图文手册')}</h2><p>${t('46 pages with a route map, six illustrated stops, 40 place guides and nine walks. Save the PDF for offline reading or edit the Word copy.','全书 46 页，含路线图、六处图文看点、40 篇景点介绍和九条参观路线。下载 PDF 离线阅读，或用 Word 编辑行程。')}</p>
+ case 4:return `<h2>${t('Illustrated guides','图文手册')}</h2><p>${t('Original 46-page illustrated guides, preserved as reference. Use the current day planner or Print all six days for the revised Pisa route.','保留原46页图文手册作为参考。最新比萨路线请使用网页当日行程，或打印六天行程。')}</p>
  ${['en','zh'].map((l,i)=>`<div class="bookcover"><img src="art/book-${l}.webp" alt=""><div><h3>${i?'中文 · 意大利旅行手册':'English · Italy travel guide'}</h3>
  <div class="btns">${['pdf','docx'].map(ext=>'<a class="outline" aria-label="'+l.toUpperCase()+' '+ext.toUpperCase()+'" download href="'+(ext==='docx'?'https://raw.githubusercontent.com/gezhuang0717/https-gezhuang0717.github.io-Italia-Explorer-V2/ebecc27f69ef79ac47e1f9b6ea6ba1bdd41558db/':'')+'v2/guide-'+l+'.'+ext+'">'+icon('download',17)+ext.toUpperCase()+'</a>').join('')}</div></div></div>`).join('')}
  <div class="btns"><button class="primary" data-print>${icon('print',18)}${t('Print all six days','打印六天行程')}</button></div>
