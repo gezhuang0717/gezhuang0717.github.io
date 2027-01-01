@@ -1,6 +1,56 @@
 {
   "entries": [
     {
+      "date": "2027-01-01",
+      "type": "job",
+      "title": "Development and Validation of Machine Learning Models for Anomaly Detection in Multichannel Power Supplies for the PRIME-PS Project — INFN, Pisa",
+      "summary": "Europe · deadline 2027-01-29 · POSTDOC. Development and Validation of Machine Learning Models for Anomaly Detection in Multichannel Power Supplies for the PRIME-PS Project The research will develop, train and experimentally validate machine learning models to detect anomalies…",
+      "url": "https://inspirehep.net/jobs/3249633",
+      "source": "INSPIRE-HEP Jobs — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-31",
+      "deadline": "2027-01-29",
+      "collected_at": "2027-01-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2027-01-01",
+      "type": "news",
+      "title": "Experiment finds first evidence of solar neutrino absorption on argon",
+      "summary": "Neutrinos are elementary particles with no electric charge that interact very weakly with other matter. While the fusion reactions in the sun produce a vast number of neutrinos, detecting their interactions with other matter can be challenging and requires highly sensitive…",
+      "url": "https://phys.org/news/2026-12-evidence-solar-neutrino-absorption-argon.html",
+      "source": "Phys.org — nuclear physics",
+      "tags": [
+        "nuclear"
+      ],
+      "lang": "en",
+      "published": "2026-12-31",
+      "collected_at": "2027-01-01",
+      "verification_status": "feed-collected"
+    },
+    {
+      "date": "2027-01-01",
+      "type": "paper",
+      "title": "High-precision mass measurements in the vicinity of $^{100}\\mathrm{Sn}$: Signatures of enhanced $N=50$ shell effects and constraints on x-ray burst nucleosynthesis",
+      "summary": "Author(s): D. S. Hou et al. We report high-precision mass measurements of proton-rich nuclei near the doubly magic nucleus $^{100}\\mathrm{Sn}$ using a multireflection time-of-flight mass spectrograph at the RIKEN RIBF facility. The masses of $^{91}\\mathrm{Rh},…",
+      "url": "http://link.aps.org/doi/10.1103/7pdn-qq9q",
+      "source": "Physical Review C",
+      "tags": [
+        "nuclear",
+        "journal"
+      ],
+      "lang": "en",
+      "published": "2026-12-30",
+      "collected_at": "2027-01-01",
+      "verification_status": "feed-collected",
+      "facility_ids": [
+        "riken-ribf"
+      ]
+    },
+    {
       "date": "2026-12-31",
       "type": "news",
       "title": "Unusual high-energy nuclear recoil leads to a theory that proposes a new fundamental force",
@@ -17109,7 +17159,7 @@
     }
   ],
   "health": {
-    "checked_at": "2026-12-31T08:32:51+00:00",
+    "checked_at": "2027-01-01T01:45:45+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -17127,7 +17177,7 @@
         "source": "INSPIRE-HEP Jobs — nuclear physics",
         "status": "PASS",
         "matched": 2,
-        "new": 0
+        "new": 1
       },
       {
         "source": "APS Physics — news",
@@ -17139,7 +17189,7 @@
         "source": "Phys.org — nuclear physics",
         "status": "PASS",
         "matched": 30,
-        "new": 0
+        "new": 1
       },
       {
         "source": "Physical Review Letters — Nuclear Physics",
@@ -17156,8 +17206,8 @@
       {
         "source": "Physical Review C",
         "status": "PASS",
-        "matched": 6,
-        "new": 0
+        "matched": 7,
+        "new": 1
       },
       {
         "source": "Nature Physics",
