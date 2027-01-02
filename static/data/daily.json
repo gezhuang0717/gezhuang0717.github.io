@@ -17220,7 +17220,7 @@
     }
   ],
   "health": {
-    "checked_at": "2027-01-02T01:47:16+00:00",
+    "checked_at": "2027-01-02T08:25:53+00:00",
     "feeds": [
       {
         "source": "arXiv — ion traps & mass spectrometry",
@@ -17274,7 +17274,7 @@
         "source": "Nature Physics",
         "status": "PASS",
         "matched": 8,
-        "new": 3
+        "new": 0
       },
       {
         "source": "TRIUMF news",
